@@ -282,37 +282,56 @@ export function castDetails(draw){
     break
    case 5:
     both((side,palm)=>{
-     const radius=(i===1?.63:i===2?.28:.38)*k
+     const timeCol=i===1?0x1dff7b:amber,coreCol=i===1?0xa8ffd2:white,sparkCol=i===1?0x3cff9c:0xff871c
+     const radius=(i===1?.66:i===2?.28:.38)*k
      const focus=add(palm,0,0,studio?.14:-.15)
      for(let j=0;j<2;j++){
-      const spin=side*a*(j?-.61:1.3)
-      const at=n=>pol(focus,radius*(j?.78:1),spin+n*PI/2)
+      const spin=side*a*(j?-.68:1.35)
+      const at=n=>pol(focus,radius*(j?.76:1),spin+n*PI/2)
       for(let n=0;n<4;n++){
-       line(at(n),at(n+1),.056,0x240c04,opacity*.85)
-       line(at(n),at(n+1),.028,j?white:amber,opacity)
+       line(at(n),at(n+1),.056,i===1?0x042b16:0x240c04,opacity*.85)
+       line(at(n),at(n+1),.028,j?coreCol:timeCol,opacity)
       }
      }
      for(let j=0;j<count*2;j++){
       const b=side*a+j*2.4,u=(j*.37+f*2)%1
       const q=pol(focus,radius+.31*u,b)
-      line(q,add(q,-side*sin(b)*.096,.096*cos(b)-.09*u),.023,0xff871c,k*pulse(u))
+      line(q,add(q,-side*sin(b)*.096,.096*cos(b)-.09*u),.023,sparkCol,k*pulse(u))
      }
     })
     if(i===2)for(const side of sides)sparks(add(p,.86*side,0),1.13,amber,count*2,.78)
     if(i===0)both((side,palm)=>volley(palm,target,amber,.32,3))
-    else if(i===1)both((side,palm)=>seal(palm,.5*k,side*a,12,amber,opacity))
+    else if(i===1){
+     const emerald=0x1aff78,mintGlow=0x9effc8,inkJade=0x032613
+     both((side,palm)=>{
+      seal(palm,.54*k,side*a,12,emerald,opacity)
+      seal(palm,.38*k,-side*a*1.4,6,mintGlow,opacity*.9)
+     })
+     seal(chest,1.02*k,-a*.85,18,emerald,opacity*.92,1,.05)
+     seal(chest,.76*k,a*1.15,12,mintGlow,opacity*.82,1,.08)
+     for(let j=0;j<6;j++){
+      const b=j*PI/3-a*.7,pt=pol(chest,.9*k,b,1,.08),rc=pol(chest,.64*k,b+.26,1,.09)
+      line(pol(chest,.72*k,b-.15,1,.08),pt,.028,mintGlow,opacity*.85)
+      shard(pt,.12*k,b,emerald,opacity*.88,.35,inkJade)
+      line(pol(rc,.08*k,b+1.57),pol(rc,-.08*k,b+1.57),.022,mintGlow,opacity*.92)
+      line(pol(rc,.08*k,b+1.57),pol(rc,.06*k,b+(j%2?0:PI)),.02,emerald,opacity*.9)
+      if(j%2===0)line(rc,pol(rc,.07*k,b-.9),.018,mintGlow,opacity*.86)
+     }
+    }
     else if(i===2){
      for(const side of sides){
       const v=add(p,side*.84,0,side*.41)
       arc(v,.8*k,side*a,5.86,.092,amber,k,1.41)
       for(let j=0;j<count;j++){const b=j*2.4+a;line(pol(v,.8*k,b,1.41),pol(v,1.02*k,b-.12,1.41),.039,amber,k)}
      }
-     }else for(let j=0;j<12;j++){
-      const b=j*PI/6+a*.19,v=pol(p,1.12,b,.93,-.42)
-      const e=pol(p,1.72,b+.22,.93,-.42),z=pol(p,1.45,b-.24,.93,-.42)
-      tri(v,e,z,j%2?0x415c93:0x95d9ff,opacity*.58);line(e,v,.046,amber,k);line(v,z,.038,white,k)
+     }else{
+      for(let j=0;j<14;j++){
+       const b=j*PI/7+a*.22,v=pol(p,1.02,b,.95,-.42)
+       const e=pol(p,1.88,b+.21,.95,-.32),z=pol(p,1.56,b-.23,.95,-.48)
+       tri(v,e,z,j%3===0?0x7eeeff:j%2?0x4160a3:0x95d9ff,opacity*.66);line(e,v,.046,amber,k);line(v,z,.038,white,k)
+      }
+      seal(chest,.68*k,-a*.9,8,0x36ff98,opacity*.92,0,1)
      }
-     if(i===3)seal(chest,.55*k,-a*.8,6,0x5eff9a,opacity*.9,0,1)
     break
    case 6:
     if(i===0)attract(h,0xae50ff)

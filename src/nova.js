@@ -47,11 +47,11 @@ export function nova(scene,studio,colors,accents,stones){
  const mesh=new T.Mesh(geo,mat);mesh.frustumCulled=false;mesh.renderOrder=9;scene.add(mesh)
  let n=0,l=0,t=0,gain=1,power=1,low=false,quiet=false,dt=0,rig,over=false
  const tails=new Map(),landings=[],tailPool=[]
- const cuePool=Array.from({length:10},()=>({on:false,kind:'',x:0,y:0,z:0,col:0xffffff,age:0,dur:.58})),_cueP=[0,0,0]
+ const cuePool=Array.from({length:24},()=>({on:false,kind:'',x:0,y:0,z:0,tx:0,ty:1.2,tz:0,col:0xffffff,age:0,dur:.58})),_cueP=[0,0,0]
  let wasAir=0,prevId=-1,cueNext=0,lastCueT=-1
- function cue(kind,x=0,y=1.1,z=0,col=gold,dur=.58){
+ function cue(kind,x=0,y=1.1,z=0,col=gold,dur=.58,tx=0,ty=1.2,tz=0){
   const q=cuePool[cueNext++%cuePool.length]
-  q.on=true;q.kind=kind;q.x=x;q.y=y;q.z=z;q.col=col;q.age=0;q.dur=dur
+  q.on=true;q.kind=kind;q.x=x;q.y=y;q.z=z;q.tx=tx;q.ty=ty;q.tz=tz;q.col=col;q.age=0;q.dur=dur
  }
  function drawCues(cdt){
   for(let j=0;j<cuePool.length;j++){
@@ -60,7 +60,13 @@ export function nova(scene,studio,colors,accents,stones){
    if(u>=1){q.on=false;continue}
    _cueP[0]=q.x;_cueP[1]=q.y;_cueP[2]=q.z
    const op=1-u*u,eu=ease(u)
-   if(q.kind==='perfect'){
+   if(q.kind==='mirror'){
+    const pull=ease(min(1,u*1.25)),spin=t*7+j*.9
+    const cur=add([mix(q.x,q.tx,pull),mix(q.y,q.ty,pull)+.45*sin(P*u),mix(q.z,q.tz,pull)],cos(spin)*.55*(1-pull),0,0)
+    shard(cur,(.55+.25*sin(j))*(1-.45*pull),spin,q.col,op,.36,0x7ce2ff)
+    shard(cur,.38*(1-.4*pull),-spin*.7,white,op*.8,.28,0x34ff8a)
+    line(_cueP,cur,.055*(1-pull*.5),0x7ce2ff,op*.7)
+   }else if(q.kind==='perfect'){
     loop(_cueP,.55+2.65*eu,.11*(1-u),0x6effe8,op,0,1)
     arc(_cueP,.85+1.85*eu,t*5,4.2,.075*(1-u),gold,op*.95)
     glint(add(_cueP,0,.45,0),.42*pulse(u),white,op)
@@ -256,6 +262,12 @@ export function nova(scene,studio,colors,accents,stones){
     stream(key,foot,s,wind*1.29,.112,id===10?doomInk:jet,.86,.98*scale)
     if(id===2){stream(key+1,hand,s,wind*.86,.092,blue,.98,.69);glint(hand,.21,white)}
     else{arc(hand,.25,t*4*s,5.39,.072,doomInk,.9);arc(hand,.23,t*4*s,5.39,.036,green,.94);glint(hand,.21,green)}
+   }
+   if(id===5&&!quiet){
+    stream(key,hand,s,wind*1.15,.085,0xff9f2e,.9,.42)
+    stream(key+1,foot,s,wind,.07,0xb41029,.85,.82)
+    if(i===0){seal(ground,1.18,t*1.8,12,0x38ff98,.72,0,1);seal(add(root,0,.2,-.25),.55,-t*2.4,8,gold,.75)}
+    arc(hand,.3,t*4*s,5.1,.045,gold,.88)
    }
    if(id===3){
     stream(key,hand,s,wind,.147,col,1,.36)
@@ -1118,7 +1130,12 @@ export function nova(scene,studio,colors,accents,stones){
    }
   }
   if(i===1){
-   if(id===5){glyph(add(p,0,0,-.54),1.52,a,c,.97);for(const j of [0,1])glyph(hand(j),.47,-a,alt,.93)}
+   if(id===5){
+    const emerald=0x1dff7b,mint=0xa4ffd0
+    seal(add(p,0,0,-.54),1.62,a,18,emerald,.96)
+    seal(add(p,0,0,-.34),1.18,-a*1.4,12,mint,.85)
+    for(const j of [0,1]){glyph(hand(j),.54,-a*1.2,emerald,.96);seal(hand(j),.38,a,6,mint,.88)}
+   }
    else if(id===10){
     seal(add(p,0,0,-.47),1.42,-a,24,doomInk,.94,.04)
     seal(add(p,0,0,-.45),1.36,-a,24,green,1)
@@ -1322,35 +1339,36 @@ export function nova(scene,studio,colors,accents,stones){
     }
    }
    if(id===5){
-    // Shattering 3D kaleidoscopic Mirror Dimension: dual concentric bevelled glass prism rings + Eye of Agamotto + sacred mandalas!
-    const tilt=pulse(f)*.68,spinB=-a*.22
-    glyph(impact,1.42*size,-a,0xffa832,.96)
-    seal(impact,.86*size,a*.6,12,0x5eff9a,pulse(f)*.92,0,1)
-    loop(impact,size*(.68+1.18*release),.068,0x7ce2ff,.88)
-    arc(impact,size*1.58,-a*1.2,4.4,.05,0xffb844,pulse(f)*.85,.35,-.28,1)
+    // Shattering 3D kaleidoscopic Mirror Dimension: dual concentric bevelled glass prism rings + inward vortex + Eye of Agamotto!
+    const tilt=pulse(f)*.68,spinB=-a*.22,center=studio?impact:add(p,0,.55,-6.5)
+    glyph(center,1.48*size,-a,0xffa832,.96)
+    seal(center,.96*size,a*.6,14,0x36ff94,pulse(f)*.94,0,1)
+    loop(center,size*(.78+1.36*release),.074,0x7ce2ff,.9)
+    arc(center,size*1.68,-a*1.2,4.4,.054,0xffb844,pulse(f)*.88,.35,-.28,1)
     for(let ring=0;ring<2;ring++){
-     const count=ring?10:12,rad=size*(ring?.88:1.48)*(.65+.55*ease(f*1.75))
+     const count=ring?10:12,rad=size*(ring?.95:1.62)*(.65+.55*ease(f*1.75))
      const ang0=(ring?spinB:a*.18)
      for(let j=0;j<count;j++){
       const b=D*j/count+ang0,flip=j%2?1:-1
-      const cPos=pol(impact,rad,b,1,.32)
-      const pw=(ring?.34:.48)*size,ph=(ring?.44:.62)*size
+      const cPos=pol(center,rad,b,1,.32)
+      const pw=(ring?.38:.54)*size,ph=(ring?.48:.68)*size
       const twist=b+a*.32*flip+tilt*flip
-      const zWarp=.52*sin(a*1.4+j*1.1)*(ring?-.8:1)
+      const zWarp=.56*sin(a*1.4+j*1.1)*(ring?-.8:1)
       const A=add(pol(cPos,pw,twist),0,0,zWarp)
       const B=add(pol(cPos,ph,twist+1.12),0,0,-zWarp*.6)
       const C=add(pol(cPos,pw,twist+2.74),0,0,zWarp*.45)
       const E=add(pol(cPos,ph,twist+4.32),0,0,-zWarp*.75)
       const glass=ring?(j%2?0x68d8ff:0xb288ff):(j%2?0x3b86e6:0x6e2494)
-      tri(A,B,C,glass,.58);tri(A,C,E,0x241046,.68)
+      tri(A,B,C,glass,.62);tri(A,C,E,0x241046,.7)
       line(A,B,.042,white,.92);line(B,C,.038,gold,.96);line(C,E,.036,0x92f0ff,.88);line(E,A,.042,gold,.92)
-      if(j%3===0)shard(pol(cPos,pw*.55,twist+a),.13*size,twist,0xd2f5ff,.9,.25,gold)
+      if(j%3===0)shard(pol(cPos,pw*.55,twist+a),.15*size,twist,0xd2f5ff,.92,.25,gold)
+      if(!ring&&j%2===0&&after>0)line(pol(center,rad*1.55*(1-.7*after),b),cPos,.044,0x8ef2ff,pulse(after)*.72)
      }
     }
     for(let j of [0,1]){
      const palm=hand(j)
-     glyph(palm,.58,a*(j?1:-1),0xffb236,.98)
-     bolt(palm,pol(impact,1.25*size,j*P+a*.25),.085,0xffb844,.82,j,10)
+     glyph(palm,.6,a*(j?1:-1),0xffb236,.98)
+     bolt(palm,pol(center,1.25*size,j*P+a*.25),.085,0xffb844,.82,j,10)
     }
    }
    if(id===6){

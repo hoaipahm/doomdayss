@@ -357,7 +357,7 @@ const bufferSkills=[0,0,0,0]
 let hero,player=10,kit=kits[player],maxHP=132,barrier=0,stored=0,slow=0,dash=0,bossMax=1,gesture=0,lastSkill=0,flightTime=1,currentWorld=-1,theme=-1
 try{player=Number(localStorage.cfHero??10);if(!kits[player])player=10;theme=Number(localStorage.cfTheme??-1);if(!worlds[theme])theme=-1}catch{}
 const cdMax=[0,0,0,0]
-let imageTime=0,freezeTime=0,recallTime=0,spentUnits=0
+let imageTime=0,freezeTime=0,recallTime=0,spentUnits=0,mirrorTime=0,stepWarp=0
 let rageLeft=0,regenLeft=0,regenTick=0,restTime=0
 let beamStyle='',energy=0,voidForm=false,previewVoid=false
 const cds=[0,0,0,0],names=data.map(d=>d[0]),colors=data.map(d=>d[2])
@@ -563,7 +563,7 @@ mesh(force,new T.SphereGeometry(1.36,40,24),shell)
 function magicRing(parent,scale,mat=dials[0].material){
  let p=mesh(parent,plane,mat);p.scale.setScalar(scale);return p
 }
-const sealShield=magicRing(force,2.78),circles=clones.map(()=>magicRing(scene,2.22))
+const sealShield=magicRing(force,2.78,dials[0].material.clone()),sealInner=magicRing(force,2.04,dials[1].material.clone()),circles=clones.map(()=>magicRing(scene,2.22))
 const starCast=magicRing(scene,1.46)
 const sparksAtImpact=beamsFactory()
 function beamsFactory(){
@@ -741,13 +741,17 @@ function animateActors(dt){
  spells.update(dt,x,ay)
  fx.animate(dt,x,ay,hero,scroll)
  fx.travel(player,hero,x,ay,0,fly,1-flight/flightTime,lean)
- fx.sustain(player,x,ay,0,fly,armour,dash)
+ fx.sustain(player,x,ay,0,fly,Math.max(armour,player===5?freezeTime:0),dash)
  fx.moving(player,hero,lean,fly,dash,footfall,armour,strideClock,actionAge, lastSkill)
  if(player>=11)fx.signature(player,hero,0,0,amp,0,rageLeft,regenLeft)
  fill.position.set(x+1,ay+3,2.1);rim.position.set(x-.65,ay+1.7,-1.8)
  rim.intensity=6+action*11+summon*7+fly*3
  shadowFX.position.set(x,.12,0);shadowFX.material.opacity=fly*.67+summon*.45
- force.visible=armour>0&&(player===5||player===10);force.position.set(x,ay+1.095,0)
+ const timeActive=player===5&&freezeTime>0
+ force.visible=(armour>0||timeActive)&&(player===5||player===10);force.position.set(x,ay+1.095,0)
+ shell.uniforms.hue.value.set(timeActive?0x22ff80:colors[player])
+ sealShield.material.color.set(timeActive?0x2aff88:0xffffff)
+ sealInner.visible=timeActive;sealInner.material.color.set(0x9effc8);sealInner.rotation.z=-t*1.15
  sealShield.rotation.z=t*.61;sealShield.position.z=.08
  force.scale.setScalar(.97+.025*Math.sin(t*6))
  let available=[-1,0,1].filter(b=>b!==lane)
@@ -831,7 +835,7 @@ function traitLabel(){
  case 2:return L('Tích điện ','Reactor ')+energy+' / 3'
  case 3:return L('Cuồng nộ +','Rage +')+Math.round(30*(1-health/maxHP))+'%'
  case 4:return energy?L('Gọi sấm +18','Thunder +18'):''
- case 5:return energy?L('Cổng đôi +15','Twin gate +15'):''
+ case 5:return [freezeTime>0?L('Ngưng đọng ','Time stop ')+freezeTime.toFixed(1)+'s':'',energy?L('Cổng đôi +15','Twin gate +15'):''].filter(Boolean).join(' · ')
  case 6:return L('Kế · ','Next · ')+L(['Sức mạnh','Dịch chuyển','Khiên','Thời gian','Hồi máu'],['Power','Phase','Shield','Time','Heal'])[energy]
  case 7:return barrier?L('Nhật hoa +','Corona +')+barrier:''
  case 8:return L('Dấu ấn ','Omens ')+energy+' / 3'
@@ -1019,6 +1023,8 @@ function cast(i){
  if(s.dash){dash=Math.max(dash,s.dash*(relics.airMult>1&&player!==11?relics.airMult:1))}
  if(s.boost){impactClock=10;footfall=0;burst(x,.17,.16,25,3.4)}
  if(s.slow)slow=Math.max(slow,s.slow)
+ if(s.freeze){freezeTime=Math.max(freezeTime,s.freeze);fx.cue?.('perfect',x,1.25+Math.max(jumpLift,fly*3.47),0,0x1eff7c,.62)}
+ if(s.mirrorVortex)mirrorTime=1.15
  if(s.fly){
  // Recasting in midair extends the jet burn without restarting the ascent.
  const lift=flight>0?Math.min(.3125,flightTime-flight,flight):0
@@ -1034,19 +1040,25 @@ function cast(i){
  beamStyle=s.fx;castTime=.54;beams.forEach(b=>b.active=false)
  const eraseShadows=player===20&&(s.shadowErase||(i===3&&!curVoid))
  let erasedHeal=0,erasedCount=0
- const front=events.filter(e=>e.at-scroll<=59&&e.bad.length).slice(0,(s.rows||1)+extraRow)
+ const front=events.filter(e=>e.at-scroll<=(s.mirrorVortex?66:59)&&e.bad.length).slice(0,s.mirrorVortex?16:(s.rows||1)+extraRow)
+ const vortexZ=-6.5,vortexY=1.45+Math.max(jumpLift,fly*3.47)
  for(const [rowIndex,row] of front.entries()){
  const keep=[],types=[],lives=[]
  row.bad.forEach((b,j)=>{
  const type=row.type[j],stat=enemyStats[type],left=row.lives[j]
  const crater=type==='strike'&&(row.bossKind===3||row.bossKind===6&&row.stone===0)
- let result=type!=='strike'&&eraseShadows?0:crater&&!canCrush?left:left-Math.round(raw*(s.type===stat[2]?.91:1))
+ const pullKill=s.mirrorVortex&&type!=='strike'
+ let result=(type!=='strike'&&eraseShadows)||pullKill?0:crater&&!canCrush?left:left-Math.round(raw*(s.type===stat[2]?.91:1))
  if(result<left)contacts.push({x:b*2,z:scroll-row.at,row:rowIndex})
  if(result>0){keep.push(b);types.push(type);lives.push(result)}
  else if(eraseShadows){
   bounty+=Math.round(95*relics.bountyMult);erasedCount++
   voidFX.eraseShadow(b*2,type,scroll-row.at)
   if(health<maxHP){health=Math.min(maxHP,health+3);erasedHeal+=3}
+ }else if(pullKill){
+  bounty+=Math.round(75*relics.bountyMult)
+  fx.cue?.('mirror',b*2,1.15,scroll-row.at,0x7ce2ff,.85,castOrigin,vortexY,vortexZ)
+  fx.impact(b*2,1.1,scroll-row.at,0x7ce2ff,false)
  }else {bounty+=Math.round(75*relics.bountyMult);fx.impact(b*2,1.1,scroll-row.at,spellColor,type==="brute")}
  if(row===front[0]){
  target=V(b*2,1.23,scroll-row.at)
@@ -1254,6 +1266,7 @@ function update(dt){
  const trackDt=Math.max(0,dt-freezeTime)
  surgeTimer=Math.max(0,surgeTimer-dt);perfectWindowCd=Math.max(0,perfectWindowCd-dt)
  freezeTime=Math.max(0,freezeTime-dt);recallTime=Math.max(0,recallTime-dt)
+ mirrorTime=Math.max(0,mirrorTime-dt*1.15);stepWarp=Math.max(0,stepWarp-dt*4.5)
  if(imageTime>0){imageTime=imageTime<=dt+1e-8?0:imageTime-dt;if(!imageTime&&player===18)energy=0}
  const paceSpeed=speed()*trackDt*(slow>0&&!riding?.57:1)
  elapsed+=dt;scroll+=paceSpeed
@@ -1436,7 +1449,7 @@ function display(){
  if(warden===6)for(let i=0;i<gemDots.length;i++)gemDots[i].classList.toggle('chosen',i===stoneIndex)
  }
  $('jump').classList.toggle('lift',!!(flight||jumpLeft))
- let active=player===18?[0,imageTime,dash,freezeTime]:player===19?[0,armour,flight,recallTime&&lastSkill===3]:player===17?[0,regenLeft,dash,rageLeft]:player>=11?[0,player===15?dash:armour,Math.max(player===15?0:dash,flight),0]:[castTime,armour,Math.max(dash,flight),bots]
+ let active=player===18?[0,imageTime,dash,freezeTime]:player===19?[0,armour,flight,recallTime&&lastSkill===3]:player===17?[0,regenLeft,dash,rageLeft]:player===5?[castTime,Math.max(armour,freezeTime),dash,flight]:player>=11?[0,player===15?dash:armour,Math.max(player===15?0:dash,flight),0]:[castTime,armour,Math.max(dash,flight),bots]
  skills.forEach((el,i)=>{
  const legion=player===10&&i===3
  const locked=legion&&(charge<5||bots>0)
@@ -1522,7 +1535,7 @@ function start(){
  thanosStoneRun=doomLegionsRun=0;stoneSeen.clear();hit1200=hit3600=hit25k=hit60k=hitChain24=hitChain48=damageTakenRun=usedEThisBoss=unscathed600Done=false
  lastPipKey='';lastElemTxt=''
  warden=-1;nextBoss=rushMode?22:trial()?16:bossOrder(0);bossTimer=0;practiceEnd=0;won=false
- imageTime=freezeTime=recallTime=spentUnits=0
+ imageTime=freezeTime=recallTime=spentUnits=mirrorTime=stepWarp=0
  rageLeft=regenLeft=regenTick=restTime=0;voidForm=false;hero?.setForm?.(false);syncThemeHue(colors[player]);refreshPowers(false);beatAt=.47;beat=lastFoot=0;health=kit.hp;level=1;barrier=stored=gesture=dash=slow=energy=0;spells.reset();fx.reset();voidFX.reset();currentWorld=-1;displayWorld();cds.fill(0);events=[];nextRow=19;particles=[];populate()
  message('',0);effect('hero',0,player)
  if(!trial())markAndToast('heroes',player)
