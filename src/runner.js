@@ -647,12 +647,12 @@ function animateActors(dt){
  let hoverLift=player===20?.46+.065*Math.sin(t*2.8):0
  let ay=Math.max(jumpLift,fly*3.47,player===1&&dash?.84*Math.sin(Math.PI*clamp(dash/1.1)):0,player===17&&dash?1.61*Math.sin(Math.PI*dash/1.3):0,player===14&&dash?1.55*Math.sin(Math.PI*dash/1.4):0)+hoverLift+Math.sin(t*4)*fly*.1
  hero.root.position.set(x,ay,0)
+ if(player===20)voidFX.follow(x,ay)
+ spirits(player===20&&voidForm,dt,x,ay,reduced)
  const tuck=jumpLift*(1-fly)/2.22
  const progress=clamp(poseTime(actionAge/actionSpan,contactTime))
  const amp=player!==10?Math.min(1,progress*6,(1-progress)*3.4):Math.max(Math.sin(Math.PI*.5*clamp(gesture*4))*clamp((.61-gesture)*9),lastSkill===3?.87*clamp(actionAge*5)*clamp((1.22-actionAge)*2.2):0)
  hero.root.rotation.z=reduced?0:(onBike()?-.17*lean*throttle():Math.sin(grace*26)*.13*grace)+lean*Math.max(fly,player===20?.55:0)*(player===10?-.21:.21)
- if(player===20)voidFX.follow(x,ay)
- spirits(player===20&&voidForm,dt,x,ay,reduced)
  altShadow.visible=player!==10;altShadow.position.x=x;altShadow.material.opacity=(player===20?.74:.95)-.49*fly;altShadow.scale.set(2-.29*fly,1.63-.17*fly,1)
  if(player===10){
  hero.root.rotation.y=turn*turn*(3-2*turn)*Math.PI-lean*.16
@@ -678,13 +678,13 @@ function animateActors(dt){
   const rig=hero.model||hero
   rig.torso.rotation.x-=kick*.48;rig.torso.rotation.y+=kick*.32;rig.head.rotation.x+=kick*.27
  }
+ fitCape(hero,tuck,footfall)
  drawLocks(ay)
  spells.update(dt,x,ay)
  fx.animate(dt,x,ay,hero,scroll)
  fx.travel(player,hero,x,ay,0,fly,1-flight/flightTime,lean)
  fx.sustain(player,x,ay,0,fly,armour,dash)
  fx.moving(player,hero,lean,fly,dash,footfall,armour,strideClock,actionAge, lastSkill)
- fitCape(hero,tuck,footfall)
  if(player>=11)fx.signature(player,hero,0,0,amp,0,rageLeft,regenLeft)
  fill.position.set(x+1,ay+3,2.1);rim.position.set(x-.65,ay+1.7,-1.8)
  rim.intensity=6+action*11+summon*7+fly*3
@@ -705,13 +705,13 @@ function animateActors(dt){
  fx.sustain(10,bot.root.position.x,ay,-.85,fly,armour,0,.7)
  bot.pose(t,swing+i*2+.6,1,0,fly,action,summon,lastSkill,amp,progress)
  if(tuck)bot.model.tuck(tuck)
+ fitCape(bot,tuck,footfall)
  if(fly)fx.travel(10,bot,bot.root.position.x,ay,-.85,fly,1-flight/flightTime,lean,i+1)
  c.position.set(bot.root.position.x,.08,-.85);c.rotation.set(-Math.PI/2,0,t*1.3)
  })
  const hand=hero.hand.getWorldPosition(_handPos)
  if(player===2&&beamStyle==='ray')hand.set(x,ay+1.47,-.3)
  hand.z-=.08
- fitCape(bot,tuck,footfall)
  starCast.position.copy(hand);starCast.visible=castTime>0&&(player===5||player===10);starCast.rotation.z=t*7
  for(let [j,beam] of beams.entries()){
  const spark=sparksAtImpact[j]
@@ -748,13 +748,13 @@ function animateActors(dt){
  forceAura.material.color.set(i===6?stones[stoneIndex]:colors[i])
  if(i===10){b.root.position.y-=1.85;b.root.rotation.y+=Math.PI;b.pose(t,0,0,0,.55,f,0);b.shadow.visible=false}
  else{if(i===20)b.setForm?.(f>.42||hit>.08);b.pose(t,hit?.5:f,stoneIndex,true)}
+ fitCape(b)
  if(i>=11)fx.signature(i,b,f,0,f,0)
  })
  particleStep(dt)
 }
 function recover(amount){
  const gain=Math.min(maxHP-health,amount)
- fitCape(b)
  if(gain>0){
  health+=gain;showText('+'+gain+' HP','#85ffab',true);bell(659);burst(x,1,0,21,2)
  }else{message(L('Đầy máu','Full health'),.68)}
@@ -1658,6 +1658,7 @@ function renderGallery(dt){
  if(!sprint)stance(b,selected,studioTime,framing,enter,reduced)
  if(selected===11&&previewIndex===2)b.bike.fit()
  else if(previewIndex>=0)perform(b,selected,studioTime,0,0,lift,phase,0,0,previewIndex,phase,reduced,true)
+ fitCape(b)
  if(sound&&!quiet){
   const voice=selected===20&&previewVoid?21:selected
   if(sprint)sound.motion(voice,.81,0,dodge,0,0)
@@ -1666,7 +1667,6 @@ function renderGallery(dt){
  }
  for(let j=0;j<2;j++){
  const obj=thrown[j]
- fitCape(b)
  obj.visible=previewIndex===0&&selected===(j?4:0)&&phase>.08&&phase<.94
  if(!obj.visible)continue
  const u=(phase-.08)/.86,fall=Math.sin(Math.PI*u),dir=j?-1:1
@@ -1684,18 +1684,18 @@ function renderGallery(dt){
  if(bot.root.visible){
  const scale=.88*clamp(previewAction*5)*clamp((1.08-previewAction)*6)
  bot.root.scale.setScalar(scale);bot.pose(studioTime+j*.35,0,0,0,0,.66,previewAction*.42)
+ fitCape(bot)
  }
  }
  previewAction=Math.max(0,previewAction-dt/1.91)
  if(previewIndex>=0&&!previewAction){previewIndex=-1;for(const el of $('cards').children)el.classList.remove('playing')}
+ previewSpirits(selected===20&&previewVoid,dt,0,-1.15+up,reduced)
  showFX.begin(studioTime,reduced,innerWidth<490);showFX.animate(dt,0,-1.15+up,b)
  if(previewIndex===2&&kits[selected].skills[2].fly)showFX.travel(selected,b,0,-1.34+up,0,lift,phase)
  showFX.moving(selected,b,dodge,lift,0,0,0,pace,phase*1.91,previewIndex)
  showFX.signature(selected,b.model||b,enter,introTime,amount,portraitMix)
- fitCape(bot)
  showFX.finish()
  halo.rotation.z=studioTime*.07+turn*.5;halo.material.opacity=.29+enter*.17;podium.rotation.z=-studioTime*.19
- previewSpirits(selected===20&&previewVoid,dt,0,-1.15+up,reduced)
  studioCam.aspect=box.width/box.height
  focusMix+=(Number(zoom)-focusMix)*(reduced?1:1-Math.exp(-dt*12))
  const dist=1.31*lift+(previewIndex===3?.53*amount:0)+Math.max(selected>=11?[7.5,6.65,8.21,6.93,7.36,7.25,7.16,7.62,6.95,7.25][selected-11]:selected===4?7.67:selected===7?7.13:6.6,selected>=11?(selected===13?7.93:selected===11?7.35:6.65)/studioCam.aspect:0,(selected===5?6.35:5.25)/studioCam.aspect)
