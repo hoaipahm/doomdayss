@@ -478,7 +478,10 @@ function showObjects(){
 }
 const rowRatio=(e,j)=>e.lives[j]/enemyStats[e.type[j]][0]
 const original=doom(scene,glow),clones=[doom(scene,glow,true),doom(scene,glow,true)]
-for(let model of [original,...clones])batchRigid(model.root)
+for(const model of [original,...clones]){
+ model.root.visible=model.shadow.visible=false
+ batchRigid(model.root)
+}
 const fill=add(scene,new T.PointLight(0xcdffdd,9,5),0,3,2.2)
 const rim=add(scene,new T.PointLight(0x04ff88,8,4),0,2,-1.5)
 const sizes=[1.52,1.51,1.49,1.58,1.49,1.49,1.65,1.56,1.56,1.83,1.93,1.53,1.48,1.43,1.5,1.47,1.56,1.52,1.4,1.58,1.54]

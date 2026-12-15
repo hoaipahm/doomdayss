@@ -5,6 +5,22 @@ const assert=(value,msg)=>{if(!value)throw Error(msg)}
 function beginTest(k,b=-1){
  modeSet('menu');quiet=true;selectHero(k);practice=b;start()
 }
+window.checkSelection=()=>{
+ assert(player===20&&theme===9,'restore saved Sentry and Lunar Shipyard')
+ quiet=true;start()
+ while(scroll<114&&mode==='play'){lane=events[0].safe;t+=1/60;update(1/60)}
+ draw(1/60);display()
+ assert(warden===-1&&scroll>=114,'before Captain America')
+ const check=()=>{
+  assert(hero.root.visible&&hero===players[player],'selected hero')
+  assert(original.root.visible===(player===10),'unexpected Doom model')
+  assert(original.shadow.visible===(player===10),'unexpected Doom shadow')
+  assert(clones.every(c=>!c.root.visible&&!c.shadow.visible),'unexpected Doombot')
+ }
+ check()
+ cast(3);animateActors(.016);check()
+ for(const id of [10,2,20]){beginTest(id);animateActors(.016);check()}
+}
 window.tour=()=>{
  const stats=[]
  beginTest(10)
@@ -65,7 +81,9 @@ fs.writeFileSync(path,html.slice(0,html.indexOf('<script>'))+'<script>'+code.rep
   const errors=[]
   page.on('pageerror',e=>errors.push(e.message))
   page.on('console',m=>{if(m.type()==='error')errors.push(m.text().slice(0,250))})
+  await page.addInitScript(()=>{localStorage.cfHero='20';localStorage.cfTheme='9'})
   await page.goto('file://'+path)
+  await page.evaluate(()=>checkSelection())
   console.log(await page.evaluate(()=>tour()))
   if(process.argv.includes('--shots')){
    fs.mkdirSync('dist',{recursive:true})
