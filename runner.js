@@ -1,3 +1,4 @@
+import {createPostFX} from './postfx.js'
 import {cyclorama,stance} from './stage.js'
 import {perform,cadence} from './motion.js'
 import {shieldModel,hammerModel} from './relics.js'
@@ -20,6 +21,7 @@ if(!document.createElement('canvas').getContext('webgl2')){
  throw Error('WebGL 2 unavailable')
 }
 const R=new T.WebGLRenderer({antialias:!matchMedia("(pointer: coarse)").matches,powerPreference:'high-performance'})
+const postFX=createPostFX(R)
 document.body.prepend(R.domElement)
 const scene=new T.Scene(),camera=new T.PerspectiveCamera(64,1,.08,470),mirror=camera.clone()
 scene.fog=new T.FogExp2(0x19604a,.012)
@@ -64,7 +66,7 @@ function canvasMap(size,paint){
 }
 function dialMap(type){
  return canvasMap(1024,(c,w)=>{
- c.translate(512,512);c.strokeStyle='#8bffbc';c.fillStyle='#acffd0';c.shadowColor='#00ff71';c.shadowBlur=5
+ c.translate(512,512);c.strokeStyle='#ffffff';c.fillStyle='#ffffff';c.shadowColor='#ffffff';c.shadowBlur=6
  for(let r of type?[305,311,335,342]:[376,381,453,459,473]){
  c.lineWidth=r===453?3:1.4;c.beginPath();c.arc(0,0,r,0,tau);c.stroke()}
  for(let i=0;i<144;i++){c.save();c.rotate(i*tau/144)
@@ -96,52 +98,24 @@ function line(m,a,b,width){let mid=a.clone().lerp(b,.5)
 }
 function finish(p){for(let {m,g,ms} of batches.values()){let b=new T.InstancedMesh(g,m,ms.length);ms.forEach((M,i)=>b.setMatrixAt(i,M));p.add(b)}
  batches.clear()}
-function tower(x,z,h,w,detail){
- const base=rand()>.48?basalt:dark
- let roof=w*(1.18+rand()*1.28)
- if(Math.abs(x)< -z*.23){h=Math.min(h,-z*.145-roof)}
- block(base,x,(h-32)/2,z,w,h+32,w)
- block(dark,x,h+roof*.48,z,w*1.12,roof,w*1.12,spire)
- block(slate,x,h+roof*1.04,z,w*.023,roof*.28,w*.023)
- for(let j=0;j<4;j++){
- let xx=x+(j%2-.5)*w,zz=z+(Math.floor(j/2)-.5)*w,k=w*(.5+rand()*.8)
- if(detail)block(base,xx,(h-16)/2,zz,w*.18,h+16,w*.18,pillar)
- if(detail||j<2)block(dark,xx,h+k/2,zz,w*.25,k,w*.25,spire)
- if(detail)block(slate,xx,h-.2*w,zz,w*.23,w*.11,w*.23)
- }
- for(let j=0;j<(detail?5:2);j++){
- let y=h-w*(j*1.49+.06)
- block(slate,x,y,z,w*1.14,w*.08,w*1.14)
- for(let k=-1;k<=1;k++){
- const m=rand()<.13?gold:rand()<.15?jade:ink
- if(detail||k===0)block(m,x+k*w*.23,y-.69*w,z+w*.502,w*.065,w*.66,w*.024)
- if(detail){block(m,x-Math.sign(x)*w*.502,y-.69*w,z+k*w*.23,w*.024,w*.66,w*.065)
- block(base,x+k*w*.23,y-.28*w,z+.505*w,w*.15,w*.27,w*.06,spire)}
- }}
-}
-for(let s of [-1,1]){
- for(let i=0;i<47;i++){let d=32+rand()*98;tower(s*(5+rand()*d*.94),-d,d*(rand()*.23-.07),1.2+rand()*3.2,false)}
- for(let i=0;i<11;i++){let d=12+i*6.7;tower(s*(8+rand()*10),-d,d*(.035+rand()*.21),2.4+rand()*2.7,true)}
- for(let i=0;i<4;i++){let z=-19-i*14,x=s*(12+i*5.5);tower(x,z,4+i*4,3.6,true)
- for(let j=0;j<27;j++){let f=j/27,g=(j+1)/27;const pt=u=>V(x+s*5.5*u,4+4*i+4*u-4*Math.sin(u*Math.PI),z-14*u)
- line(dark,pt(f),pt(g),.073)}
- }
- tower(7.5*s,-61,12,2.8,true)
-}
-finish(scene)
+const bridgeLights=[],bridgeCores=[],archEmissives=[]
+const lanternCoreMat=flat(0xffbf63),archCoreMat=flat(0x74ffaf)
+bridgeCores.push(lanternCoreMat);archEmissives.push(archCoreMat)
 const arch=group(scene)
 for(let s of [-1,1]){
- tower(5.45*s,-59,9,3.6,true)
- block(brass,3.75*s,3.8,-57.1,.075,7.6,.13)
+ block(dark,5.45*s,3.2,-59,3.1,12.5,3.1)
+ block(slate,5.45*s,10.2,-59,2.2,3.4,2.2,spire)
+ block(brass,3.75*s,3.8,-57.1,.08,7.6,.14)
  for(let k=0;k<6;k++){
- block(jade,3.58*s,1.2*k+.6,-57,.1,.36,.1,gem)
+ block(archCoreMat,3.58*s,1.2*k+.6,-57,.11,.38,.11,gem)
  }
 }
 for(let i=0;i<28;i++){
  let arc=f=>V(3.79*Math.cos(Math.PI*f/28),4+4.5*Math.sin(Math.PI*f/28),-59)
- line(dark,arc(i),arc(i+1),.9);line(brass,arc(i).add(V(0,0,.5)),arc(i+1).add(V(0,0,.5)),.09)
+ line(dark,arc(i),arc(i+1),.9);line(archCoreMat,arc(i).add(V(0,0,.5)),arc(i+1).add(V(0,0,.5)),.11)
 }
 finish(arch)
+const archPortal=mesh(arch,new T.TorusGeometry(3.55,.045,6,48),archCoreMat,0,4.2,-59.2)
 const bridge=group(scene)
 for(let i=0;i<=18;i++)for(let s of [-1,1]){
  let z=8-i*4
@@ -174,25 +148,25 @@ for(let i=0;i<=18;i++)for(let s of [-1,1]){
  block(brass,s*3.78,1.615+k*.192,z,.421,.034,.419)
  }
  block(brass,s*3.78,2.45,z,.111,.351,.111,gem)
- block(gold,s*3.78,1.61,z,.31,.61,.32)
+ block(lanternCoreMat,s*3.78,1.61,z,.31,.61,.32)
  block(dark,s*3.78,2.12,z,.63,.55,.63,spire)
  block(brass,s*3.78,1.96,z,.64,.08,.64)
- glow(bridge,0xff8822,3.3,3.3,.63,s*3.76,1.6,z+.26)
+ bridgeLights.push(glow(bridge,0xff8822,3.4,3.4,.68,s*3.76,1.6,z+.26))
  }
  for(let k=0;k<12;k++){
  let pt=u=>V(s*3.78,.98-.48*Math.sin(u*Math.PI/12),z-4*u/12)
  line(dark,pt(k),pt(k+1),.05)}
 }
 finish(bridge)
-const rubble=new T.InstancedMesh(new T.DodecahedronGeometry(),basalt,330)
+const rubble=new T.InstancedMesh(new T.OctahedronGeometry(.72),basalt,330)
 scene.add(rubble)
-let debris=Array.from({length:rubble.count},()=>{let d=5+rand()*72;return [d,(rand()>.5?1:-1)*(4+rand()*d*.87),rand()*d*.71-2,.028+rand()**6*.68,rand()*tau]})
+let debris=Array.from({length:rubble.count},()=>{let d=5+rand()*72;return [d,(rand()>.5?1:-1)*(4+rand()*d*.87),rand()*d*.71-2,.032+rand()**5*.74,rand()*tau]})
 const sparksGeo=new T.BufferGeometry(),pts=new Float32Array(1400*3)
 for(let i=0;i<pts.length;i+=3){pts[i]=rand()*29-14.5;pts[i+1]=rand()*12;pts[i+2]=-rand()*40}
 sparksGeo.setAttribute('position',new T.BufferAttribute(pts,3))
-const sparks=add(scene,new T.Points(sparksGeo,new T.PointsMaterial({color:0x8cffb0,size:.055,transparent:true,map:glowTex,blending:T.AdditiveBlending,depthWrite:false})))
+const sparks=add(scene,new T.Points(sparksGeo,new T.PointsMaterial({color:0x8cffb0,size:.095,transparent:true,map:glowTex,blending:T.AdditiveBlending,depthWrite:false})))
 // Mirror pass. Perturb the reflected scene in screen space with the tile grain.
-const rt=new T.WebGLRenderTarget(512,288,{type:R.extensions.has('EXT_color_buffer_float')?T.HalfFloatType:T.UnsignedByteType})
+const rt=new T.WebGLRenderTarget(640,360,{type:R.extensions.has('EXT_color_buffer_float')?T.HalfFloatType:T.UnsignedByteType})
 const tex=canvasMap(1024,(c,w)=>{
  let img=c.createImageData(w,w)
  for(let i=0;i<w*w;i++){img.data[i*4]=rand()*255;img.data[i*4+1]=rand()*255;img.data[i*4+3]=255}
@@ -200,13 +174,14 @@ const tex=canvasMap(1024,(c,w)=>{
  for(let j=0;j<12;j++)runePath(c,j,512,42+j*85,3.7)
 })
 tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.colorSpace=T.NoColorSpace
-const U={trailHue:{value:new T.Color()},trailX:{value:0},lichen:{value:surface(true)},tint:{value:new T.Color()},mist:{value:new T.Color()},grain:{value:tex},mirrorTex:{value:rt.texture},view:{value:new T.Vector2()},shift:{value:0},horizon:{value:.605},lights:{value:Array.from({length:4},()=>new T.Vector3(0,-100,0))},power:{value:0}}
+const U={trailHue:{value:new T.Color()},trailX:{value:0},lichen:{value:surface(true)},tint:{value:new T.Color()},mist:{value:new T.Color()},accent:{value:new T.Color(0x58ffa8)},fxColor:{value:new T.Color(0x58ffa8)},fxLight:{value:new T.Vector4(0,-100,0,1)},realm:{value:0},grain:{value:tex},mirrorTex:{value:rt.texture},view:{value:new T.Vector2()},shift:{value:0},horizon:{value:.605},lights:{value:Array.from({length:4},()=>new T.Vector3(0,-100,0))},power:{value:0}}
 const ground=mesh(scene,new T.PlaneGeometry(7.45,86),new T.ShaderMaterial({uniforms:U,vertexShader:`
 varying vec3 world;
 void main(){vec4 p=modelMatrix*vec4(position,1.);world=p.xyz;gl_Position=projectionMatrix*viewMatrix*p;}`,fragmentShader:`
 uniform sampler2D grain,mirrorTex,lichen;
-uniform vec2 view;uniform vec3 tint,mist;
-uniform float shift,horizon,power,trailX;uniform vec3 trailHue;
+uniform vec2 view;uniform vec3 tint,mist,accent,fxColor;
+uniform vec4 fxLight;
+uniform float shift,horizon,power,trailX,realm;uniform vec3 trailHue;
 uniform vec3 lights[4];
 varying vec3 world;
 void main(){
@@ -233,40 +208,57 @@ void main(){
  float crack=(1.-smoothstep(.001,.027,fracture))*smoothstep(.005,.2,n.y);
  float a=abs(x-1.);
  float inlay=texture2D(grain,vec2((x-1.)/1.48+.5,p.y/16.)).b;
- vec3 c=vec3(.014,.028,.023)*(stone+.6+f.x*.42+dust.y*.7);
- c*=min(vec3(1.45),mineral*mineral*1.64+vec3(.22));
- c+=sky*(.35-.29*puddle+stone*.093)*(.81+f.y*.54)*mineral;
- c*=1.-.68*crack;
- c+=vec3(.038,.042,.037)*(1.-smoothstep(.001,.007,abs(eroded-.014)))*(.72+f.x);
- c*=.24+.76*seam;
- c+=vec3(.06,.1,.08)*(1.-smoothstep(.004,.009,abs(edge-.012)))*.32;
- c+=tint*.30*(.5+stone)*inlay;
- c+=mix(vec3(.36,.216,.087),tint,.42)*(.15+mineral.r*.19)*(1.-smoothstep(.003,.014,abs(a-.097)));
- c+=vec3(.25,.155,.061)*(1.-smoothstep(.003,.022,abs(x-3.11)));
+ float pulseFlow=.68+.32*sin(p.y*.65+shift*.45);
+ vec3 baseTone=realm>4.5?vec3(.011,.016,.032):realm>0.5&&realm<1.5?vec3(.02,.038,.055):vec3(.015,.026,.024);
+ vec3 c=baseTone*(stone+.64+f.x*.42+dust.y*.7);
+ c*=min(vec3(1.45),mineral*mineral*1.64+vec3(.24));
+ c+=sky*(.42-.28*puddle+stone*.11)*(.82+f.y*.52)*mineral;
+ if(realm>1.5&&realm<2.5){
+  c=mix(c,vec3(1.,.34,.06)*(1.2+.6*sin(p.y+shift*.3)),crack*.85);
+ }else{
+  c*=1.-.62*crack;
+ }
+ c+=vec3(.042,.048,.044)*(1.-smoothstep(.001,.007,abs(eroded-.014)))*(.74+f.x);
+ c*=.28+.72*seam;
+ c+=tint*(1.-smoothstep(.004,.009,abs(edge-.012)))*.16;
+ c+=tint*.38*(.5+stone)*inlay;
+ float laneLine=1.-smoothstep(.003,.017,abs(a-.097));
+ c+=mix(accent,tint,.45)*(.28+mineral.r*.24)*laneLine*(realm>4.5?1.5*pulseFlow:pulseFlow);
+ float outerRail=1.-smoothstep(.003,.024,abs(x-3.11));
+ c+=mix(vec3(.25,.18,.08),accent,realm>4.5?.9:.55)*outerRail*.75;
+ if(realm>4.5){
+  float grid=max(1.-smoothstep(.003,.025,abs(fract(p.x*1.5)-.5)),1.-smoothstep(.003,.025,abs(fract(p.y*.25)-.5)));
+  c+=mix(vec3(.12,.75,1.),vec3(1.,.2,.72),step(1.8,x))*grid*.09;
+ }else if(realm>0.5&&realm<1.5){
+  c+=vec3(.22,.58,.76)*pow(max(0.,1.-puddle),2.)*.16*mineral.r;
+ }
  float z=abs(mod(p.y+4.,8.)-4.);
- c+=vec3(.65,.228,.038)*exp(-1.58*length(vec2(x-3.57,z)))*(1.+f.y+dust.x);
+ c+=accent*.62*exp(-1.45*length(vec2(x-3.57,z)))*(1.+f.y+dust.x);
  for(int i=0;i<4;i++){
  float d=distance(world.xz,lights[i].xy);
- c+=vec3(.024,.8,.29)*exp(-2.4*d)*lights[i].z*(.83+f.x*.5);
+ c+=accent*1.05*exp(-2.3*d)*lights[i].z*(.83+f.x*.5);
  }
- c+=trailHue*.29*power*exp(-.46*abs(world.z+2.9)-1.5*abs(world.x-trailX));
+ float fd=distance(world.xz,fxLight.xy);
+ c+=fxColor*1.35*exp(-fd*fxLight.w)*fxLight.z*(.88+f.x*.4);
+ c+=trailHue*.36*power*exp(-.46*abs(world.z+2.9)-1.5*abs(world.x-trailX));
  gl_FragColor=vec4(mix(c,mist,smoothstep(9.,65.,-world.z)),1.);
  #include <colorspace_fragment>
 }`}),0,0,-37)
 ground.rotation.x=-Math.PI/2
-const biome=realms(scene,skyMat,hemi,rubble,sparks,dials,U)
+const biome=realms(scene,skyMat,hemi,rubble,sparks,dials,U,bridgeLights,bridgeCores,archEmissives)
 const sealMaterials=runes.map((_,i)=>flat(0xffffff,{map:canvasMap(256,c=>{c.strokeStyle='#ebffed';c.shadowColor='#05ff8d';c.shadowBlur=16;runePath(c,i,128,128,12);runePath(c,i,128,128,12)}),transparent:true,depthWrite:false}))
 function ring(p,r,m,w=.012){return mesh(p,new T.TorusGeometry(r,w,5,56),m)}
 function seal(){
  let p=group(scene),inner=group(p)
- const glyph=mesh(inner,plane,sealMaterials[0],0,0,.05);glyph.scale.setScalar(.91);p.glyph=glyph
- glow(p,0x00ff61,3.6,3.6,.68,0,0,-.035)
- glow(p,0x00ff8c,1.5,2,.9,0,0,0)
+ const glyph=mesh(inner,plane,sealMaterials[0],0,0,.05);glyph.scale.setScalar(.94);p.glyph=glyph
+ glow(p,0x00ff61,3.9,3.9,.74,0,0,-.035)
+ glow(p,0x00ff8c,1.65,2.15,.95,0,0,0)
  for(let j of [-1,1])for(let k of [-1,1]){
- let a=mesh(inner,cube,green,.28*j,.4*k,0);a.scale.set(.027,1,.027);a.rotation.z=j*k*.61}
- p.loop=ring(inner,.61,jade,.009)
- for(let y of [-.93,.93])mesh(inner,gem,mint,0,y,0).scale.set(.12,.21,.12)
- glow(p,0x00fe73,1.5,.2,.8,0,-1.24,0)
+ let a=mesh(inner,cube,green,.29*j,.42*k,0);a.scale.set(.03,1.02,.03);a.rotation.z=j*k*.61}
+ p.loop=ring(inner,.64,jade,.014)
+ p.outer=ring(inner,.82,green,.011);p.outer.rotation.x=.55
+ for(let y of [-.95,.95])mesh(inner,gem,mint,0,y,0).scale.set(.14,.25,.14)
+ glow(p,0x00fe73,1.7,.24,.88,0,-1.24,0)
  return p
 }
 const tm={value:0}
@@ -276,20 +268,24 @@ void main(){
  vec2 p=v-.5;
  float f=texture2D(grain,v*.014+vec2(0.,-tm*.002)).r;
  float g=texture2D(grain,v*.033+f*.003-tm*.003).r;
- float d=max(abs(p.x),abs(p.y))+.084*(f-.42)+.05*(g-.5);
- float e=abs(d-.411);
- float a=1.-smoothstep(.409,.49,d);
- vec3 c=vec3(.002,.012,.009)*f+vec3(.008,.69,.12)*(exp(-e*92.)+pow(f*g,2.)*.28);
+ float swirl=sin(atan(p.y,p.x)*6.+length(p)*16.-tm*4.5)*.5+.5;
+ float d=max(abs(p.x),abs(p.y))+.078*(f-.42)+.045*(g-.5);
+ float e=abs(d-.415);
+ float a=1.-smoothstep(.41,.49,d);
+ vec3 c=vec3(.004,.018,.014)*f+vec3(.06,.86,.44)*(exp(-e*84.)*1.25+pow(f*g,1.8)*.36+swirl*exp(-length(p)*4.)*.26);
  gl_FragColor=vec4(c,a);
  #include <colorspace_fragment>
 }`})
 function gate(){
  let p=group(scene)
- mesh(p,plane,curseMat).scale.set(2.18,3.5,1)
+ mesh(p,plane,curseMat).scale.set(2.22,3.55,1)
  for(let s of [-1,1]){
- let bar=mesh(p,cube,green,0,0,.06);bar.scale.set(.06,1.41,.06);bar.rotation.z=s*.68
- let b=mesh(p,gem,jade,s*.91,0,0);b.scale.set(.12,2.75,.13)}
- ring(p,.52,jade,.009).position.z=.04
+ let bar=mesh(p,cube,green,0,0,.06);bar.scale.set(.055,1.44,.055);bar.rotation.z=s*.68
+ let b=mesh(p,gem,jade,s*.94,0,0);b.scale.set(.15,2.85,.15)
+ mesh(p,gem,mint,s*.94,1.48,0).scale.set(.18,.28,.18)
+ }
+ ring(p,.56,jade,.014).position.z=.04
+ ring(p,.39,mint,.01).position.z=.05
  return p
 }
 let ac,volume,hum,sound,beat=0,beatAt=0,lastFoot=0
@@ -370,15 +366,19 @@ function populate(){
 }
 function wall(){
  const p=group(scene)
+ mesh(p,cube,dark,0,.14,0).scale.set(1.94,.28,.88)
  for(let i=-1;i<=1;i++){
- mesh(p,cube,basalt,i*.59,.77,0).scale.set(.56,1.5,.76)
- mesh(p,gem,brass,i*.59,1.49,0).scale.set(.44,.61,.39)
- mesh(p,gem,gold,i*.59,1.46,.28).scale.set(.13,.35,.13)
+ mesh(p,cube,basalt,i*.59,.79,0).scale.set(.54,1.46,.74)
+ mesh(p,gem,brass,i*.59,1.51,0).scale.set(.44,.58,.39)
+ mesh(p,gem,gold,i*.59,1.49,.28).scale.set(.15,.36,.15)
  }
- for(let i of [.22,1.23])mesh(p,cube,brass,0,i,.42).scale.set(1.89,.097,.063)
- 
- const mark=mesh(p,cube,gold,0,.735,.46);mark.rotation.z=.78;mark.scale.set(.09,.77,.065)
- const mark2=mesh(p,cube,gold,0,.735,.46);mark2.rotation.z=-.78;mark2.scale.set(.09,.77,.065)
+ for(let s of [-1,1]){
+ mesh(p,cube,slate,s*.94,.82,0).scale.set(.14,1.48,.82)
+ mesh(p,gem,flat(0xff7d3b),s*.94,1.58,0).scale.set(.11,.14,.11)
+ }
+ for(let i of [.26,1.25])mesh(p,cube,brass,0,i,.42).scale.set(1.92,.095,.07)
+ const mark=mesh(p,cube,gold,0,.75,.46);mark.rotation.z=.78;mark.scale.set(.095,.79,.065)
+ const mark2=mesh(p,cube,gold,0,.75,.46);mark2.rotation.z=-.78;mark2.scale.set(.095,.79,.065)
  return p
 }
 function legacyStrike(){
@@ -434,7 +434,7 @@ function showObjects(){
  let {drop,rune,hazards}=slots[i]
  rune.visible=true
  rune.position.set(2*e.safe+(player===16&&flight>0?(x-2*e.safe)*clamp(1+z/10):0),1.26+.09*Math.sin(t*3+e.id)+Math.max(jumpLift,fly*3.07)*clamp(1+z/14),z)
- rune.glyph.material=sealMaterials[e.id%12];rune.loop.rotation.y=t*1.9
+ rune.glyph.material=sealMaterials[e.id%12];rune.loop.rotation.y=t*1.9;if(rune.outer)rune.outer.rotation.set(.55,-t*2.4,t*.9)
  if(e.medkit){
  drop.visible=true;drop.position.copy(rune.position);drop.position.y+=.47;drop.rotation.y=.44*Math.sin(t*4)
  rune.position.y-=.48;rune.scale.setScalar(.47)
@@ -884,6 +884,7 @@ function cast(i){
  tone(720,.25,.11,240,.075)
  }
  actionAge=0;actionSpan=[.61,.81,.79,1.36][i];lastSkill=i;gesture=.57;uses[i]++
+ U.fxColor.value.set(spellColor);U.fxLight.value.set(target.x,Math.max(-24,target.z),i===3?1.45:1.05,i===3?.55:.85)
  fx.trigger(player,i,s.fx,spellColor,castOrigin,1+Math.max(jumpLift,fly*3.47),target)
  const caption=$('caption');caption.textContent=skillText(player,i).name
  caption.getAnimations().forEach(v=>v.cancel())
@@ -1267,7 +1268,7 @@ function resize(){
  renderCount=0;aspect=innerWidth/innerHeight;portrait=aspect<.96
  R.setPixelRatio(Math.min(devicePixelRatio,1.5,Math.sqrt((portrait?815000:1540000)/innerWidth/innerHeight))*resScale)
  R.setSize(innerWidth,innerHeight);R.getDrawingBufferSize(U.view.value)
- rt.setSize(Math.ceil(U.view.value.x*.44),Math.ceil(U.view.value.y*.44))
+ rt.setSize(Math.ceil(U.view.value.x*.58),Math.ceil(U.view.value.y*.58))
  camera.fov=portrait?Math.max(65,2*Math.atan(.422/aspect)*180/Math.PI):63
  const f=2*Math.tan(camera.fov*Math.PI/360)
  camZ=portrait?Math.max(4.55,6.95/f):5.75
@@ -1283,9 +1284,11 @@ function resize(){
 }
 function draw(dt){
  const impact=lastSkill===3?Math.exp(-(((actionAge-.42)/.143)**2)):lastSkill===0?.28*Math.exp(-(((actionAge-.17)/.087)**2)):0
- const bob=reduced?0:.017*Math.sin(strideClock*2)+.039*impact*Math.cos(actionAge*45)-footfall*.058+.049*Math.exp(-impactClock*11)*Math.sin(impactClock*46)
- camera.rotation.z=reduced?0:-lean*(.014+fly*.028)
- camera.zoom=reduced?1:1-.091*throttle()-.046*fly-.033*Math.min(1,dash*4)+.035*impact
+ const bob=reduced?0:.017*Math.sin(strideClock*2)+.044*impact*Math.cos(actionAge*45)-footfall*.058+.054*Math.exp(-impactClock*11)*Math.sin(impactClock*46)
+ camera.rotation.z=reduced?0:-lean*(.018+fly*.032)
+ camera.zoom=reduced?1:1-.11*throttle()-.052*fly-.038*Math.min(1,dash*4)+.042*impact
+ U.fxLight.value.z=Math.max(0,U.fxLight.value.z-dt*1.55)
+ if(!U.fxLight.value.z&&onBike()){U.fxColor.value.set(0xff6b22);U.fxLight.value.set(x,-1.2,throttle()*1.1,.85)}
  if(mode==='play'&&sound&&!quiet&&!document.hidden)sound.motion(player,Math.min(1,speed()/16),fly,lean,Math.min(1,dash*4),jumpLift/2.22,1-flight/flightTime)
  const sight=horizon-(reduced?.022:.073)*fly
  U.horizon.value=sight
@@ -1297,7 +1300,7 @@ function draw(dt){
  camera.setViewOffset(innerWidth,innerHeight,0,(.5-sight)*innerHeight,innerWidth,innerHeight)
  mirror.copy(camera);mirror.position.y=-camera.position.y
  bridge.position.z=scroll%8;biome.scroll(scroll)
- arch.visible=warden<0;arch.position.z=0
+ arch.visible=warden<0;arch.position.z=0;archPortal.rotation.z=t*.35
  tm.value=t;U.shift.value=scroll;U.trailX.value=x;U.power.value=armour?.44:fly
  dials[0].rotation.z=t*.052;dials[1].rotation.z=-t*.075
  sparks.position.set(Math.sin(t*.21),.45*Math.sin(t*.51),scroll%10)
@@ -1309,7 +1312,18 @@ function draw(dt){
  if(++renderCount%reflectionRate===0||renderCount<=2){
  ground.visible=false;R.setRenderTarget(rt);R.render(scene,mirror);R.setRenderTarget(null);ground.visible=true
  }
- R.render(scene,camera)
+ const ultGlow=lastSkill===3&&actionAge<1.1?Math.sin(Math.PI*clamp(actionAge/1.1))*.18:0
+ const dashWarp=reduced?0:Math.max(throttle()*.65,Math.min(1,dash*2)*.42,fly*.26)
+ const hitPulse=reduced||impactClock>=.35?0:1-impactClock/.35
+ postFX(scene,camera,0,0,innerWidth,innerHeight,{
+  bloom:reduced?.2:.46+ultGlow,
+  threshold:.76,
+  exposure:1.08,
+  vignette:.26,
+  warp:dashWarp,
+  hitPulse,
+  low:resScale<.8||innerWidth<490||reflectionRate>1
+ })
 }
 let renderCount=0,reflectionRate=1,previous=performance.now(),frames=0,frameSum=0,resScale=1
 function frame(now){
@@ -1383,11 +1397,17 @@ let grainCtx=paper.getContext('2d')
 for(let j=0;j<160*160;j++){grainCtx.fillStyle=speck()>.5?'#f6e4bf0b':'#0000002b';grainCtx.fillRect(j%160,j/160|0,1,1)}
 document.body.style.setProperty('--paper','url('+paper.toDataURL()+')')
 const illuminate=cyclorama(studio)
-studio.add(new T.HemisphereLight(0xf3ffff,0xd8ffe1,2.7))
-add(studio,new T.DirectionalLight(0xffefc9,2.2),2,4,5)
+studio.add(new T.HemisphereLight(0xdaf4ff,0x182630,1.15))
+add(studio,new T.DirectionalLight(0xfff0d4,2.35),2.4,4.5,4.8)
+add(studio,new T.DirectionalLight(0x6dd6ff,1.65),-3.4,2.4,-3.6)
+const studioRim=add(studio,new T.PointLight(0x55ffa0,5,10),-1.7,1.4,-1.8)
+const plinth=mesh(studio,new T.TorusGeometry(.76,.006,8,64),flat(0xffffff,{transparent:true,opacity:.15,blending:T.AdditiveBlending,depthWrite:false}),0,-1.618,0)
+plinth.rotation.x=Math.PI/2
+const plinthRing=mesh(studio,new T.TorusGeometry(.98,.010,8,64),flat(0xffffff,{transparent:true,opacity:.24,blending:T.AdditiveBlending,depthWrite:false}),0,-1.615,0)
+plinthRing.rotation.x=Math.PI/2
 let halo=mesh(studio,plane,dials[0].material.clone(),0,0,-1.78)
 halo.material.opacity=.34;halo.scale.setScalar(4.37)
-let podium=mesh(studio,plane,dials[1].material.clone(),0,-1.62,0)
+let podium=mesh(studio,plane,dials[1].material.clone(),0,-1.61,0)
 podium.rotation.x=-Math.PI/2;podium.scale.setScalar(5.4)
 const thrown=[shieldModel(studio),hammerModel(studio)]
 const studioBots=[-1,1].map(dir=>{
@@ -1412,6 +1432,7 @@ function pick(i){
  audioInit();effect('hero',0,selected)
  halo.visible=podium.visible=selected===5||selected===10
  halo.material.color.set(colors[selected]).lerp(new T.Color(0xffd394),.35)
+ studioRim.color.set(colors[selected]);plinth.material.color.set(colors[selected]);plinthRing.material.color.set(colors[selected])
  pool.material.color.set(colors[selected]);backdrop.material.color.set(colors[selected]);podium.material.color.copy(halo.material.color);podium.material.opacity=.27
  const model=bosses[selected].root,d=data[selected],stats=kits[selected]
  studio.add(model);model.visible=true;model.rotation.set(0,0,0);model.scale.setScalar(selected===14?.91:selected===3?.91:selected===9?.86:selected===10?1.19:1)
@@ -1562,7 +1583,14 @@ function renderGallery(dt){
  illuminate(studioTime,studioCam.aspect,colors[selected],enter+kick+.4*amount,b.root.rotation.y)
  studioCam.lookAt(focal.x*portraitMix,targetY+(focal.y-targetY)*portraitMix,0);studioCam.updateProjectionMatrix()
  R.setViewport(0,0,innerWidth,innerHeight);R.setClearColor(0x010906);R.clear()
- R.setViewport(box.x,innerHeight-box.bottom,box.width,box.height);R.render(studio,studioCam);R.setViewport(0,0,innerWidth,innerHeight)
+ postFX(studio,studioCam,box.x,innerHeight-box.bottom,box.width,box.height,{
+  bloom:reduced?.18:.42,
+  threshold:.78,
+  exposure:1.05,
+  vignette:.2,
+  low:innerWidth<490
+ })
+ R.setViewport(0,0,innerWidth,innerHeight)
 }
 function closeGallery(){restoreModel();modeSet('menu')}
 function applyGallery(){

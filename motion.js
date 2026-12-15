@@ -23,56 +23,56 @@ export function perform(body,k,t,cycle,bank,air,phase,jump,land,slot,f,calm,stag
  const slash=rapid||k===13||k===11
  const magic=k===18||k===5||k===8||k===10
  const flip=rapid?(big?3:1.5):1,combo=sin((f-.14)*PI*2*flip)*envelope
- const turn=cut?lead*(slash?combo:pull-.88*snap+.33*recoil):0
- const sink=land*mass*scale+abs(bank)*stride*.27
+ const turn=cut?lead*(slash?combo:pull-.95*snap+.36*recoil):0
+ const sink=land*mass*scale+abs(bank)*stride*.31
  const slide=bank*roll*scale
- torso.rotation.y+=turn+.083*w*stride-.39*slide
- torso.rotation.z+=slide*(stage?0:1)-.059*w*stride+(slash&&cut?.17*combo:0)
- torso.rotation.x+=.17*sink+.043*cos(2*cycle-.53)*stride+drive*(move&&!air?envelope:cut?snap-.67*pull:0)
- torso.position.y-=.084*sink+.027*stride*mass*cos(cycle*2-.4)+.044*pull
+ torso.rotation.y+=turn+.096*w*stride-.42*slide
+ torso.rotation.z+=slide*(stage?0:1.15)-.068*w*stride+(slash&&cut?.19*combo:0)
+ torso.rotation.x+=.19*sink+.048*cos(2*cycle-.53)*stride+drive*(move&&!air?envelope:cut?snap-.71*pull:0)
+ torso.position.y-=.092*sink+.031*stride*mass*cos(cycle*2-.4)+.048*pull
  head.rotation.y-=.51*turn+.047*stride*w+.41*slide
  head.rotation.z-=.61*slide
- head.rotation.x-=.106*sink+.05*snap
+ head.rotation.x-=.116*sink+.055*snap
  const sweep=stride*sin(cycle-.38),press=(.5+.5*cos(2*cycle+.52))*stride
  const chase=bank*stride,pivot=(snap-pull)*envelope
  const fast=k===1||k===15||k===17,heavy=k===3||k===9||k===14
- torso.rotation.x+=drive*(.53*press+.31*abs(chase))
- torso.rotation.y+=lead*(.21*sweep-.39*chase)
- torso.rotation.z-=.067*sweep+.084*chase
- head.rotation.x-=.065*press;head.rotation.y-=.087*sweep-.18*chase
+ torso.rotation.x+=drive*(.61*press+.36*abs(chase))
+ torso.rotation.y+=lead*(.25*sweep-.43*chase)
+ torso.rotation.z-=.076*sweep+.092*chase
+ head.rotation.x-=.07*press;head.rotation.y-=.09*sweep-.19*chase
  if(cut){
-  if(fast){torso.rotation.y+=.34*combo;torso.rotation.z+=.19*pivot}
-  else if(k===6){torso.rotation.y-=.58*pivot;head.rotation.y+=.29*pivot}
-  else if(k===2){torso.rotation.x+=.27*pull-.22*snap+.15*recoil;head.rotation.x+=.14*pivot}
-  else if(k===11||k===4||k===13){torso.rotation.y+=.5*pivot;head.rotation.y-=.3*pivot}
-  else if(magic||k===16||k===7){torso.rotation.z+=.12*combo;head.rotation.x-=.19*pivot}
+  if(fast){torso.rotation.y+=.38*combo;torso.rotation.z+=.22*pivot}
+  else if(k===6){torso.rotation.y-=.64*pivot;head.rotation.y+=.31*pivot}
+  else if(k===2){torso.rotation.x+=.3*pull-.24*snap+.17*recoil;head.rotation.x+=.15*pivot}
+  else if(k===11||k===4||k===13){torso.rotation.y+=.55*pivot;head.rotation.y-=.32*pivot}
+  else if(magic||k===16||k===7){torso.rotation.z+=.14*combo;head.rotation.x-=.21*pivot}
  }
  const bankAir=air*scale,wind=sin(t*3.71+phase*5)*bankAir
- if(k===2){torso.rotation.x+=.19*wind-.15*bankAir*abs(bank)-(big?.31*envelope:0);head.rotation.x-=.14*wind}
- if(k===15){torso.rotation.z+=.46*sin(phase*2*PI)*bankAir;torso.rotation.y+=.33*wind}
- if(k===16){torso.rotation.y+=.16*wind;torso.rotation.x-=.091*bankAir}
- if(k===13||k===7||k===12)torso.rotation.x+=.135*wind
- if((k===3||k===9)&&big)torso.rotation.x+=.61*(recoil-pull*.47)
- if(k===11&&move)torso.rotation.z+=.21*combo
+ if(k===2){torso.rotation.x+=.21*wind-.17*bankAir*abs(bank)-(big?.34*envelope:0);head.rotation.x-=.15*wind}
+ if(k===15){torso.rotation.z+=.49*sin(phase*2*PI)*bankAir;torso.rotation.y+=.35*wind}
+ if(k===16){torso.rotation.y+=.18*wind;torso.rotation.x-=.1*bankAir}
+ if(k===13||k===7||k===12)torso.rotation.x+=.15*wind
+ if((k===3||k===9)&&big)torso.rotation.x+=.66*(recoil-pull*.49)
+ if(k===11&&move)torso.rotation.z+=.23*combo
  for(const {s,a,el,leg,knee,foot} of arms){
   const back=max(0,s*cos(cycle-.48)),push=stride*back
-  leg.rotation.x-=.29*sink+.13*push-.12*bankAir*s*sin(phase*PI)
-  knee.rotation.x+=.56*sink+.21*push+.29*max(0,s*slide)
-  foot.rotation.x-=.13*sink+.22*stride*s*cos(cycle+.37)
-  leg.rotation.z+=.44*slide+.083*s*abs(slide)
-  a.rotation.z+=.61*slide+.09*s*push
-  a.rotation.x+=.13*s*stride*sin(cycle-.59)*(1-envelope)
-  el.rotation.x-=.16*push
+  leg.rotation.x-=.32*sink+.15*push-.13*bankAir*s*sin(phase*PI)
+  knee.rotation.x+=.61*sink+.24*push+.31*max(0,s*slide)
+  foot.rotation.x-=.14*sink+.26*stride*s*cos(cycle+.37)
+  leg.rotation.z+=.47*slide+.088*s*abs(slide)
+  a.rotation.z+=.64*slide+.095*s*push
+  a.rotation.x+=.14*s*stride*sin(cycle-.59)*(1-envelope)
+  el.rotation.x-=.18*push+.06*press
   if(k===2||k===10||k===19){a.rotation.z+=s*.12*wind+.52*slide*air;leg.rotation.x+=.13*wind*s}
   if(k===4&&s<0)a.rotation.x-=.23*wind
   if(k===15){knee.rotation.x+=.33*s*wind;leg.rotation.x-=.48*s*wind}
   const liftToe=stride*max(0,-s*cos(cycle+.36))
-  leg.rotation.x+=.19*s*sweep-.21*liftToe-.16*abs(chase)
-  knee.rotation.x+=liftToe*(fast?.39:heavy?.15:.25)+.28*abs(chase)
-  foot.rotation.x+=.32*liftToe-.17*max(0,s*sweep)
-  a.rotation.x+=s*sweep*(heavy?.26:fast?.23:.115)
-  a.rotation.z+=s*(heavy?.17:fast?.08:.041)*press
-  el.rotation.x-=.18*s*sweep
+  leg.rotation.x+=.21*s*sweep-.23*liftToe-.17*abs(chase)
+  knee.rotation.x+=liftToe*(fast?.43:heavy?.17:.28)+.3*abs(chase)
+  foot.rotation.x+=.36*liftToe-.19*max(0,s*sweep)
+  a.rotation.x+=s*sweep*(heavy?.3:fast?.27:.15)
+  a.rotation.z+=s*(heavy?.19:fast?.095:.05)*press
+  el.rotation.x-=.22*s*sweep
   if(!active)continue
   if(cut){
    el.rotation.x-=(heavy?.36:.21)*pull

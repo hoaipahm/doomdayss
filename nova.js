@@ -14,25 +14,27 @@ function joint(o,x=0,y=0,z=0){
  return [tmp.x,tmp.y,tmp.z]
 }
 export function nova(scene,studio,colors,accents,stones){
- const cap=24576,arr=new Float32Array(cap*9),idx=new Uint16Array(cap*3)
+ const cap=32768,arr=new Float32Array(cap*9),idx=new Uint16Array(cap*3)
  const geo=new T.BufferGeometry(),buf=new T.InterleavedBuffer(arr,9).setUsage(T.DynamicDrawUsage)
  for(const [key,n,i] of [['position',3,0],['ink',4,3],['crossUV',2,7]])geo.setAttribute(key,new T.InterleavedBufferAttribute(buf,n,i))
  const index=new T.BufferAttribute(idx,1).setUsage(T.DynamicDrawUsage)
  geo.setIndex(index);geo.setDrawRange(0,0)
- const mat=new T.ShaderMaterial({side:T.DoubleSide,transparent:true,depthWrite:false,
+ const timeU={value:0}
+ const mat=new T.ShaderMaterial({side:T.DoubleSide,transparent:true,depthWrite:false,uniforms:{time:timeU},
  blending:T.CustomBlending,blendSrc:T.OneFactor,blendDst:T.OneMinusSrcAlphaFactor,
  vertexShader:`attribute vec4 ink;attribute vec2 crossUV;varying vec4 pigment;varying vec2 coord;
  void main(){pigment=ink;coord=crossUV;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
- fragmentShader:`varying vec4 pigment;varying vec2 coord;
+ fragmentShader:`uniform float time;varying vec4 pigment;varying vec2 coord;
  void main(){
   vec3 c=pigment.rgb; float a=pigment.a;
   if(coord.y<-.5){gl_FragColor=vec4(c*a,a);return;}
   float u=abs(coord.x),w=clamp(fwidth(u)*.5,.015,.5);
-  float k=1.-smoothstep(.11-w,.15+w,u);
+  float k=1.-smoothstep(.09-w,.16+w,u);
   float hot=1.-smoothstep(.0,1.,u);
-  float v=(.12*hot+.98*hot*hot*hot);
-  vec3 light=mix(c,vec3(1.),.68*k)*v;
-  gl_FragColor=vec4(light*a,.14*k*a);
+  float pulseWave=.88+.22*sin(coord.y*16.-time*15.);
+  float v=(.15*hot+1.16*hot*hot*hot)*pulseWave;
+  vec3 light=mix(c,vec3(1.),.72*k)*v;
+  gl_FragColor=vec4(light*a,.15*k*a);
  }`})
  mat.forceSinglePass=true
  const mesh=new T.Mesh(geo,mat);mesh.frustumCulled=false;mesh.renderOrder=9;scene.add(mesh)
@@ -40,7 +42,7 @@ export function nova(scene,studio,colors,accents,stones){
  const tails=new Map(),landings=[]
  let wasAir=0,prevId=-1
  function begin(time,reduced,small){
-  n=l=0;over=false;t=time;quiet=reduced;low=small||quiet
+  n=l=0;over=false;t=time;timeU.value=time;quiet=reduced;low=small||quiet
   gain=quiet?.48:1;power=1
  }
  function finish(){
@@ -84,8 +86,8 @@ export function nova(scene,studio,colors,accents,stones){
     idx[l++]=n-2;idx[l++]=n-1;idx[l++]=n;idx[l++]=n;idx[l++]=n-1;idx[l++]=n+1
    }
    const alpha=o*(taper===2?1-h*h:1)
-   vertex(p[0]-vy,p[1]+vx,p[2],c,alpha,-1)
-   vertex(p[0]+vy,p[1]-vx,p[2],c,alpha,1)
+   vertex(p[0]-vy,p[1]+vx,p[2],c,alpha,-1,h)
+   vertex(p[0]+vy,p[1]-vx,p[2],c,alpha,1,h)
   }
  }
  function line(a,b,w,c,o=1){path(1,h=>h?b:a,w,c,o)}
