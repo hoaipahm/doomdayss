@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="vi">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Crownfall Nexus · Hồ sơ tướng</title>
+<style>
+*{box-sizing:border-box}
+body{color:#f5f2ef;background:#0c0c14;margin:0;font:15px/1.5 system-ui}
+header,main{width:min(1500px,94%);margin:auto}
+header{padding:24px 0;display:flex;align-items:center;gap:16px;flex-wrap:wrap;border-bottom:1px solid #383449}
+strong,b{color:#ffcf88;background:#0c0c14}strong{letter-spacing:.18em;font-size:13px}
+select,a,button{color:#f5f2ef;background:#1a1926;border:1px solid #40384e;border-radius:6px;font:inherit;padding:9px 13px;text-decoration:none;cursor:pointer}
+select{margin-left:auto}a:hover,button:hover,select:hover{border-color:#e6bc79}
+h1{font:clamp(29px,4vw,48px) Georgia;margin:32px 0 18px}
+section{display:grid;grid-template-columns:repeat(6,1fr);gap:12px;margin-bottom:40px}
+article{min-width:0}button{display:block;padding:0;overflow:hidden;width:100%}
+img{display:block;width:100%;height:auto}
+h2{font-size:16px;margin:12px 0 4px}b{margin-right:9px}
+article a{display:inline-block;font-size:14px;margin-top:12px;color:#ffdb9c;background:#1a1926}
+.listen{width:auto;display:inline-block;font-size:14px;padding:9px;margin:8px 4px 0 0;background:#24223a;color:#e1dcff}
+p{font-size:14px;background:#0c0c14;color:#d3cfdf;margin:0}
+dialog{padding:0;border:1px solid #534361;border-radius:10px;background:#100f18;color:#f5f2ef;max-width:min(94vw,630px)}
+dialog::backdrop{background:#04030bf0}
+dialog img{object-fit:contain;max-height:74vh}
+footer{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px}
+footer button{width:auto;padding:8px 14px}
+@media(max-width:1160px){section{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:650px){section{grid-template-columns:repeat(2,1fr)}select{order:3;width:100%}header{justify-content:space-between}p{font-size:13px}}
+</style>
+<header><strong>CROWNFALL NEXUS</strong><select aria-label="Chọn tướng"><option value="">21 tướng và The Void</option></select><a href="../../Crownfall-Nexus.html">Mở game ↗</a></header>
+<main></main>
+<dialog><img src="0-0.webp" alt="Captain America"><footer><button aria-label="Ảnh trước">←</button><span></span><button aria-label="Ảnh tiếp">→</button><button>Đóng</button></footer></dialog>
+<script>
+/* AUDIO_MODULE */
+let audio
+async function listen(id,i,button){
+ if(audio&&audio.state!=='closed')audio.close()
+ const ctx=audio=new AudioContext()
+ try{
+  await ctx.resume()
+  if(ctx!==audio)return
+  const bank=createSound(ctx)
+  const [duration,contact]=castBeat(Math.min(id,20),i,id===21)
+  bank.play('skill'+i,0,id,ctx.currentTime,duration*contact)
+  button.textContent='Đang phát…'
+  setTimeout(()=>{
+   if(ctx.state!=='closed')ctx.close()
+   button.textContent='Nghe lại'
+  },3000)
+ }catch{
+  button.textContent='Thử lại'
+ }
+}
+const frames=ROSTER_JSON
+const select=document.querySelector('select'),main=document.querySelector('main'),dialog=document.querySelector('dialog')
+const [prev,next,closeButton]=dialog.querySelectorAll('button')
+const labels=['Cận mặt','Toàn thân','Q','E','F','R']
+let current=0,slot=0
+function display(index){
+ slot=(index+6)%6
+ const f=frames[current][slot],label=f.name+' · '+labels[slot]+' '+f.title
+ const img=dialog.querySelector('img')
+ img.src=f.filename;img.alt=label
+ dialog.querySelector('span').textContent=label
+}
+prev.onclick=()=>display(slot-1)
+next.onclick=()=>display(slot+1)
+closeButton.onclick=()=>dialog.close()
+dialog.onclick=e=>{if(e.target===dialog)dialog.close()}
+dialog.onkeydown=e=>{
+ if(e.key==='ArrowLeft')display(slot-1)
+ if(e.key==='ArrowRight')display(slot+1)
+}
+function element(parent,tag,text=''){
+ const node=document.createElement(tag)
+ node.textContent=text;parent.append(node);return node
+}
+frames.forEach((row,i)=>select.add(new Option(row[0].name,i)))
+function render(){
+ main.replaceChildren()
+ const id=location.hash.slice(1)
+ select.value=frames[Number(id)]?id:''
+ frames.forEach((row,i)=>{
+  if(select.value!==''&&Number(select.value)!==i)return
+  element(main,'h1',row[0].name)
+  const section=element(main,'section')
+  row.forEach((f,j)=>{
+   const article=element(section,'article'),button=element(article,'button')
+   const image=element(button,'img')
+   image.alt=f.name+' · '+labels[j];image.width=524;image.height=580
+   image.loading='lazy';image.src=f.filename
+   button.onclick=()=>{current=i;display(j);dialog.showModal()}
+   const heading=element(article,'h2')
+   element(heading,'b',labels[j]);heading.append(f.title)
+   element(article,'p',f.caption)
+   if(j!==1){
+    if(j>=2){
+     const sound=element(article,'button','Nghe âm')
+     sound.className='listen'
+     sound.onclick=()=>listen(i,j-2,sound)
+    }
+    const link=element(article,'a',j===0?'Xoay mô hình ↗':'Xem chiêu '+labels[j]+' ↗')
+    link.href='../../Crownfall-Nexus.html#hero-'+i+(j===0?'':'-'+(j-2))
+   }
+  })
+ })
+ window.scrollTo(0,0)
+}
+select.onchange=()=>{location.hash=select.value}
+window.onhashchange=render
+render()
+</script>
+</html>

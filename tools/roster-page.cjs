@@ -1,0 +1,7 @@
+const fs=require('node:fs'),path=require('node:path')
+const folder=path.resolve('dist/roster')
+const frames=JSON.parse(fs.readFileSync(path.join(folder,'frames.json'),'utf8'))
+if(frames.length!==22||frames.some(row=>row.length!==6))throw Error('Incomplete roster')
+const audio=['sound.mjs','beats.js'].map(file=>fs.readFileSync(path.resolve('src',file),'utf8').replaceAll('export ','')).join('\n')
+const html=fs.readFileSync(path.join(__dirname,'roster.html'),'utf8').replace('/* AUDIO_MODULE */',()=>audio)
+fs.writeFileSync(path.join(folder,'index.html'),html.replace('ROSTER_JSON',()=>JSON.stringify(frames).replaceAll('<','\\u003c')))
