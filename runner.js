@@ -1660,7 +1660,7 @@ function renderGallery(dt){
  if(selected===17)focal.y+=.036*portraitMix
  if(selected===18)focal.y+=.045*portraitMix
  studioCam.position.x=focal.x*portraitMix
- studioCam.position.z+=(focal.z+Math.max(selected===17?1.96:selected===18?2.72:1.51,1.34/studioCam.aspect)-studioCam.position.z)*portraitMix
+ studioCam.position.z+=(focal.z+Math.max(selected===17?1.96:selected===18?2.23:selected===20?1.65:1.51,1.34/studioCam.aspect)-studioCam.position.z)*portraitMix
  studioCam.position.y+=(focal.y+.047-studioCam.position.y)*portraitMix
  studioCam.position.y-=(.48+.29*charge)*(1-focusMix)*(1-portraitMix)
  studioCam.position.z+=(.38*kick-.49*charge-.12*framing)*(1-focusMix)*(1-portraitMix)

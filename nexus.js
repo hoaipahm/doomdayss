@@ -1,3 +1,4 @@
+import {trickster} from './coiffure.js'
 // The two costumes share a skeleton convention with the earlier cast, but no body meshes.
 import * as T from 'three'
 import {g,v,shape,pi,sides,sculpt,patch,lock,cord,oval,cube,jewel,ring,disk,band,bake,mantle,metal,light,fabric,leather,hair,skin} from './tailor.js'
@@ -47,7 +48,7 @@ function crown(p,s){
 }
 function visage(h,loki){
  if(loki){
-  portrait(h,18,ink,face)
+  portrait(h,18,ink,face);trickster(h)
   sculpt(h,0x101c1c,[[.046,.147,.155],[.083,.167,.184],[.156,.152,.176],[.204,.121,.145],[.242,.073,.1],[.254,.027,.048]],steel,28)
   jewel(h,brass,0,.081,.184,.041,.072,.018,metal)
   jewel(h,jet,0,.085,.198,.029,.054,.011,steel)
@@ -64,11 +65,12 @@ function visage(h,loki){
    plate(brass,[[0,.028],[.051,.088],[.149,.145],[.095,.083],[.028,.045]],.183,.009,metal)
    plate(gilt,[[.027,.065],[.049,.133],[.093,.162],[.067,.097]],.19,.007,metal)
    rib(gilt,[[.009,.032,.196],[.083,.061,.182],[.152,.088,.12],[.143,-.016,.098],[.093,-.135,.12]],.004,metal)
-   for(let i=0;i<8;i++){
-    let a=i*.029
-    sweep(i%3?ink:0x223036,[[.106,.145,.064-a],[.149,.023,.027-a*.81],[.135,-.126,.005-a],[.193,-.24-.012*i,-.029-a],[.25+.023*cos(i),-.192-.024*i,.01-a]],.037,hair)
-   }
   }else{
+   for(let j=0;j<3;j++){
+    const y=.1+j*.027
+    rib(j===1?ember:chrome,[[.05,y,.176-j*.009],[.074,y+.006,.171-j*.012],[.098,y+.019,.149-j*.013]],.003,j===1?light:steel)
+   }
+   rib(chrome,[[.022,-.057,.19],[.052,-.086,.179],[.054,-.135,.171],[.034,-.158,.156]],.006)
    fold(tin,[[.062,.048,.168,.021,.003],[.077,.102,.175,.064,.036],[.067,.164,.15,.065,.048],[.042,.214,.098,.041,.037],[.031,.226,.011,.028,.01]])
    rib(chrome,[[.023,.077,.172],[.019,.136,.171],[.014,.213,.094],[.019,.216,-.033],[.04,.154,-.123]],.008)
    sweep(chrome,[[.022,.017,.177],[.096,.062,.154],[.142,.086,.093],[.129,.139,-.099]],.02)

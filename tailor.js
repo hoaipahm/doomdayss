@@ -113,9 +113,9 @@ void main(){
  }else if(abs(style-1.)<.25){
   float wrap=smoothstep(-.48,.42,d);
   float sss=wrap*(1.-smoothstep(.04,.62,d));
-  float spec=pow(nh,28.)*.19+pow(nh,8.)*.06;
-  value=base*(vec3(.24,.18,.18)+vec3(1.06,.98,.9)*key+.18*fill+.18*bounce);
-  value+=base*vec3(.32,.07,.035)*sss+vec3(1.,.92,.86)*spec;
+  float spec=pow(nh,32.)*.105+pow(nh,9.)*.035;
+  value=base*(vec3(.25,.195,.19)+vec3(.94,.87,.82)*mix(key,wrap,.32)+.22*fill+.16*bounce);
+  value+=base*vec3(.22,.064,.032)*sss+vec3(1.,.92,.86)*spec;
   graininess*=.45;
  }else if(abs(style-4.)<.25){
   float core=.85+.75*pow(facing,.65);
@@ -202,7 +202,9 @@ export function bake(p){
  for(let i=0;i<geo.attributes.position.count;i++){
  a.fromBufferAttribute(geo.attributes.position,i).applyMatrix4(o.matrix);pos.push(a.x,a.y,a.z)
  a.fromBufferAttribute(geo.attributes.normal,i).applyNormalMatrix(mat);norm.push(a.x,a.y,a.z)
- sur.push(rgb.r,rgb.g,rgb.b,m)
+ const tint=geo.attributes.color
+ if(tint)sur.push(tint.getX(i),tint.getY(i),tint.getZ(i),m)
+ else sur.push(rgb.r,rgb.g,rgb.b,m)
  }
  if(geo.index)for(let i of geo.index.array)idx.push(i+off)
  else for(let i=0;i<geo.attributes.position.count;i++)idx.push(off+i)

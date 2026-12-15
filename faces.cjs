@@ -2,7 +2,9 @@ const fs=require('fs'),{chromium}=require('playwright')
 const src=fs.readFileSync('runner.js','utf8').trim().replace(/requestAnimationFrame\(frame\)$/,'')+`
 window.still=(k,angle=0,j=-1,t0=1)=>{
  if(mode!=='gallery')browse(true)
- pick(k);spin=angle;studioTime=t0;faceView=true;portraitMix=1;introTime=2.1
+ pick(k)
+ if(k===20&&j===4){previewVoid=true;bosses[k].setForm(true);j=-1}
+ spin=angle;studioTime=t0;faceView=true;portraitMix=1;introTime=2.1
  if(j!==-1)$('cards').children[j].click()
  if(j!==-1)renderGallery(.35)
  renderGallery(j!==-1?.09:.01)
@@ -22,7 +24,7 @@ fs.writeFileSync(path,game.slice(0,game.indexOf('<script>'))+'<script>'+code.rep
 const b=await chromium.launch({executablePath:process.env.CHROME||chromium.executablePath(),args:['--no-sandbox','--enable-unsafe-swiftshader','--use-angle=swiftshader']})
 const p=await b.newPage({viewport:{width:1200,height:700}});p.on('pageerror',e=>console.log(e.stack.slice(0,450)));p.on('console',e=>{if(e.type()==='error')console.log(e.text().slice(0,550))})
 await p.goto('file://'+path)
-for(let i of (process.argv.length>2?process.argv.slice(2):[5,10,6,4,0,1,2,3,7,8,9,11,12,13,14,15,16,17,18,19])){
+for(let i of (process.argv.length>2?process.argv.slice(2):[5,10,6,4,0,1,2,3,7,8,9,11,12,13,14,15,16,17,18,19,20])){
  const [jpg,n]=await p.evaluate(a=>still(...a),String(i).split('_').map(Number));console.log('frame',i,n);fs.writeFileSync('portrait'+i+'.jpg',Buffer.from(jpg,'base64'))
 }
 await b.close();fs.rmSync(path)

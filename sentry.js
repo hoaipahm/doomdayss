@@ -1,3 +1,4 @@
+import {mane} from './coiffure.js'
 // Dual-form rig for Sentry (Golden Guardian) & The Void, plus sunlight cast-shadow erasure VFX.
 import * as T from 'three'
 import {g,pi,tau,sides,shape,sculpt,patch,lock,cord,oval,cube,jewel,disk,ring,band,bake,mantle,metal,fabric,skin,light,hair,leather,abyss} from './tailor.js'
@@ -9,7 +10,6 @@ const {sin,cos,abs,min,max}=Math,clamp=x=>min(1,max(0,x)),mix=(a,b,q)=>a+(b-a)*q
 // Rich comic Saffron-Gold + Deep Midnight Cobalt + natural warm skin (zero plastic chrome on suit)
 const goldSuit=0xe39b18,goldHi=0xf5ba3e,goldSeam=0xa4620a,skinTone=0xdba27a
 const navyDeep=0x0a132c,navyYoke=0x132656,navyBelt=0x091024,goldTrim=0xf3ca58
-const blondeCore=0xe4a830,blondeHi=0xfde28b,blondeDeep=0x965e12
 const voidInk=0x010103,voidEdge=0x101320,voidEye=0xffe066,voidGlint=0xfff7c2
 
 const mirror=(pts,s)=>pts.map(([x,...rest])=>[s*x,...rest])
@@ -31,38 +31,6 @@ function sBuckle(p,glyphCol,ringCol,bgCol,z,mBody=leather,mGlow=light){
   return b
 }
 
-function goldenHair(h){
-  // Seamless low hairline crown cap (natural comic brow, zero tall square block)
-  sculpt(h,blondeDeep,[
-    [.058,.134,.136,0,.010],[.106,.146,.146,0,.008],[.152,.146,.144,0,-.002],[.188,.108,.112,0,-.012],[.208,.046,.058,0,-.022]
-  ],hair,24,.84)
-  // Swept-back golden waves gliding close over the smooth dome into shoulder-length mane
-  for(let j=0;j<12;j++){
-    const f=j/11,x=(f-.5)*.25
-    lock(h,j%2?blondeHi:blondeCore,[
-      [x*.68,.116,.158-abs(x)*.16],
-      [x*.90,.160+.005*cos(f*3)-abs(x)*.08,.102],
-      [x*1.12,.146-abs(x)*.06,-.012],
-      [x*1.20,.048,-.126],
-      [x*1.08,-.145,-.165]
-    ],.036,hair,1.85)
-  }
-  for(let s of sides){
-    for(let i=0;i<8;i++){
-      const hue=[blondeCore,blondeHi,blondeDeep,blondeCore][(i+(s+1))%4],l=i/8
-      lock(h,hue,[
-        [s*(.012+.018*l),.142,.138-l*.13],
-        [s*(.094+.022*l),.142-.014*l,.096-l*.14],
-        [s*(.158+.022*l),.068-.012*l,.048-l*.16],
-        [s*(.178+.028*l),-.052,.015-.16*l],
-        [s*(.202+.036*l),-.175-.04*l,-.035-.14*l]
-      ],.035,hair,1.72)
-    }
-    lock(h,blondeHi,[[s*.006,.126,.155],[s*.078,.130,.150],[s*.134,.064,.126],[s*.162,-.042,.084],[s*.184,-.142,.042]],.024,hair,1.6)
-    lock(h,blondeCore,[[s*.042,.134,.146],[s*.112,.114,.132],[s*.156,.028,.100],[s*.174,-.090,.048]],.022,hair,1.6)
-  }
-}
-
 function voidHeadSculpt(h){
   // Rounded shadowy head + soft sleek tousled wavy dark silhouette (*Thunderbolts* Void, NO chunky crown bumps!)
   sculpt(h,voidInk,[
@@ -72,29 +40,11 @@ function voidHeadSculpt(h){
   sculpt(h,voidInk,[
     [.058,.142,.142,0,.008],[.112,.158,.154,0,.003],[.158,.154,.150,0,-.006],[.188,.112,.116,0,-.016]
   ],abyss,22,.92)
-  // Smooth continuous flat ribbon waves hugging top of skull naturally (no segmented arch rolls)
-  for(let j=0;j<11;j++){
-    const f=j/10,x=(f-.5)*.26
-    lock(h,voidInk,[
-      [x*.72,.124,.146-abs(x)*.16],
-      [x*.96,.162-abs(x)*.08,.098],
-      [x*1.12,.142-abs(x)*.06,-.014],
-      [x*1.10,.038,-.114]
-    ],.034,abyss,1.8)
-  }
-  for(let s of sides){
-    for(let i=0;i<7;i++){
-      const l=i/7
-      lock(h,voidInk,[
-        [s*(.018+.020*l),.140,.132-l*.13],
-        [s*(.102+.024*l),.138-.016*l,.088-l*.14],
-        [s*(.162+.022*l),.068-.014*l,.042-l*.15],
-        [s*(.178+.026*l),-.035,.012-.14*l],
-        [s*(.188+.032*l),-.102-.035*l,-.032-.11*l]
-      ],.034,abyss,1.6)
-    }
-    lock(h,voidInk,[[s*.012,.130,.148],[s*.092,.132,.138],[s*.150,.062,.104],[s*.168,-.028,.066]],.026,abyss,1.5)
-    lock(h,voidInk,[[s*.142,.106,.082],[s*.180,.052,.042],[s*.188,-.018,-.018]],.021,abyss,1.4)
+  mane(h,true)
+  for(const s of sides){
+    // Fine violet fissures frame the eyes without lifting the black silhouette.
+    lock(h,0x6743a8,[[s*.096,.014,.169],[s*.118,.037,.13],[s*.102,.066,.115],[s*.131,.097,.067]],.0035,light)
+    lock(h,0x59308d,[[s*.054,-.007,.166],[s*.071,-.034,.155],[s*.058,-.054,.151],[s*.079,-.098,.128]],.0026,light)
     patch(h,voidEye,mirror([[.028,.006],[.064,.020],[.102,.025],[.090,-.004],[.046,-.009]],s),.166,.006,light,.001)
     oval(h,voidGlint,.064*s,.009,.173,.017,.009,.004,light,s*.22)
   }
@@ -187,7 +137,8 @@ export function sentryRig(parent,wristPose){
 
   // Heads
   portrait(gHead,20,navyDeep,skinTone)
-  goldenHair(gHead)
+  head.userData.eyes=gHead.userData.eyes
+  mane(gHead)
   voidHeadSculpt(vHead)
 
   // Capes (Void cloak triggers pure ink matte in tailor.js!)
