@@ -1,4 +1,4 @@
-import {musculature} from './heroes/musculature.js'
+import {musculature,muscleLimb,tornShorts} from './heroes/musculature.js'
 import {oracleHead,oracleRobe,oracleRig} from './heroes/storm-oracle.js'
 import {cuirass,guards} from './heroes/solar-armor.js'
 import {regentHead,regalia} from './heroes/solar-regent.js'
@@ -12,9 +12,9 @@ import * as T from 'three'
 import {g,pi,tau,sides,sculpt,shape,patch,lock,cord,oval,cube,jewel,disk,ring,band,bake,finishHero,mantle,black,onyx,gold,bronze,silver,steel,white,crimson,sky,metal,skin,light,hair,fabric,leather} from './tailor.js'
 import {face} from './masks.js'
 import {hands,star,hammerModel,shieldModel} from './relics.js'
-const bodies=[0x193e70,0x171829,0xb21522,0x5e9b3d,0x1b293e,0x184b6c,0x212439,0x233449,0x412369,0x424c5d,0x0f5436]
-const edge=[0xb21e27,0xa281de,gold,0x3e324e,silver,crimson,gold,0xffbc56,0xc088f8,0xc36a3a,steel]
-const lights=[white,0xc075ff,sky,0xafff67,sky,0xff9935,0xffc164,0xffb326,0xcf79ff,0xff6525,0x55ffa0]
+const bodies=[0x193e70,0x171829,0xb21522,0x528d35,0x1b293e,0x184b6c,0x212439,0x233449,0x412369,0x424c5d,0x084226]
+const edge=[0xb21e27,0xa281de,gold,0x3a2b4d,silver,crimson,gold,0xffbc56,0xc088f8,0xc36a3a,steel]
+const lights=[white,0xc075ff,sky,0xafff67,sky,0xff9935,0xffc164,0xffb326,0xcf79ff,0xff6525,0x16cc6e]
 const mix=(a,b,q)=>a+(b-a)*q
 const clamp=x=>Math.min(1,Math.max(0,x))
 const hide=0x3e2725
@@ -40,10 +40,11 @@ function wristPose(L,k,use){
 function chest(p,k,c,m,trim,flesh){
  const cap=k===0,pan=k===1,im=k===2,hulk=k===3,thor=k===4,doc=k===5,titan=k===6,doom=k===10
  const bright=lights[k]
- if(hulk)musculature(p,c)
+ if(hulk){musculature(p,c);tornShorts(p,trim,true)}
  else sculpt(p,c,[[-.201,.252,.163],[-.038,.269,.18],[.117,.273,.168],[.275,.328,.184],[.419,.415,.223],[.517,.446,.231],[.605,.429,.202],[.688,.313,.167],[.771,.131,.126]],m,20,im||k===9?.69:.94)
  sculpt(p,hulk?trim:doc?0x17283a:c,[[-.374,.185,.124],[-.283,.299,.195],[-.166,.328,.184],[-.059,.276,.165]],m)
- sculpt(p,doc||thor||cap||hulk||titan?flesh:black,[[.618,.227,.127],[.729,.123,.114],[.858,.117,.106],[.958,.127,.127]],skin)
+ if(hulk)sculpt(p,flesh,[[.58,.31,.156],[.73,.21,.15],[.86,.166,.138],[.96,.15,.134]],skin,24)
+ else sculpt(p,doc||thor||cap||titan?flesh:black,[[.618,.227,.127],[.729,.123,.114],[.858,.117,.106],[.958,.127,.127]],skin)
  for(let s of sides){
  const points=a=>a.map(([x,y])=>[x*s,y])
  const path=a=>a.map(([x,y,z])=>[x*s,y,z])
@@ -123,8 +124,28 @@ function chest(p,k,c,m,trim,flesh){
  if(doc){
  seam(0x0d2e49,[[s===1?.285:.261,.689,.118],[.136,.527,.224],[-.041,.268,.211],[-.23,.012,.129]],.057,fabric)
  seam(0x3d7190,[[.28,.693,.165],[.149,.512,.264],[-.018,.269,.263],[-.23,.01,.177]],.011,fabric)
- panel(0x750c1c,[[.08,.647],[.238,.989],[.561,1.211],[.395,.894],[.537,.654],[.353,.548]],-.207,.13,fabric,.009)
- for(let j=0;j<2;j++)seam(j?0x9b2633:0xd59144,[[.131+j*.02,.692,-.064],[.245+j*.022,.978,-.066],[.421+j*.02,1.106,-.068],[.54,1.187,-.069]],j?.007:.004,j?fabric:metal)
+ // Sculpted 3D horseshoe mystic collar and shoulder mantle wrapping smoothly behind neck and cape yoke.
+ const cN=28,cV=8,cPos=[],cIdx=[]
+ for(let j=0;j<=cV;j++){
+  const v=j/cV,rise=.685+.475*v-.065*Math.sin(v*Math.PI)
+  const radX=.165+.185*v*v,radZ=.158+.085*v
+  for(let i=0;i<=cN;i++){
+   const u=i/cN,a=(u*2-1)*Math.PI*.74,aq=Math.abs(u*2-1)
+   const dip=aq**3*(.18+.06*v),peak=Math.exp(-(((aq-.42)/.2)**2))*(.075*v)
+   cPos.push(Math.sin(a)*radX*(1+.12*v),rise-dip+peak,-.04-Math.cos(a)*radZ-.03*v)
+   if(i&&j){const o=j*(cN+1)+i;cIdx.push(o-cN-2,o-1,o,o-cN-2,o,o-cN-1)}
+  }
+ }
+ const cGeo=new T.BufferGeometry()
+ cGeo.setAttribute('position',new T.Float32BufferAttribute(cPos,3));cGeo.setIndex(cIdx);cGeo.computeVertexNormals()
+ shape(p,cGeo,0x780c1c,0,0,0,1,1,1,fabric)
+ const trimCurve=Array.from({length:19},(_,i)=>{
+  const u=i/18,a=(u*2-1)*Math.PI*.74,aq=Math.abs(u*2-1),dip=aq**3*.24,peak=Math.exp(-(((aq-.42)/.2)**2))*.075
+  return [Math.sin(a)*.35*1.12,1.16-dip+peak,-.04-Math.cos(a)*.243-.03]
+ })
+ cord(p,gold,trimCurve,.007,metal)
+ cord(p,0xa42836,trimCurve.map(([x,y,z])=>[x*.96,y-.032,z+.012]),.012,fabric)
+ cord(p,crimson,[[s*.07,.735,-.125],[s*.22,.715,-.06],[s*.33,.645,.04],[s*.26,.65,.19]],.042,fabric)
  panel(crimson,[[.157,.71],[.325,.764],[.486,.654],[.517,.519],[.221,.538]],.162,.074,fabric,.013)
  for(let j=0;j<3;j++)seam(j===1?0x7a0914:0xc62936,[[.158,.736-j*.022,.168],[.361,.695-j*.037,.257],[.492,.548-j*.021,.237]],.012,fabric)
  panel(gold,[[.192,.616],[.348,.648],[.266,.534],[.228,.543]],.268,.02,metal)
@@ -132,7 +153,8 @@ function chest(p,k,c,m,trim,flesh){
  }
  if(doom||thor){
  let cloth=thor?crimson:c
- for(let j=0;j<4;j++)seam(j%2?cloth:thor?0x830c19:0x0b3822,[[.07,.748-j*.029,.123],[.254,.718-j*.032,.218],[.434,.632-j*.015,.153]],.043,fabric)
+ cord(p,cloth,[[s*.04,.748,-.122],[s*.22,.72,-.075],[s*.35,.642,.05],[s*.28,.632,.195]],.048,fabric)
+ for(let j=0;j<4;j++)seam(j%2?cloth:thor?0x830c19:0x042615,[[.07,.748-j*.029,.123],[.254,.718-j*.032,.218],[.434,.632-j*.015,.153]],.043,fabric)
  const x=s*.276,y=.617
  disk(p,bronze,x,y,.247,.103,.067);disk(p,doom?steel:silver,x,y,.289,.084)
  ring(p,doom?gold:silver,x,y,.31,.091,.012)
@@ -190,7 +212,8 @@ function limb(root,torso,s,k,c,flesh,trim,m,bulk){
  const upper=g(a);upper.scale.set(thickness,1,thickness)
  const lower=g(el);lower.scale.set(thickness,1,thickness)
  if(hulk||giant||titan)a.scale.setScalar(hulk?1.17:1.11)
- if(exposed){
+ if(hulk)muscleLimb(upper,armColor,'upper',s)
+ else if(exposed){
   sculpt(upper,armColor,[[-.462,.087,.089],[-.413,.096,.097],[-.36,.112,.128,0,.006],[-.294,.139,.163,0,.012],[-.217,.15,.178,0,.008],[-.162,.145,.164,.004*s],[-.097,.159,.166,.009*s],[-.014,.167,.176],[.065,.163,.16,-.023*s],[.116,.129,.133,-.053*s],[.15,.081,.089,-.096*s],[.165,.027,.031,-.118*s]],skin,32)
  }else sculpt(upper,armColor,[[-.459,.084,.086],[-.404,.096,.105],[-.329,.127,.14],[-.237,.15,.162],[-.117,.122,.127],[-.029,.155,.142],[.071,.145,.13],[.143,.09,.086],[.155,.021,.028]],am)
  if(pan){
@@ -215,10 +238,11 @@ function limb(root,torso,s,k,c,flesh,trim,m,bulk){
  }
  sculpt(el,hulk?c:plate?black:armColor,[[-.112,.064,.067],[-.048,.098,.105],[.018,.102,.11],[.095,.077,.083]],am,22).scale.x=thickness
  const fore=hulk?flesh:thor?black:doom?0x8b9ba9:doc?c:glove
- sculpt(lower,fore,[[-.418,.074,.07],[-.35,.084,.087],[-.24,.105,.112],[-.128,.132,.131],[-.071,.13,.122],[-.013,.101,.102],[.022,.07,.067]],hulk?skin:plate?metal:leather,16,plate?.76:1)
  if(hulk){
- for(let j=0;j<2;j++)lock(lower,j?0x498733:0x82ae57,[[.057*s,-.378,.058],[.096*s,-.278,.052],[.114*s,-.138,.064],[.067*s,-.093,.112]],.008,skin)
+ muscleLimb(lower,fore,'lower',s)
+ for(let j=0;j<2;j++)lock(lower,j?0x2e5b1e:0x76a64d,[[.057*s,-.378,.058],[.096*s,-.278,.052],[.114*s,-.138,.064],[.067*s,-.093,.112]],.009,skin)
  }else{
+ sculpt(lower,fore,[[-.418,.074,.07],[-.35,.084,.087],[-.24,.105,.112],[-.128,.132,.131],[-.071,.13,.122],[-.013,.101,.102],[.022,.07,.067]],plate?metal:leather,16,plate?.76:1)
  if(k===7){band(lower,bronze,-.382,.093,.029)}
  else if(gauntlet){
  sculpt(lower,gold,[[-.418,.105,.1],[-.248,.139,.137],[-.112,.163,.164],[-.062,.155,.15]],metal,12,.71)
@@ -246,17 +270,18 @@ function limb(root,torso,s,k,c,flesh,trim,m,bulk){
  const legMat=im||giant?metal:fabric,bootMat=hulk?skin:plate?metal:leather
  const thigh=g(leg),calf=g(knee)
  thigh.scale.x=thigh.scale.z=calf.scale.x=calf.scale.z=k===7?.88:hulk?1.27:titan||giant?1.11:1
+ if(hulk){
+ muscleLimb(thigh,flesh,'thigh',s)
+ tornShorts(thigh,trim,false)
+ oval(knee,flesh,0,0,0,.115*thigh.scale.x,.122,.128,skin)
+ muscleLimb(calf,flesh,'calf',s)
+ lock(calf,0x2e5b1e,[[s*.07,-.14,.095],[s*.095,-.29,.085],[s*.08,-.48,.06]],.007,skin)
+ }else{
  sculpt(thigh,pants,[[-.619,.093,.098],[-.541,.116,.123],[-.419,.147,.151],[-.239,.17,.183],[-.111,.172,.189],[.035,.149,.161],[.093,.089,.117]],legMat)
  if(im||titan||giant)jewel(thigh,c,s*.097,-.26,.115,.089,.31,.075,metal)
- if(hulk){
- for(let j=0;j<12;j++){
- let angle=j*pi/6
- jewel(thigh,trim,.153*Math.sin(angle),-.356-.028*Math.cos(j*1.6),.161*Math.cos(angle),.05,.145,.034,fabric,0,0,angle)
- }
- sculpt(thigh,flesh,[[-.63,.107,.105],[-.54,.121,.133],[-.43,.145,.151],[-.371,.149,.163]],skin)
- }
- oval(knee,hulk?flesh:onyx,0,0,0,.105*thigh.scale.x,.116,.121,bootMat)
+ oval(knee,onyx,0,0,0,.105*thigh.scale.x,.116,.121,bootMat)
  sculpt(calf,boots,[[-.611,.083,.087],[-.552,.093,.099],[-.41,.104,.125,0,-.012],[-.231,.131,.163,0,-.027],[-.137,.139,.156,0,-.024],[-.06,.115,.121],[.019,.093,.102]],bootMat)
+ }
  if(!hulk&&!im&&!pan&&k!==7){
  for(let [y,w] of [[-.503,.107],[-.429,.111],[-.151,.139]])band(calf,plate?steel:boots,y,w,.031,w+.027,bootMat)
  patch(calf,doom?silver:boots,[[-.103,.055],[0,.116],[.102,.058],[.092,-.095],[0,-.156],[-.091,-.087]],.108,.04,bootMat,.012)
@@ -271,7 +296,7 @@ function limb(root,torso,s,k,c,flesh,trim,m,bulk){
  else for(let j=-2;j<=2;j++)oval(shoe,flesh,j*.047,-.101,.278-j*.011*s,.027,.035,.044,skin)
  const jet=g(foot,0,-.138,0,'thruster')
  if(im||doom||k===7){
- const mat=im?sky:doom?0x4eff75:0xffcd45
+ const mat=im?sky:doom?0x16cc6e:0xffcd45
  jewel(jet,mat,0,-.145,0,.074,.231,.076,light)
  ring(jet,mat,0,0,0,.078,.012,light).rotation.x=pi/2
  }

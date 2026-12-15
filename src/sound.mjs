@@ -528,6 +528,12 @@ export function createSound(ctx){
  break
  case 'bossHit':air(1190,211,.26,.65,.075);tri(71,44,.6,.4,.075);ring([220,370,110][k%3],.24,0,.088);break
  case 'win':for(let i=0;i<4;i++)ring([147,220,294,440][i],.22,0,.11*i);air(1600,60,1.26,.65);break
+ case 'perfect':ring(880,.14,pan);ring(1320,.1,-pan,.045);air(5400,820,.14,.28,0,pan,1.4);break
+ case 'gold':ring(587,.15,pan);ring(880,.13,-pan,.045);ring(1175,.11,0,.095);air(1200,4200,.24,.22,0,pan);break
+ case 'surge':air(310,4400,.42,.42,0,pan,1.25);tri(175,640,.28,.19,0,pan);break
+ case 'enrage':bass(0,148,.52);air(180,3400,.62,.48,0,0,1.1);ring(196,.18,0,.07);break
+ case 'relic':ring(523.25,.14,-.3);ring(659.25,.12,.3,.055);ring(783.99,.14,0,.11);break
+ case 'trophy':ring(784,.12,-.35);ring(988,.11,.35,.06);ring(1175,.14,0,.12);break
  case 'death':tri(156,34,1.55,.32);ring(123.5,.27);ring(73,.23,0,.28);break
  case 'music':{
  const boss=k>=0,beat=pan%16,root=[73.42,55,65.41,49][Math.floor(beat/4)]

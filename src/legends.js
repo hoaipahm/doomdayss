@@ -14,7 +14,7 @@ export const data=[
  ['Solar Regent','Sun pillar',0xffab40,4050,3,20,'Tránh cột sáng màu cam.'],
  ['Storm Oracle','Storm spike',0xc176ff,4620,3,20,'Tránh các tia chớp tím.'],
  ['Iron Colossus','Iron crush',0xff4515,5190,3,20,'Chuyển làn trước khi nắm đấm thép giáng xuống.'],
- ['Doctor Doom','Emerald breach',0x52ff9f,0,4,23,'Tránh hai khe nứt xanh lá. Đi theo Rune để tìm làn an toàn.']
+ ['Doctor Doom','Emerald breach',0x0eb85c,0,4,23,'Tránh hai khe nứt xanh lục đen. Đi theo Rune để tìm làn an toàn.']
 ]
 data.push(...night.map(n=>[n.name,n.attack[0],n.color,n.at,4,27,n.attack[2]]))
 export const route=[0,1,2,3,4,5,6,7,8,9,11,12,13,14,15,16,17,18,19,20]
@@ -119,7 +119,11 @@ export function strikePool(parent){
  o.scale.set(1.48,j%2?.87:.44,1);o.rotation.z=.79}break
  case 8:for(let s of sides)poly(p,frost,[[0,.86],[s*.49,.62],[s*.7,.24],[s*.55,-.26],[0,-.55],[s*.32,-.16],[s*.31,.28]],0,.049,1);break
  case 9:poly(p,0xff1239,[[-.91,-.84],[-.33,.12],[.99,.9],[.33,-.08]],0,.1,1);pipe(p,white,[[-.86,-.79,0],[0,0,.12],[.96,.85,0]],.025,1);break
- case 10:for(let j=0;j<5;j++){let a=j*tau/5;pipe(p,0xa29dff,[[0,0,0],[.62*Math.sin(a),.62*Math.cos(a),.1],[.78*Math.sin(a+1),.78*Math.cos(a+1),0]],.06,.7)}break
+ case 10:for(let j=0;j<5;j++){let a=j*tau/5
+  pipe(p,0x02120a,[[0,0,0],[.58*Math.sin(a),.58*Math.cos(a),.08],[.78*Math.sin(a+.7),.78*Math.cos(a+.7),-.02]],.078,.1)
+  pipe(p,0x0ab358,[[0,0,.04],[.62*Math.sin(a),.62*Math.cos(a),.13],[.76*Math.sin(a+1),.76*Math.cos(a+1),.02]],.038,.95)
+ }
+ ring(p,0x042b17,0,0,.05,.46,.028,.75);break
  case 12:
  for(let j=0;j<3;j++){
  const o=ring(p,[0xc670ff,frost,0xdf6cfe][j],0,0,0,.79,.031,.91);o.scale.y=.43;o.rotation.z=pi*j/3

@@ -1,5 +1,6 @@
 import {L,language} from './locale.js'
 import {kits} from './arsenal.js'
+import {renderAchievementsTab,achievementSummary} from './achievements.js'
 const $=id=>document.getElementById(id),num=v=>v.toLocaleString(language()==='vi'?'vi-VN':'en-US')
 const key='cf.chronicle.1'
 export function clock(v){
@@ -18,11 +19,11 @@ export function saveRun(row){
  let idx=db.log.findIndex(r=>r.id===current),old=idx<0?null:db.log.splice(idx,1)[0]
  if(!old)db.count++
  db.total+=Math.max(0,row.time-(old?.time||0))
- if(row.boss<0)db.high=Math.max(db.high,row.points)
+ if(row.boss===-1)db.high=Math.max(db.high,row.points)
  db.log.unshift({...row,id:current,at:Date.now()});db.log.length=Math.min(60,db.log.length)
  if(local)try{localStorage.setItem(key,JSON.stringify(db))}catch{local=false}
 }
-export function journal(best){
+export function journal(best,onTitleChange){
  const board=$('book')
  board.replaceChildren()
  const cap=(tag,t,cls,parent=board)=>{
@@ -32,16 +33,22 @@ export function journal(best){
  cap('div','C R O W N F A L L','bookTag',header)
  cap('h2',L('Sổ chiến tích','Run chronicle'),'',header)
  const stats=cap('div','','bookStats')
- for(const [label,v] of [[L('Kỷ lục','Best score'),num(Math.max(db.high,best))],[L('Tổng thời gian','Play time'),clock(db.total)],[L('Số lượt','Runs'),num(db.count)]]){
+ const ach=achievementSummary()
+ for(const [label,v] of [[L('Kỷ lục','Best score'),num(Math.max(db.high,best))],[L('Tổng thời gian','Play time'),clock(db.total)],[L('Thành tựu','Trophies'),`${ach.unlocked}/${ach.total}`]]){
  const cell=cap('div','','',stats)
  cap('b',v,'',cell);cap('span',label,'',cell)
  }
  const tabs=cap('nav','','bookTabs')
- ;[L('Gần đây','Recent'),L('Điểm cao','Top scores'),L('Đấu tập','Practice')].forEach((t,i)=>{
- let b=cap('button',t,filter===i?'picked':'',tabs);b.onclick=()=>{filter=i;journal(best)}
+ ;[L('Gần đây','Recent'),L('Điểm cao','Top scores'),L('Đấu tập','Practice'),L('Thành tựu','Achievements')].forEach((t,i)=>{
+ let b=cap('button',t,filter===i?'picked':'',tabs);b.onclick=()=>{filter=i;journal(best,onTitleChange)}
  })
  const list=cap('div','','bookList')
- let records=filter===0?db.log:filter===1?db.log.filter(r=>r.boss<0).sort((a,b)=>b.points-a.points):db.log.filter(r=>r.boss>=0)
+ if(filter===3){
+ renderAchievementsTab(list,onTitleChange)
+ cap('footer',L('Mở khóa thành tựu để nhận & trang bị Danh hiệu độc quyền','Unlock achievements to earn & equip exclusive Titles'),'bookFoot')
+ return
+ }
+ let records=filter===0?db.log:filter===1?db.log.filter(r=>r.boss===-1).sort((a,b)=>b.points-a.points):db.log.filter(r=>r.boss>=0)
  if(!records.length)cap('p',L('Chưa có lượt chơi nào ở mục này.','No runs in this section yet.'),'emptyBook',list)
  records.forEach((r,i)=>{
  let card=cap('details','','record',list),top=cap('summary','','',card)
@@ -56,7 +63,7 @@ export function journal(best){
  cap('span',clock(r.time),'duration',top)
  const line=cap('div','','bookInfo',card)
  card.addEventListener('toggle',()=>{if(card.open&&card.getBoundingClientRect().bottom>list.getBoundingClientRect().bottom)list.scrollTop+=card.getBoundingClientRect().bottom-list.getBoundingClientRect().bottom})
- cap('b',r.boss<0?L('Vô hạn','Endless'):L('Đấu tập','Practice')+' · '+kits[r.boss].name,'',line)
+ cap('b',r.boss===-1?L('Vô hạn','Endless'):r.boss===-2?'Boss Rush · 5 Boss':L('Đấu tập','Practice')+' · '+kits[r.boss].name,'',line)
  cap('div',num(r.meters)+' m   ·   '+r.runes+L(' Rune',' runes')+'   ·   '+r.kills+L(' boss đã hạ',' defeated')+'   ·   '+r.combo+L(' liên tiếp',' best chain'),'',line)
  cap('div',L('Lần tung chiêu','Casts')+'    Q ×'+r.uses[0]+'    E ×'+r.uses[1]+'    F ×'+r.uses[2]+'    R ×'+r.uses[3],'',line)
  })

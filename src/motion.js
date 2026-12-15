@@ -25,28 +25,31 @@ export function perform(body,k,t,cycle,bank,air,phase,jump,land,slot,f,calm,stag
  const magic=k===18||k===5||k===8||k===10
  const flip=k===1?(big?1:.67):rapid?(big?3:1.5):1,combo=sin((f-.14)*PI*2*flip)*envelope
  const turn=cut?lead*(slash?combo:pull-.95*snap+.36*recoil):0
- const sink=land*mass*scale+abs(bank)*stride*.31
+ const sink=land*mass*scale+abs(bank)*stride*.34
+ const launchLift=jump*scale*(1-jump)*.28
  const slide=bank*roll*scale
- torso.rotation.y+=turn+.096*w*stride-.42*slide
- torso.rotation.z+=slide*(stage?0:1.15)-.068*w*stride+(slash&&cut?.19*combo:0)
- torso.rotation.x+=.19*sink+.048*cos(2*cycle-.53)*stride+drive*(move&&!air?envelope:cut?snap-.71*pull:0)
- torso.position.y-=.092*sink+.031*stride*mass*cos(cycle*2-.4)+.048*pull
- head.rotation.y-=.51*turn+.047*stride*w+.41*slide
- head.rotation.z-=.61*slide
- head.rotation.x-=.116*sink+.055*snap
+ const bankSpring=bank*(1-.45*abs(bank))*scale
+ torso.rotation.y+=turn+.105*w*stride-.46*slide
+ torso.rotation.z+=slide*(stage?0:1.22)-.074*w*stride+.12*bankSpring+(slash&&cut?.21*combo:0)
+ torso.rotation.x+=.21*sink+.054*cos(2*cycle-.53)*stride+drive*(move&&!air?envelope:cut?snap-.74*pull:0)-launchLift
+ torso.position.y-=.098*sink+.034*stride*mass*cos(cycle*2-.4)+.048*pull
+ head.rotation.y-=.54*turn+.052*stride*w+.44*slide
+ head.rotation.z-=.64*slide
+ head.rotation.x-=.124*sink+.058*snap-launchLift*.45
  const sweep=stride*sin(cycle-.38),press=(.5+.5*cos(2*cycle+.52))*stride
  const chase=bank*stride,pivot=(snap-pull)*envelope
  const fast=k===1||k===15||k===17,heavy=k===3||k===9||k===14
- torso.rotation.x+=drive*(.61*press+.36*abs(chase))
- torso.rotation.y+=lead*(.25*sweep-.43*chase)
- torso.rotation.z-=.076*sweep+.092*chase
- head.rotation.x-=.07*press;head.rotation.y-=.09*sweep-.19*chase
+ torso.rotation.x+=drive*(.65*press+.39*abs(chase))
+ torso.rotation.y+=lead*(.28*sweep-.46*chase)
+ torso.rotation.z-=.084*sweep+.098*chase
+ head.rotation.x-=.076*press;head.rotation.y-=.1*sweep-.21*chase
+ if(air&&!stage)torso.position.y+=.038*sin(t*3.1+phase*3)*scale
  if(cut){
-  if(fast){torso.rotation.y+=.38*combo;torso.rotation.z+=.22*pivot}
-  else if(k===6){torso.rotation.y-=.64*pivot;head.rotation.y+=.31*pivot}
-  else if(k===2){torso.rotation.x+=.3*pull-.24*snap+.17*recoil;head.rotation.x+=.15*pivot}
-  else if(k===11||k===4||k===13){torso.rotation.y+=.55*pivot;head.rotation.y-=.32*pivot}
-  else if(magic||k===16||k===7){torso.rotation.z+=.14*combo;head.rotation.x-=.21*pivot}
+  if(fast){torso.rotation.y+=.42*combo;torso.rotation.z+=.25*pivot}
+  else if(k===6){torso.rotation.y-=.68*pivot;head.rotation.y+=.33*pivot}
+  else if(k===2){torso.rotation.x+=.32*pull-.26*snap+.19*recoil;head.rotation.x+=.16*pivot}
+  else if(k===11||k===4||k===13){torso.rotation.y+=.58*pivot;head.rotation.y-=.34*pivot}
+  else if(magic||k===16||k===7){torso.rotation.z+=.17*combo;head.rotation.x-=.23*pivot}
  }
  const bankAir=air*scale,wind=sin(t*3.71+phase*5)*bankAir
  if(k===2){torso.rotation.x+=.21*wind-.17*bankAir*abs(bank)-(big?.34*envelope:0);head.rotation.x-=.15*wind}

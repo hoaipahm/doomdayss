@@ -106,4 +106,5 @@ export const helpEN=`<h2>Crownfall</h2>
 <p>Red sights mark incoming attacks. Enemies randomly pick one of three Dooms. Shots aimed at decoys cannot damage you. Dodge or shield if targeted. Walls and gates remain hazardous.</p>
 <p>R starts its 6s cooldown on cast. During Legion, runes still score points. Collect 5 new runes once the bots leave. Other heroes use their own cooldowns.</p>
 <p>Attack skills hit the boss and nearby enemy rows. Matching resistance reduces damage by 12%. Basic attacks cannot break craters. Lightning reaches flying heroes.</p>
-<p>In Endless, Doom replaces the boss matching your hero. Practice any matchup without affecting your record. Open the scroll to review active time and recent results.</p>`
+<p>In Endless, Doom replaces the boss matching your hero. Practice any matchup without affecting your record. Open the scroll to review active time, achievements, and equipable titles.</p>
+<p><strong>New Mechanics:</strong> Lane-swap, jump, or block just before impact for a <strong>Perfect Dodge/Guard</strong> (cooldown shave, bonus combo &amp; points). Grab <strong>Golden Overcharge Orbs</strong> for instant recharge, race through <strong>Surge Speed Gates</strong> for tempo bursts, draft 1-of-3 <strong>Roguelite Blessings</strong> after Endless bosses, or conquer the 5-boss <strong>Boss Rush</strong> gauntlet.</p>`

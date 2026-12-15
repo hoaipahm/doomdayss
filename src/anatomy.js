@@ -74,10 +74,10 @@ export function anatomy(h,id,profile,base,ink,roots){
   const plane=sqrt(max(0,1-(min(1,u/w))**(wide?2.9:2.47)))
   const fold=bell((u-.044+(.062+y)*.71)/.007)*bell((y+.084)/.028)
   const groove=titan?bell((y+.19)/.053)*bell(u/.116)*(.5+.5*cos(u*292))**2:0
-  const relief=-.009*groove+.016*cheek-.01*socket+(wide?.022:.014)*brow-.009*hollow+
-    (doc?.039:.031)*ridge+.032*tip+.016*wing+.009*chinMass+.006*lipMass-
+  const relief=-.009*groove+.016*cheek-(hulk?.016:.01)*socket+(wide?hulk?.031:.022:.014)*brow-(hulk?.014:.009)*hollow+
+    (doc?.039:hulk?.036:.031)*ridge+(hulk?.038:.032)*tip+.016*wing+(hulk?.018:.009)*chinMass+.006*lipMass-
     (regent?.001:.003)*fold+.006*bell(u/.064)*bell((y+.094)/.027)
-  const shade=1-.48*groove-.4*socket-.19*hollow-(regent?.04:.12)*fold-.35*bell((y+.063)/.006)*bell(nx*.67)
+  const shade=1-.48*groove-(hulk?.48:.4)*socket-(hulk?.27:.19)*hollow-(regent?.04:.12)*fold-.35*bell((y+.063)/.006)*bell(nx*.67)
     -.24*bell((dy+.021)/.008)*bell(lip*1.44)-.18*bell(dy/.01)*bell(lip)+.09*cheek
   return [d*plane+relief*plane,shade]
  }
@@ -133,17 +133,18 @@ export function anatomy(h,id,profile,base,ink,roots){
    const r=2*u-1,lens=(max(0,1-r*r))**.74
    const X=r*span,Y=r*side*slope+(v*2-1)*aperture*lens
    const radius=Math.hypot(X+.002*side,Y-.002)
-   const rim=v>.88||v<.066||abs(r)>.95
-   const tone=rim?ink:sun?radius<.008?0xfffbc2:0xffb72b:
-    radius<.0068?0x080d18:radius<.0115?iris:radius<.0134?0x192432:wide?0xe7d8ae:0xf4e8dc
+   const rim=v>.86||v<.066||abs(r)>.94
+   const lidShadow=.88+.12*(1-bell((v-.82)/.09))
+   const tone=rim?ink:sun?radius<.0075?0xfffbc2:0xffb72b:
+    radius<.0064?0x060a14:radius<.0114?iris:radius<.0136?0x111a26:wide?0xe7d8ae:0xf4e8dc
    if(regent){
-    const eyeTone=rim?ink:radius<.005?0x180f13:radius<.0098?iris:radius<.0118?0x45231c:0xeee1ca
-    return [X,Y,.154+.01*lens-.006*r*side,eyeTone,.52+.38*(1-v)]
+    const eyeTone=rim?ink:radius<.005?0x140b10:radius<.0098?iris:radius<.0122?0x2e1512:0xeee1ca
+    return [X,Y,.154+.01*lens-.006*r*side,eyeTone,(.54+.40*(1-v))*lidShadow]
    }
-   const rays=radius<.0115&&radius>.0068?.13*cos(19*Math.atan2(Y-.002,X+.002*side)):0
+   const rays=radius<.0114&&radius>.0064?.21*cos(21*Math.atan2(Y-.002,X+.002*side)):0
    const z=cap?.174+.006*lens-.004*r*side:depth(x+X,eyeY+Y)+.0025+.011*lens
-   const glint=Math.hypot(X+.0035,Y-.0032)<.0019
-   return [X,Y,z,glint?white:tone,glint?2.1:.42+.52*(1-v)+rays]
+   const glint=Math.hypot(X+.0032,Y-.0034)<.0021
+   return [X,Y,z,glint?white:tone,glint?2.3:(.44+.52*(1-v)+rays)*lidShadow]
   },sun?light:skin)
   if(regent)oval(pivot,white,-.004,.004,.165,.0026,.0024,.001,light)
   const trace=(tint,points,size,kind=skin)=>lock(h,tint,points.map(([u,y,z])=>[side*u,y,z??depth(u,y)+.002]),size,kind)

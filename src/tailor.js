@@ -72,8 +72,18 @@ void main(){
   float u=min(tex.x,1.-tex.x), hem=tex.y;
   float trim=band(u*8.,.055,.091)+band(u*8.,.149,.19)+band(hem*5.,.05,.095)+band(hem*5.,.135,.165);
   float pattern=abs(fract(tex.x*34.)-.5)+abs(fract(tex.y*38.)-.5);
-  value*=.89+.09*smoothstep(.45,.53,pattern);
-  vec3 goldTrim=(base.b>base.r*1.5&&base.r>.14?vec3(.38,.24,.64):abs(style-5.9)<.01?vec3(.08,.09,.14):vec3(.92,.62,.21));
+  value*=.87+.12*smoothstep(.45,.53,pattern);
+  vec3 goldTrim=(
+   abs(style-6.005)<.004?vec3(.78,.86,.97):
+   abs(style-6.015)<.004?vec3(.62,.24,.72):
+   abs(style-6.025)<.004?vec3(.78,.58,.20):
+   abs(style-6.04)<.008?vec3(.78,.68,.46):
+   abs(style-6.055)<.008?vec3(.92,.68,.22):
+   abs(style-6.08)<.01?vec3(.70,.56,.19):
+   abs(style-5.9)<.01?vec3(.04,.04,.07):
+   base.b>base.r*1.5&&base.r>.14?vec3(.42,.28,.72):vec3(.88,.54,.17)
+  );
+  if(abs(style-6.08)<.01)value*=.82+.18*smoothstep(.35,.75,hem);
   value=mix(value,goldTrim*(tone+.35*pow(nh,24.)),clamp(trim,0.,1.)*.82);
   float x=abs(tex.x-.5),y=tex.y-.66;
   if(style>6.35){
@@ -83,7 +93,7 @@ void main(){
     float points=1.-smoothstep(.003,.006,abs(abs(p.x)+abs(p.y)-.101));
     float rays=step(.97,cos(a*12.))*smoothstep(.13,.14,d)*(1.-smoothstep(.19,.2,d));
     float hemline=1.-smoothstep(.002,.006,abs(hem-.07-.23*x));
-    value=mix(value,vec3(.62,.54,.94)*(tone+.24),clamp(circle+points+rays+hemline,0.,1.));
+    value=mix(value,vec3(.68,.58,.96)*(tone+.24),clamp(circle+points+rays+hemline,0.,1.));
   }else if(style>6.15){
     vec2 p=vec2((tex.x-.5)*(.76+.46*(.65-tex.y)),(tex.y-.65)*2.0);
     float r=length(p), a=atan(p.y,p.x+.00001);
@@ -93,32 +103,34 @@ void main(){
     float gem=1.-smoothstep(.034,.041,abs(p.x)+.58*abs(p.y));
     value=mix(value,vec3(.97,.48,.117)*(tone+.14),clamp(crest+rays+border+gem,0.,1.));
   }
-  if(style>6.01&&style<6.15){
+  if(style>5.98&&style<6.15){
     float fold=cos(tex.x*37.7+sin(hem*5.)*.48);
     float width=max(.002,fwidth(u));
     float row=hem-.049-.042*x;
     float filigree=abs(fract(hem*16.)-.5)+abs(fract(u*16.)-.5);
     float braid=1.-smoothstep(.03,.03+width*12.,abs(filigree-.4));
     float piping=1.-smoothstep(.002,.002+width,min(abs(u-.049),abs(row)));
-    float gold=max(piping,braid*(1.-smoothstep(.05,.068,min(u,hem))));
+    float ornate=style>6.015?1.:.42;
+    float gold=max(piping,braid*ornate*(1.-smoothstep(.05,.068,min(u,hem))));
     if(style>6.1){
      float knot=abs(sin(tex.x*37.7+hem*13.)*sin(tex.x*37.7-hem*13.));
      value+=base*.29*smoothstep(.61,.85,knot);
     }
-    value*=.86+.12*fold;
-    value=mix(value,vec3(.81,.46,.12)*(tone+.19),gold*.86);
+    value*=.86+.13*fold;
+    value=mix(value,goldTrim*(tone+.22),gold*.86);
   }
   if(abs(style-6.08)<.01){
     float q=x+.68*abs(y);
     float badge=1.-smoothstep(.002,.005,abs(q-.117));
     badge+=1.-smoothstep(.002,.004,abs(length(vec2(x,y*.94))-.132));
     if(q<.116)badge+=1.-smoothstep(.002,.005,min(x,abs(x-.63*y)));
-    value=mix(value,vec3(.88,.66,.26)*(tone+.3*pow(nh,28.)),clamp(badge,0.,1.)*.85);
+    value=mix(value,vec3(.78,.63,.21)*(tone+.28*pow(nh,28.)),clamp(badge,0.,1.)*.82);
   }
   if(abs(style-5.9)<.01){
-    value=vec3(.004,.005,.011)+vec3(.045,.04,.075)*pow(max(0.,1.-facing),3.8)+vec3(.02,.015,.035)*backRim;
+    float miasma=sin(tex.x*19.+tex.y*11.)*cos(tex.x*13.-tex.y*17.);
+    value=vec3(.002,.002,.005)+vec3(.006,.004,.012)*smoothstep(-.3,.6,miasma)+vec3(.018,.014,.032)*pow(max(0.,1.-facing),4.2)+vec3(.009,.007,.018)*backRim;
   }else{
-    value+=base*pow(max(0.,1.-facing),2.1)*.26+vec3(.04,.05,.07)*rim;
+    value+=base*pow(max(0.,1.-facing),2.2)*.22+vec3(.035,.045,.065)*rim;
   }
  }
  if(style>9.5){
@@ -180,11 +192,12 @@ void main(){
  float stroke=smoothstep(.76,.94,sin(6.283*hatch+.28*(wear-.5)));
  if(style<9.5)value*=ao*(1.+graininess-(abs(style-1.)<.25?0.:.044)*mask*stroke);
  if(abs(style-4.)>.25&&style<9.5&&abs(style-5.9)>.01){
+  float cloth=style>5.5&&style<6.5?.52:1.;
   float cold=pow(max(0.,dot(N,normalize(vec3(.92,.44,-.24)))),4.2);
   float hot=pow(max(0.,dot(N,normalize(vec3(-.91,.41,-.34)))),5.2);
   float crown=pow(max(0.,dot(N,normalize(vec3(.15,.91,-.28)))),4.6);
-  value+=vec3(.14,.48,.96)*(cold*.52+rim*.18)+vec3(.97,.56,.28)*hot*.42+vec3(.45,.58,.78)*crown*.34+base*backRim*.45;
-  value*=.42+.58*smoothstep(.005,.1,facing);
+  value+=(vec3(.14,.48,.96)*(cold*.52+rim*.18)+vec3(.97,.56,.28)*hot*.42+vec3(.45,.58,.78)*crown*.34+base*backRim*.45)*cloth;
+  value*=.52+.48*smoothstep(.005,.1,facing);
  }
  ${surfaceDetail}
  gl_FragColor=vec4(value,1.);
@@ -283,33 +296,74 @@ export function fitCape(body,jump=0,landing=0){
 }
 
 export function mantle(p,id,color){
- const special=id===4||id===5||id===10
- const geom=new T.PlaneGeometry(1,1,id===7||id===8?40:special?32:24,id===7||id===8?28:special?22:16),uv=geom.attributes.uv,A=geom.attributes.position
+ const special=id===4||id===5||id===7||id===8||id===10
+ // [wTop, wHem, yNeck, yDrop, zNeck, zWrap, len, hemCurve, spread, style]
+ const spec={
+  4:[.31,.88,.726,.116,-.115,.08,2.04,.13,.41,6.04],
+  5:[.27,1.02,.736,.116,-.125,.045,2.06,.13,.58,6.12],
+  7:[.27,.84,.725,.105,-.145,.105,2.06,.28,.44,6.25],
+  8:[.26,.74,.735,.11,-.13,.05,2.04,.24,.40,6.4],
+  10:[.31,.86,.742,.125,-.112,.07,2.06,.13,.42,6.08],
+  12:[.275,.84,.735,.115,-.125,.05,2.04,.18,.52,6.005],
+  16:[.31,.88,.732,.12,-.125,.06,2.05,.13,.44,6.015],
+  18:[.275,.85,.736,.118,-.12,.05,2.05,.14,.42,6.025],
+  20:[.29,.90,.735,.115,-.122,.055,2.12,.13,.48,color===0x030306?5.9:6.055]
+ }
+ const [wTop,wHem,yNeck,yDrop,zNeck,zWrap,capeLen,hemCurve,edgeLift,style]=spec[id]||[.33,.86,.72,.11,-.12,.15,2.05,.13,.41,cloak]
+ const geom=new T.PlaneGeometry(1,1,id===7||id===8?40:special?34:26,id===7||id===8?28:special?24:18),uv=geom.attributes.uv,A=geom.attributes.position
  const rgb=new T.Color(color),sur=[]
  for(let j=0;j<A.count;j++){
   const u=uv.getX(j),v=1-uv.getY(j)
   const f=(.84+.15*Math.cos(41*u))*(.68+.34*v)
-  sur.push(rgb.r*f,rgb.g*f,rgb.b*f,id===7?6.25:id===8?6.4:id===5?6.12:id===10?6.08:id===4?6.04:id===20&&color===0x030306?5.9:cloak)
+  sur.push(rgb.r*f,rgb.g*f,rgb.b*f,style)
  }
  geom.setAttribute('surface',new T.Float32BufferAttribute(sur,4))
  const cape=new T.Mesh(geom,paint);cape.frustumCulled=false;p.add(cape)
- const pan=id===1,doc=id===5,doom=id===10,sen=id===20
+ const pan=id===1,doc=id===5,doom=id===10
  // Compute wave propagation once per row and the cross folds once per column.
  const {widthSegments:cols,heightSegments:rows}=geom.parameters
  const pleat=new Float32Array(cols+1),curl=new Float32Array(cols+1)
  const gust=new Float32Array(rows+1),drag=new Float32Array(rows+1)
  const sway=new Float32Array(rows+1),surge=new Float32Array(rows+1)
  const joints=Array.from({length:8},()=>new T.Vector3())
- const transform=new T.Matrix4()
+ const legs=Array.from({length:8},()=>new T.Vector3())
+ const transform=new T.Matrix4(),invTorso=new T.Matrix4()
  let lastTime=-1,clock=0
- // A rounded envelope behind each arm segment keeps the fabric off the gauntlets.
+ function pushSegments(segs,count,x,y,z,rad,slope,maxY,minY){
+  if(y>maxY||y<minY)return z
+  for(let j=0;j<count-1;j++){
+   if(j%4===3)continue
+   const a=segs[j],b=segs[j+1]
+   if(z<Math.min(a.z,b.z)-rad-.08)continue
+   const dx=b.x-a.x,dy=b.y-a.y
+   const q=Math.min(1,Math.max(0,((x-a.x)*dx+(y-a.y)*dy)/(dx*dx+dy*dy+.00001)))
+   const d2=(x-a.x-q*dx)**2+(y-a.y-q*dy)**2
+   const back=a.z+(b.z-a.z)*q
+   const limit=Math.min(back-rad+slope*d2,b.z-(rad-.01)+slope*((x-b.x)**2+(y-b.y)**2))
+   z=Math.min(z,limit)
+  }
+  return z
+ }
+ // Keep fabric behind articulated arms, torso contour, calves and boot heels.
  function fit(arms,jump,landing){
-  let n=0
-  for(const {a,el,wrist,hand} of arms){
+  p.updateMatrix();invTorso.copy(p.matrix).invert()
+  let n=0,m=0
+  for(const arm of arms){
+   const {a,el,wrist,hand,leg,knee,foot}=arm
    transform.identity()
    for(const joint of [a,el,wrist,hand]){
     joint.updateMatrix();transform.multiply(joint.matrix)
     joints[n++].set(0,joint===hand?-.21:0,0).applyMatrix4(transform)
+   }
+   if(leg&&knee&&foot){
+    transform.copy(invTorso)
+    leg.updateMatrix();transform.multiply(leg.matrix)
+    legs[m++].set(0,0,0).applyMatrix4(transform)
+    knee.updateMatrix();transform.multiply(knee.matrix)
+    legs[m++].set(0,0,0).applyMatrix4(transform)
+    foot.updateMatrix();transform.multiply(foot.matrix)
+    legs[m++].set(0,0,0).applyMatrix4(transform)
+    legs[m++].set(0,-.08,-.04).applyMatrix4(transform)
    }
   }
   let changed=false
@@ -318,18 +372,8 @@ export function mantle(p,id,color){
    const lift=v*v*(.32*jump+.24*landing)
    const y=A.getY(i)+lift
    let z=A.getZ(i)-lift*.65
-   if(y>-.95)for(let j=0;j<7;j++){
-    if(j===3)continue
-    const a=joints[j],b=joints[j+1]
-    if(z<Math.min(a.z,b.z)-.27)continue
-    const dx=b.x-a.x,dy=b.y-a.y
-    const q=Math.min(1,Math.max(0,((x-a.x)*dx+(y-a.y)*dy)/(dx*dx+dy*dy+.00001)))
-    const d2=(x-a.x-q*dx)**2+(y-a.y-q*dy)**2
-    const back=a.z+(b.z-a.z)*q
-    // Use a broad falloff even when the forearm points straight back.
-    const limit=Math.min(back-.24+1.55*d2,b.z-.23+1.55*((x-b.x)**2+(y-b.y)**2))
-    z=Math.min(z,limit)
-   }
+   z=pushSegments(joints,n,x,y,z,.24,1.55,.95,-1.05)
+   if(m>=4)z=pushSegments(legs,m,x,y,z,.20,2.2,.08,-2.1)
    if(lift||z!==A.getZ(i)){A.setXYZ(i,x,y,z);changed=true}
   }
   if(changed)geom.computeVertexNormals()
@@ -369,23 +413,32 @@ export function mantle(p,id,color){
  }
  const air=run*.52+fly*.76+wind*.28
  for(let i=0;i<A.count;i++){
-  const u=2*uv.getX(i)-1,v=1-uv.getY(i),w=v*v
-  const pin=Math.min(1,v*2.4),ripple=pin*((.034+.062*air)*w*Math.sin(9.5*v-clock+u*2.2)+.028*Math.sin(u*6.5-time*2.8+v*3.2))
-  const width=id===8?.324+.29*v+.15*v*v+.09*air*v:id===7?.242+.61*v*v+.09*v+.11*air*v*v:(id===16?.173+v*.19:sen?.12+v*.2:0)+(id===12?fly*v*1.03:0)+(pan?.51:doc?.514:.49)+v*(pan?.27:doc?.58:doom?.37:sen?.46:.41)+.125*air*v
+  const u=2*uv.getX(i)-1,v=1-uv.getY(i),w=v*v,u2=u*u
+  // Curve the top row forward around the collar and trapezius while leaving row 0 rigid.
+  const edge=Math.min(1,u2*(1.28-.28*u2)),yoke=zNeck+zWrap*edge
+  const carry=Math.min(1,v/.22),arch=carry*carry*(3-2*carry)
+  const pin=Math.min(1,v*2.6),ripple=pin*((.034+.062*air)*w*Math.sin(9.5*v-clock+u*2.2)+.028*Math.sin(u*6.5-time*2.8+v*3.2))
+  const width=wTop+(wHem-wTop)*(.34*arch+.66*v)+(id===12?fly*v*.95:0)+.125*air*v
   const wave=.088*Math.sin(6*u+time*4.2-3.2*v)+.044*Math.cos(4.2*u-time*2.2)
-  const tip=id===8?.25*u*u+.047*Math.cos(u*16):id===7?.32*u*u+.044*Math.cos(u*12):pan?.19*(1-Math.abs(Math.sin(u*pi*3.5))):.13*u*u+.056*Math.cos(u*8)
+  const tip=id===8?.25*u2+.047*Math.cos(u*16):id===7?.32*u2+.044*Math.cos(u*12):pan?.19*(1-Math.abs(Math.sin(u*pi*3.5))):hemCurve*u2+.056*Math.cos(u*8)
   const row=Math.floor(i/(cols+1)),col=i%(cols+1),flare=gust[row]
   const billow=pin*(pleat[col]*(.019+.032*v)+v*drag[row])
-  const edge=w*u*u,whip=edge*curl[col]*(.046+.052*air)
-  const lift=flare*(.18*w+.36*edge)+(doc?.23:doom?.045:.085)*edge*wind
+  const e2=w*u2,whip=e2*curl[col]*(.046+.052*air)
+  const lift=flare*(.18*w+.36*e2)+(doc?.23:doom?.045:.085)*e2*wind
   const stream=surge[row]*weight*(.045+.12*run+.07*fly)
   const drift=sway[row]*(.65+.12*curl[col])+.16*Math.sin(clock*.72-3.8*v)
   const flutter=Math.sin(2.7*u+clock-6*v)*(.05+.105*air)*weight
   const x=u*(width+flare*v*.25)+w*(drift+.14*fly)+v*stream
-  const y=.68+lift+whip-v*((pan?1.52:sen?2.18:2.11)-air*.5)
+  const y=yNeck-yDrop*edge*(1-.55*arch)+lift+whip-v*((pan?1.52:capeLen)-air*.5)
           +w*(tip+wave+.185*air*Math.abs(u)+.105*sway[row]*u+flutter+.54*stream)
-  const z=-.185-.105*u*u*(1-v)**3+billow-.41*v*flare-.11*(1-u*u)-v*(.12+air*.88)
+  const backDrape=yoke*(1-arch)+(-.255-.05*(1-u2))*arch
+  let z=backDrape+billow-.41*v*flare-v*(.12+air*.88)
           +ripple*(.62+v)+w*(.082*Math.sin(time*6.4+u*7.2)+flutter)+v*stream
+  if(v>0&&y>-.35&&y<.73){
+   const bulge=Math.exp(-(((y-.49)/.21)**2)),xFade=Math.max(0,1-(x/(wTop+.18))**2)
+   const blend=Math.min(1,v*9),backSurface=-.12-.125*bulge*xFade
+   if(z>backSurface)z+=(backSurface-z)*blend
+  }
   A.setXYZ(i,x,y,z)
  }
  A.needsUpdate=true;geom.computeVertexNormals()

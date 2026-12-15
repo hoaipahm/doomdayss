@@ -461,6 +461,90 @@ body[data-mode=play] #language{display:none}
 #chooser #list button[data-i="19"]{color:#ff9c9f}
 #chooser #list button[data-i="20"]{color:#ffd866}
 #chooser #list button.picked{color:var(--hue)}
+[hidden]{display:none!important}
+#menuTitle{display:inline-flex;align-items:center;gap:8px;margin:0 auto 10px;padding:5px 14px;border-radius:999px;font-size:11px;letter-spacing:.14em;text-transform:uppercase;font-weight:700;border:1px solid rgba(232,198,122,.45);background:linear-gradient(90deg,rgba(20,16,10,.78),rgba(42,30,14,.78));color:#f4d88c;box-shadow:0 4px 18px rgba(0,0,0,.4)}
+#menuTitle.tier-silver{border-color:rgba(165,205,255,.5);color:#d7ebff}
+#menuTitle.tier-gold{border-color:rgba(246,200,90,.7);color:#ffe49e}
+#menuTitle.tier-cosmic{border-color:rgba(182,126,255,.75);color:#ebcdff;box-shadow:0 0 20px rgba(162,92,255,.32)}
+#menuTitle.tier-obsidian{border-color:rgba(255,82,110,.7);color:#ffb3c0;box-shadow:0 0 20px rgba(255,44,82,.28)}
+#rushBtn{margin-top:8px;padding:8px 18px;border-radius:999px;border:1px solid rgba(255,108,82,.55)!important;background:rgba(38,14,12,.45);color:#ffd8cc!important;font-size:12px;letter-spacing:.06em}
+#rushBtn:hover{border-color:rgba(255,134,102,.88)!important;box-shadow:0 0 18px rgba(255,82,52,.28)}
+#playerTitle{font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:#ebc97a;opacity:.92;margin:1px 0 3px;font-weight:600}
+#hudRelics{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px;max-width:210px}
+.relicPill{position:relative;display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:7px;background:rgba(12,16,24,.78);border:1px solid rgba(232,198,122,.42);color:#f3d485;box-shadow:0 2px 8px rgba(0,0,0,.4)}
+.relicPill svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:1.8}
+.relicPill.tier-rare{border-color:rgba(110,224,255,.55);color:#8be9ff}
+.relicPill.tier-mythic{border-color:rgba(200,120,255,.72);color:#e4b5ff;box-shadow:0 0 10px rgba(182,94,255,.32)}
+.relicPill em{position:absolute;right:-4px;bottom:-4px;font-style:normal;font-size:9px;font-weight:800;line-height:1;padding:2px 4px;border-radius:999px;background:#161b26;color:#ffe08c;border:1px solid rgba(255,224,140,.45)}
+#bossElem{font-style:normal;font-size:9px;letter-spacing:.1em;text-transform:uppercase;padding:2px 6px;border-radius:999px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.22);color:#e6eefc;margin-left:8px;vertical-align:middle}
+#boss.phase2{box-shadow:0 0 22px rgba(255,54,88,.45);border-color:rgba(255,90,115,.65)}
+#boss.phase2 i{background:linear-gradient(90deg,#ff3355,#ff8f44)!important}
+#pips{display:flex;justify-content:center;align-items:center;gap:6px;margin-bottom:5px;pointer-events:none}
+#pips .pip{width:9px;height:9px;transform:rotate(45deg);border:1.5px solid rgba(255,255,255,.32);background:rgba(12,16,24,.55);transition:transform .18s,background .18s,box-shadow .18s}
+#pips .pip.on{background:#66f2be;border-color:#d4fff0;box-shadow:0 0 8px rgba(82,245,180,.72);transform:rotate(45deg) scale(1.12)}
+#pips .pip.max{background:#ffd24d;border-color:#fff5c4;box-shadow:0 0 12px rgba(255,210,77,.92);transform:rotate(45deg) scale(1.24)}
+#achToast{position:fixed;top:64px;right:18px;z-index:55;max-width:310px;padding:10px 14px;border-radius:12px;background:linear-gradient(135deg,rgba(14,18,26,.96),rgba(38,28,16,.96));border:1px solid rgba(242,201,102,.65);box-shadow:0 12px 34px rgba(0,0,0,.6);color:#f8eed6;display:flex;flex-direction:column;gap:2px;pointer-events:none;transition:opacity .26s,transform .26s}
+#achToast strong{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:#ffd978}
+#achToast span{font-size:14px;font-weight:700;color:#fff}
+#achToast em{font-style:normal;font-size:11px;color:#b8d7f5}
+#draftModal{position:fixed;inset:0;z-index:65;background:rgba(6,8,14,.84);backdrop-filter:blur(8px);display:grid;place-items:center;padding:18px}
+.draftBox{width:min(860px,100%);text-align:center;color:#f5ebd6}
+#draftKicker{font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:#d8b15a;margin-bottom:4px}
+#draftTitle{margin:0;font-size:clamp(20px,3.2vw,30px);font-weight:700;letter-spacing:.04em;color:#fff4d8}
+#draftGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:20px 0 14px}
+.draftCard{position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;gap:8px;padding:18px 14px;border-radius:14px;border:1px solid rgba(232,198,122,.32);background:linear-gradient(165deg,rgba(22,26,38,.94),rgba(12,14,22,.96));color:#f5ebd6;cursor:pointer;transition:transform .16s,border-color .16s,box-shadow .16s}
+.draftCard:hover{transform:translateY(-4px);border-color:rgba(255,214,114,.8);box-shadow:0 12px 30px rgba(0,0,0,.55),0 0 24px rgba(232,188,88,.22)}
+.draftCard.tier-rare{border-color:rgba(110,224,255,.45)}
+.draftCard.tier-rare:hover{border-color:#7ce7ff;box-shadow:0 12px 30px rgba(0,0,0,.55),0 0 24px rgba(108,224,255,.26)}
+.draftCard.tier-mythic{border-color:rgba(196,118,255,.6)}
+.draftCard.tier-mythic:hover{border-color:#deb0ff;box-shadow:0 12px 30px rgba(0,0,0,.55),0 0 26px rgba(196,118,255,.32)}
+.draftKey{position:absolute;top:10px;right:12px;font-size:11px;font-weight:700;color:rgba(255,255,255,.55)}
+.draftIcon{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.16);color:#ffd878}
+.draftCard.tier-rare .draftIcon{color:#86ebff}
+.draftCard.tier-mythic .draftIcon{color:#e2afff}
+.draftIcon svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8}
+.draftTier{font-size:10px;letter-spacing:.14em;font-weight:700;opacity:.75}
+.draftName{font-size:15px;font-weight:700;color:#fff}
+.draftDesc{font-size:12px;line-height:1.45;color:rgba(242,236,222,.84)}
+#draftHint{font-size:12px;opacity:.7;margin:0}
+.achWrap{display:flex;flex-direction:column;gap:12px;text-align:left}
+.achSummary{display:flex;flex-direction:column;gap:6px;padding:10px 12px;border-radius:10px;background:rgba(255,255,255,.04);border:1px solid rgba(232,198,122,.2)}
+.achBarTop{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;font-size:12px}
+.achBarTop strong{color:#ffd97c}
+.achProg{height:6px;border-radius:999px;background:rgba(255,255,255,.1);overflow:hidden}
+.achProg i{display:block;height:100%;background:linear-gradient(90deg,#d8b15a,#ffe594);border-radius:999px}
+.achCats{display:flex;flex-wrap:wrap;gap:6px}
+.achCats button{padding:5px 10px;border-radius:999px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.05);color:#ddd;font-size:11px;cursor:pointer}
+.achCats button.on{border-color:#e5bd67;background:rgba(229,189,103,.18);color:#ffe49c;font-weight:700}
+.achGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(235px,1fr));gap:10px}
+.achCard{display:flex;flex-direction:column;gap:6px;padding:10px 12px;border-radius:10px;border:1px solid rgba(255,255,255,.12);background:rgba(14,18,26,.65)}
+.achCard.locked{opacity:.66}
+.achCard.done{border-color:rgba(232,198,122,.45);background:linear-gradient(155deg,rgba(24,28,40,.85),rgba(32,26,16,.75))}
+.achCard.eq{box-shadow:0 0 0 1px rgba(255,220,115,.75),0 6px 18px rgba(232,188,88,.2)}
+.achTop{display:flex;align-items:center;gap:9px}
+.achEmblem{display:grid;place-items:center;width:32px;height:32px;border-radius:9px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.16);color:#d7ceb8;flex-shrink:0}
+.achCard.done .achEmblem{background:rgba(232,198,122,.14);border-color:rgba(242,202,102,.48);color:#ffe084}
+.achCard.done.tier-silver .achEmblem{color:#cbe6ff;border-color:rgba(162,208,255,.5);background:rgba(120,180,255,.14)}
+.achCard.done.tier-cosmic .achEmblem{color:#e6bcff;border-color:rgba(196,124,255,.65);background:rgba(176,94,255,.16);box-shadow:0 0 12px rgba(176,94,255,.26)}
+.achCard.done.tier-obsidian .achEmblem{color:#ff9cae;border-color:rgba(255,78,108,.65);background:rgba(255,44,82,.16);box-shadow:0 0 12px rgba(255,44,82,.26)}
+.achEmblem svg{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:1.8}
+.achMeta{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-width:0}
+.achTop b{font-size:13px;color:#fff;line-height:1.22}
+.achTier{font-size:9px;font-weight:800;letter-spacing:.08em;padding:1.5px 6px;border-radius:999px;background:rgba(255,255,255,.1);color:#dcdcdc;flex-shrink:0}
+.tier-bronze .achTier{color:#f0b27a;border:1px solid rgba(224,148,88,.45)}
+.tier-silver .achTier{color:#c9e4ff;border:1px solid rgba(162,208,255,.45)}
+.tier-gold .achTier{color:#ffe084;border:1px solid rgba(255,214,98,.55)}
+.tier-cosmic .achTier{color:#e8bfff;border:1px solid rgba(196,124,255,.65)}
+.tier-obsidian .achTier{color:#ff9dad;border:1px solid rgba(255,78,108,.65)}
+.achCard p{margin:0;font-size:11.5px;line-height:1.4;color:rgba(236,232,224,.78)}
+.achCardBar{height:3px;border-radius:999px;background:rgba(255,255,255,.08);overflow:hidden;margin-top:2px}
+.achCardBar i{display:block;height:100%;background:linear-gradient(90deg,rgba(216,177,90,.7),rgba(255,230,148,.95));border-radius:999px}
+.achCard.locked .achCardBar i{background:rgba(155,180,205,.45)}
+.achFoot{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:auto;padding-top:4px;font-size:11px}
+.achTitleReward{color:#e8c775;opacity:.92}
+.achEquip{padding:3px 9px;border-radius:999px;border:1px solid rgba(232,198,122,.55);background:rgba(232,198,122,.16);color:#ffeaac;font-size:11px;font-weight:700;cursor:pointer}
+.achProgNum{font-variant-numeric:tabular-nums;color:rgba(255,255,255,.65)}
+@media(max-width:680px){#draftGrid{grid-template-columns:1fr}}
 </style></head>
 <body data-mode="menu">
 <div id="veil"></div><div id="art"><div class="dial"></div><img alt="" src="data:image/webp;base64,VICTORDATA"></div><div id="pulse"></div>
@@ -475,12 +559,13 @@ body[data-mode=play] #language{display:none}
 <svg id="sigil" viewBox="0 0 120 78"><path d="M2 19l22 13 5 20 31 21 31-21 5-20 22-13M12 29l10 16M108 29L98 45M27 14l12 33 21 17 21-17 12-33-22 20L60 2 49 34ZM31 24l15 19 14 10 14-10 15-19M60 2v62M38 32l-1-16 9 10m36 6 1-16-9 10"/><path fill="currentColor" d="M60 17l6 18-6 11-6-11ZM17 12l2 4-2 4-2-4ZM103 12l2 4-2 4-2-4Z"/></svg>
 <div class="eyebrow">CROWNFALL</div><h1>Heroes</h1><div class="eyebrow" id="subtitle">THE EMERALD ECLIPSE</div>
 <p id="copy">Outrun the eclipse. Confront ten bosses.<br>Chain runes to multiply your score.</p>
+<div id="menuTitle" hidden></div>
 <button id="start"><span id="label">Bắt đầu</span></button>
-<button id="heroPick">Heroes</button><select id="themes" aria-label="Theme"></select><button id="galleryButton">Đấu tập với boss</button><button id="help"><svg viewBox="0 0 24 24"><path d="M12 6Q8 3 2 5v14q6-2 10 1 4-3 10-1V5q-6-2-10 1v14"/></svg> Cách chơi</button>
+<button id="heroPick">Heroes</button><select id="themes" aria-label="Theme"></select><button id="galleryButton">Đấu tập với boss</button><button id="rushBtn">Boss Rush · 5 Boss</button><button id="help"><svg viewBox="0 0 24 24"><path d="M12 6Q8 3 2 5v14q6-2 10 1 4-3 10-1V5q-6-2-10 1v14"/></svg> Cách chơi</button>
 <button id="abandon" hidden>Về menu</button></main><button id="best"></button>
-<div id="hud"><div id="elapsed"></div><div id="caption"></div><div id="vitals"><div id="playerName"></div><div id="life"><i id="hpfill"></i></div><span id="hpnum"></span><span id="buff"></span></div><span id="realm"></span><span id="dealt"></span><span id="feedback"></span><div id="score"><svg viewBox="0 0 20 30"><path d="M10 1 19 15 10 29 1 15ZM8 21V9l5 4-5 4"/></svg><span id="count">0</span></div><div id="clock">0</div>
-<div id="meters">0 M</div><div id="upcoming"></div><div id="boss" hidden><span></span><div id="gemRow" hidden></div><i></i></div><div id="combo"></div><div id="tips"><kbd>A</kbd><kbd>D</kbd> ĐỔI LÀN</div><div id="toast"></div><div class="touch" id="left"><svg viewBox="0 0 24 24"><path d="m15 4-8 8 8 8"/></svg></div><div class="touch" id="right"><svg viewBox="0 0 24 24"><path d="m9 4 8 8-8 8"/></svg></div>
-<button id="jump"><svg viewBox="0 0 32 32"><path d="M4 15 16 4l12 11m-20 6 8-7 8 7M16 16v12"/></svg><kbd>Space</kbd><span id="jumpLabel">Nhảy</span></button><div id="trait"></div><div id="bar"><button class="skill" id="sk0"><i><svg viewBox="0 0 40 40"><path d="M23 2 8 22h10l-2 16 16-22H21ZM6 10l-2 6m27 11-5 6"/></svg><b></b></i><kbd>Q</kbd>Blast</button><button class="skill" id="sk1"><i><svg viewBox="0 0 40 40"><path d="M20 3 35 9v9q-1 12-15 19Q6 30 5 18V9ZM20 8 10 13v5q1 8 10 14 9-6 10-14v-5ZM20 8v24"/></svg><b></b></i><kbd>E</kbd>Shield</button><button class="skill" id="sk2"><i><svg viewBox="0 0 40 40"><path d="M20 11v20M18 15 3 7l3 10 12 6M22 15l15-8-3 10-12 6M8 23l8 5m16-5-8 5M17 34l3 3 3-3"/></svg><b></b></i><kbd>F</kbd>Flight</button><button class="skill" id="sk3"><i><svg viewBox="0 0 40 40"><path d="M20 3 9 10v14l5 10 6 3 6-3 5-10V10ZM12 14l6 3m10-3-6 3M16 28v-4h8v4M6 11 2 16v10l5 5m27-20 4 5v10l-5 5"/></svg><b></b></i><kbd>R</kbd>Bots</button></div></div>
+<div id="hud"><div id="elapsed"></div><div id="caption"></div><div id="vitals"><div id="playerName"></div><div id="playerTitle" hidden></div><div id="life"><i id="hpfill"></i></div><span id="hpnum"></span><span id="buff"></span><div id="hudRelics"></div></div><span id="realm"></span><span id="dealt"></span><span id="feedback"></span><div id="score"><svg viewBox="0 0 20 30"><path d="M10 1 19 15 10 29 1 15ZM8 21V9l5 4-5 4"/></svg><span id="count">0</span></div><div id="clock">0</div>
+<div id="meters">0 M</div><div id="upcoming"></div><div id="boss" hidden><span></span><em id="bossElem" hidden></em><div id="gemRow" hidden></div><i></i></div><div id="combo"></div><div id="tips"><kbd>A</kbd><kbd>D</kbd> ĐỔI LÀN</div><div id="toast"></div><div id="achToast" hidden aria-live="polite"></div><div class="touch" id="left"><svg viewBox="0 0 24 24"><path d="m15 4-8 8 8 8"/></svg></div><div class="touch" id="right"><svg viewBox="0 0 24 24"><path d="m9 4 8 8-8 8"/></svg></div>
+<button id="jump"><svg viewBox="0 0 32 32"><path d="M4 15 16 4l12 11m-20 6 8-7 8 7M16 16v12"/></svg><kbd>Space</kbd><span id="jumpLabel">Nhảy</span></button><div id="pips" hidden></div><div id="trait"></div><div id="bar"><button class="skill" id="sk0"><i><svg viewBox="0 0 40 40"><path d="M23 2 8 22h10l-2 16 16-22H21ZM6 10l-2 6m27 11-5 6"/></svg><b></b></i><kbd>Q</kbd>Blast</button><button class="skill" id="sk1"><i><svg viewBox="0 0 40 40"><path d="M20 3 35 9v9q-1 12-15 19Q6 30 5 18V9ZM20 8 10 13v5q1 8 10 14 9-6 10-14v-5ZM20 8v24"/></svg><b></b></i><kbd>E</kbd>Shield</button><button class="skill" id="sk2"><i><svg viewBox="0 0 40 40"><path d="M20 11v20M18 15 3 7l3 10 12 6M22 15l15-8-3 10-12 6M8 23l8 5m16-5-8 5M17 34l3 3 3-3"/></svg><b></b></i><kbd>F</kbd>Flight</button><button class="skill" id="sk3"><i><svg viewBox="0 0 40 40"><path d="M20 3 9 10v14l5 10 6 3 6-3 5-10V10ZM12 14l6 3m10-3-6 3M16 28v-4h8v4M6 11 2 16v10l5 5m27-20 4 5v10l-5 5"/></svg><b></b></i><kbd>R</kbd>Bots</button></div></div>
 <div id="sheet" hidden><article><h2>Crownfall</h2>
 <p><strong>Chọn tướng</strong> để xem nội tại, sát thương và thời gian hồi chiêu. Kéo để xoay mô hình. Chạm một kỹ năng để xem hiệu ứng. Chế độ tự động bắt đầu tại vùng đất của tướng và đổi cảnh mỗi 540 m.</p>
 <p>Vuốt ngang hoặc chạm hai bên để đổi làn. Chạm biểu tượng để tung chiêu. Trên máy tính, dùng A/D hoặc phím mũi tên. Bấm <strong>Space</strong>, ↑, nút Nhảy hoặc vuốt lên để nhảy qua tường thấp và quái nhỏ. Cổng cao và đòn boss cần né hoặc đỡ. Bấm Q, E, F, R hoặc 1–4 để dùng chiêu, P hay Esc để tạm dừng.</p>
@@ -490,6 +575,7 @@ body[data-mode=play] #language{display:none}
 <p>Chiêu cuối hồi 6 giây ngay khi dùng. Trong 10 giây phân thân, Rune vẫn cộng điểm. Khi cả hai biến mất, hãy nhặt 5 Rune mới. Các tướng khác dùng chiêu cuối theo thời gian hồi riêng.</p>
 <p>Kỹ năng tấn công gây sát thương lên boss và hàng địch gần nhất. Kháng đúng hệ giảm 12% sát thương cho tướng hoặc boss. Hố sâu chặn đòn thường. Sét đánh trúng cả khi bay.</p>
 <p>Trong chế độ vô hạn, Doom thay thế boss trùng tướng bạn chọn. Đấu tập có thể chọn bất kỳ cặp nào và không tính kỷ lục. Mở biểu tượng cuộn giấy để xem lịch sử và thời gian chơi.</p>
+<p><strong>Né Sát Nút & Hệ thống mới:</strong> Chuyển làn, nhảy hoặc bật khiên đúng khoảnh khắc sát đòn sẽ kích hoạt Né/Phản Hoàn Hảo (giảm hồi chiêu, cộng chuỗi & điểm). Nhặt <strong>Tinh cầu Vàng</strong> để giảm hồi chiêu mạnh, xuyên qua <strong>Cổng Tăng Tốc</strong> để bứt tốc, chọn <strong>Thánh vật Cường hóa</strong> sau mỗi Boss Vô hạn, thử sức <strong>Boss Rush (5 Boss)</strong> và mở 60 <strong>Thành tựu & Danh hiệu</strong> trong Sổ Chiến Công.</p>
 <button id="close">Đã hiểu</button></article></div>
 <section id="chooser" hidden>
 <button id="back">‹ &nbsp; Quay lại</button>
@@ -500,4 +586,5 @@ body[data-mode=play] #language{display:none}
 <div id="list"></div><button id="trial">Fight boss</button>
 </div></section>
 <div id="history" hidden><div class="scrollBox" role="dialog" aria-modal="true" aria-label="Chronicle"><div id="book"></div><button id="hideBook" aria-label="Đóng">×</button></div></div>
+<div id="draftModal" hidden role="dialog" aria-modal="true" aria-label="Blessings"><div class="draftBox"><div id="draftKicker">BOSS DEFEATED · CHOOSE BLESSING</div><h2 id="draftTitle">Chọn Thánh vật Cường hóa</h2><div id="draftGrid"></div><p id="draftHint">Nhấn phím 1, 2, 3 hoặc chạm vào thẻ để nhận hiệu ứng vĩnh viễn trong ván</p></div></div>
 <script>GAMECODE</script></body></html>

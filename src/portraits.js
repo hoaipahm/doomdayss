@@ -7,7 +7,7 @@ const profiles={
  18:[-.209,.046,.111,.14,.144,.13,.93],
  // chin height / chin width / jaw width / cheek width / temple / high forehead / squareness
  0:[-.211,.063,.125,.148,.148,.135,.84],
- 3:[-.225,.089,.157,.174,.166,.142,.81],
+ 3:[-.232,.098,.168,.182,.168,.138,.78],
  4:[-.217,.066,.128,.149,.148,.146,.87],
  5:[-.218,.051,.114,.141,.144,.14,.92],
  6:[-.249,.094,.159,.168,.168,.144,.77],
@@ -20,7 +20,7 @@ export function portrait(h,k,body,base){
  const ink=titan?0x321832:hulk?0x101909:0x381f21
  const skinColor=doc?0xd78e70:thor?0xd88b5c:base
 
- h.scale.set(...(titan?[1.17,1.1,1.12]:hulk?[1.34,1.16,1.21]:doc?[1,1.045,1]:thor?[1.05,1.03,1.04]:sentry?[1.03,1.04,1.02]:[1.02,1.02,1]))
+ h.scale.set(...(titan?[1.17,1.1,1.12]:hulk?[1.36,1.18,1.24]:doc?[1,1.045,1]:thor?[1.05,1.03,1.04]:sentry?[1.03,1.04,1.02]:[1.02,1.02,1]))
  anatomy(h,k,profiles[k],skinColor,ink,roots)
  for(const s of sides){
  const path=pts=>pts.map(([x,y,z])=>[s*x,y,z])
@@ -69,8 +69,9 @@ export function portrait(h,k,body,base){
 // Custom crests with different silhouettes for the three rulers.
 export function crest(h,k,body){
  const sun=k===7,oracle=k===8
- const trim=sun?gold:oracle?0x9e6bcb:steel,lit=sun?0xffdf76:oracle?0xeaaaff:0xff6017
- sculpt(h,oracle?0x110c21:sun?0x67200d:0x1c222b,[[-.216,.071,.071,0,.066],[-.123,.138,.124,0,.022],[.04,.162,.158],[.157,.146,.14],[.213,.047,.08]],metal,18,.7)
+ const trim=sun?gold:oracle?0xb896ef:steel,lit=sun?0xffdf76:oracle?0x9beeff:0xff6017
+ const dark=oracle?0x0d091d:sun?0x67200d:0x1c222b
+ sculpt(h,dark,[[-.208,.07,.068,0,.066],[-.12,.135,.12,0,.022],[.038,.158,.154],[.152,.143,.136],[.205,.046,.078]],metal,18,.72)
  for(const s of sides){
  const cut=(color,pts,z,d=.017,m=metal)=>patch(h,color,pts.map(([x,y])=>[x*s,y]),z,d,m,.002)
  if(sun){
@@ -80,11 +81,27 @@ export function crest(h,k,body){
  cut(lit,[[.019,.018],[.125,.048],[.072,-.004],[.042,-.018]],.17,.008,light)
  cut(0xfcc250,[[.136,.034],[.06,-.034],[.019,-.118],[.089,-.171],[.133,-.06]],.136)
  }else if(oracle){
- for(let n=0;n<3;n++)jewel(h,n===1?lit:trim,s*(.027+n*.018),-.096+n*.013,.17,.006,.021,.004,n===1?light:metal,-s*.55)
- cut(0x261e45,[[0,.189],[.134,.101],[.121,-.084],[0,-.226]],.141)
- cut(0xa882ed,[[.024,.003],[.128,.036],[.055,-.016]],.168,.008,light)
- for(let i=0;i<3;i++)cord(h,i===0?lit:trim,[[s*(.15-i*.016),.087,.162],[s*(.117-i*.016),-.033,.171],[s*(.028+i*.016),-.19+i*.024,.163]],.0035,i?metal:light)
- jewel(h,trim,s*.176,.126,.104,.035,.155,.029,metal,-s*.29)
+ const plate=(col,pts,z,d=.012,m=metal,curve=1.45)=>{
+  const o=patch(h,col,pts.map(([x,y])=>[x*s,y]),z,d,m,.0018),P=o.userData.geo.attributes.position
+  for(let i=0;i<P.count;i++)P.setZ(i,P.getZ(i)-curve*P.getX(i)**2)
+  o.userData.geo.computeVertexNormals()
+ }
+ // Sculpted multi-plate astral visor, cheekbones, brow & lower respirator mask (all inside hood bounds).
+ plate(0x251b46,[[0,.174],[.106,.128],[.136,.056],[.124,.024],[.021,.046],[0,.076]],.156,.016,metal,1.35)
+ plate(0x1b1335,[[.008,.06],[.125,.058],[.129,.002],[.095,-.028],[.025,-.016]],.165,.006,fabric,1.5)
+ plate(0x30235a,[[.024,-.014],[.118,-.004],[.115,-.094],[.064,-.158],[.015,-.078]],.158,.015,metal,1.4)
+ plate(0x160f2b,[[0,-.07],[.078,-.102],[.056,-.188],[0,-.216]],.162,.014,metal,1.2)
+ // Glowing recessed celestial eyes (two-tone cyan core + violet outer aura).
+ plate(0xd4a6ff,[[.028,.024],[.109,.049],[.095,.012],[.042,.004]],.172,.006,light,1.5)
+ plate(lit,[[.038,.022],[.097,.04],[.086,.018],[.046,.01]],.178,.004,light,1.5)
+ // Sharp curved gold & platinum filigree brow, cheek & mandible lines (no outer horn clipping).
+ cord(h,0xd7a85d,[[0,.156,.172],[s*.048,.092,.181],[s*.114,.058,.154],[s*.132,.024,.132]],.0045,metal)
+ cord(h,trim,[[s*.124,.005,.142],[s*.098,-.036,.157],[s*.026,-.02,.174]],.0038,metal)
+ cord(h,0xd7a85d,[[s*.122,-.038,.142],[s*.09,-.115,.151],[s*.024,-.196,.162]],.004,metal)
+ cord(h,0xb290ef,[[s*.094,-.062,.161],[s*.064,-.132,.166],[s*.015,-.175,.168]],.0028,light)
+ for(let n=0;n<3;n++)cord(h,n===1?0xd7a85d:0x664fb0,[[s*.008,-.094-n*.025,.178],[s*(.034-.004*n),-.112-n*.022,.173],[s*(.056-.007*n),-.134-n*.018,.163]],.0032,metal)
+ // Internal crown brow wings tucked cleanly beneath hood edge.
+ plate(0xd7a85d,[[.034,.135],[.114,.166],[.124,.118],[.072,.106]],.154,.007,metal,1.35)
  }else{
  cut(0x8396a9,[[.003,.173],[.124,.145],[.167,.089],[.051,.052]],.168,.009)
  cut(0x161d2a,[[.006,.147],[.096,.134],[.124,.103],[.029,.063]],.18,.005)
@@ -92,9 +109,9 @@ export function crest(h,k,body){
  cut(steel,[[0,.203],[.151,.169],[.191,.101],[.177,.048],[0,.032]],.121,.045)
  cut(0x302e33,[[0,-.039],[.17,-.007],[.142,-.167],[.089,-.221],[0,-.219]],.135,.036)
  cut(body,[[.102,.079],[.185,.098],[.209,.032],[.181,-.118],[.112,-.186],[.099,-.082]],.008,.125)
- cut(0x101725,[[0,.04],[.158,.048],[.134,-.015],[0,-.027]],.17,.006)
- cut(lit,[[0,.018],[.137,.031],[.11,.008],[0,-.002]],.18,.004,light)
- cut(0xffdc85,[[0,.014],[.112,.024],[.089,.015],[0,.008]],.186,.003,light)
+ cut(0x0b101b,[[0,.04],[.158,.048],[.134,-.015],[0,-.027]],.17,.006)
+ cut(0xff4e16,[[0,.018],[.137,.031],[.11,.008],[0,-.002]],.18,.004,light)
+ cut(0xffe885,[[0,.014],[.112,.024],[.089,.015],[0,.008]],.186,.003,light)
  cut(steel,[[.094,-.049],[.166,-.018],[.135,-.157],[.081,-.208]],.174,.009)
  cord(h,bronze,[[s*.164,-.024,.187],[s*.132,-.15,.187],[s*.083,-.208,.187]],.004)
  for(const y of [-.057,-.128])disk(h,bronze,s*(y<-.1?.117:.14),y,.184,.007,.007)
@@ -107,8 +124,11 @@ export function crest(h,k,body){
  jewel(h,lit,0,.119,.182,.023,.079,.024,light)
  for(let j=0;j<14;j++){let a=j*pi/7;jewel(h,gold,.264*Math.sin(a),.047+.264*Math.cos(a),-.169,.022,.1,.017,metal,-a)}
  }else if(oracle){
- for(let j=0;j<2;j++)ring(h,j?gold:lit,0,.097,.172,.029+j*.016,.004,j?metal:light)
- jewel(h,lit,0,.097,.174,.011,.027,.01,light)
+ lock(h,0x332560,[[0,.165,.175],[0,.035,.192],[0,-.065,.186]],.016,metal,.72)
+ cord(h,0xd7a85d,[[0,.172,.176],[0,.072,.193],[0,-.062,.188]],.004,metal)
+ for(let j=0;j<2;j++)ring(h,j?0xd7a85d:lit,0,.114,.181,.025+j*.014,.0036,j?metal:light)
+ jewel(h,lit,0,.114,.184,.009,.022,.009,light)
+ jewel(h,0xd7a85d,0,-.188,.168,.021,.034,.012,metal)
  }else{
  patch(h,0x313d50,[[-.046,.192],[0,.229],[.046,.192],[.019,.087],[0,.055],[-.019,.087]],.166,.025)
  jewel(h,bronze,0,.149,.193,.017,.051,.009,metal)

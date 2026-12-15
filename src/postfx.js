@@ -16,20 +16,20 @@ export function createPostFX(renderer) {
 
   const extractMat = new T.ShaderMaterial({
     depthTest: false, depthWrite: false,
-    uniforms: { tSrc: { value: hdrRT.texture }, texel: { value: new T.Vector2() }, threshold: { value: 0.78 } },
+    uniforms: { tSrc: { value: hdrRT.texture }, texel: { value: new T.Vector2() }, threshold: { value: 0.94 } },
     vertexShader: `varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}`,
     fragmentShader: `
       uniform sampler2D tSrc;uniform vec2 texel;uniform float threshold;varying vec2 vUv;
       vec3 pick(vec2 uv){
         vec3 c=texture2D(tSrc,uv).rgb;
         float b=max(c.r,max(c.g,c.b));
-        float soft=clamp((b-threshold+.22)/.44,0.,1.);
-        float contrib=max(b-threshold,0.)+soft*soft*.11;
+        float soft=clamp((b-threshold+.14)/.28,0.,1.);
+        float contrib=max(b-threshold,0.)+soft*soft*.055;
         return c*(contrib/max(b,.0001));
       }
       void main(){
-        vec3 s=pick(vUv)*.4+pick(vUv+vec2(texel.x,0.))*.15+pick(vUv-vec2(texel.x,0.))*.15+pick(vUv+vec2(0.,texel.y))*.15+pick(vUv-vec2(0.,texel.y))*.15;
-        gl_FragColor=vec4(min(s,vec3(4.)),1.);
+        vec3 s=pick(vUv)*.46+pick(vUv+vec2(texel.x,0.))*.135+pick(vUv-vec2(texel.x,0.))*.135+pick(vUv+vec2(0.,texel.y))*.135+pick(vUv-vec2(0.,texel.y))*.135;
+        gl_FragColor=vec4(min(s,vec3(3.4)),1.);
       }`
   })
 
@@ -52,20 +52,22 @@ export function createPostFX(renderer) {
     uniforms: {
       tScene: { value: hdrRT.texture },
       tDepth: { value: hdrRT.depthTexture },
+      texel: { value: new T.Vector2() },
       cameraRange: { value: new T.Vector2() },
       occlusionStep: { value: new T.Vector2() },
       tBloom: { value: bloomA.texture },
-      bloomStrength: { value: 0.42 },
-      exposure: { value: 1.06 },
+      bloomStrength: { value: 0.24 },
+      exposure: { value: 1.08 },
       vignette: { value: 0.24 },
       warp: { value: 0.0 },
       hitPulse: { value: 0.0 },
-      darkness: { value: 0.0 }
+      darkness: { value: 0.0 },
+      clarity: { value: 0.30 }
     },
     vertexShader: `varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}`,
     fragmentShader: `
       uniform sampler2D tScene,tBloom,tDepth;
-      uniform vec2 cameraRange,occlusionStep;
+      uniform vec2 texel,cameraRange,occlusionStep;
       varying vec2 vUv;
       float viewZ(vec2 uv){
         float d=texture2D(tDepth,uv).r;
@@ -77,7 +79,7 @@ export function createPostFX(renderer) {
         // Opposing samples reject planes tilted toward the camera.
         return dot(nearSurface,vec2(.5))*smoothstep(.001,.015,delta.x+delta.y);
       }
-      uniform float bloomStrength,exposure,vignette,warp,hitPulse,darkness;
+      uniform float bloomStrength,exposure,vignette,warp,hitPulse,darkness,clarity;
       vec3 aces(vec3 x){return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);}
       void main(){
         vec2 cUv=vUv-.5;
@@ -92,6 +94,11 @@ export function createPostFX(renderer) {
         }else{
           col=texture2D(tScene,vUv).rgb;
         }
+        if(clarity>.01){
+          vec3 ring=(texture2D(tScene,vUv+vec2(texel.x,0.)).rgb+texture2D(tScene,vUv-vec2(texel.x,0.)).rgb
+                    +texture2D(tScene,vUv+vec2(0.,texel.y)).rgb+texture2D(tScene,vUv-vec2(0.,texel.y)).rgb)*.25;
+          col+=clamp(col-ring,vec3(-.14),vec3(.14))*clarity;
+        }
         if(occlusionStep.y>0.){
           float z=viewZ(vUv);
           if(z<cameraRange.y*.97){
@@ -103,7 +110,7 @@ export function createPostFX(renderer) {
         }
         if(darkness>.001){
           float lum=dot(col,vec3(.299,.587,.114));
-          col=mix(col,col*(.24+.55*smoothstep(.55,1.35,lum)),clamp(darkness,0.,1.));
+          col=mix(col,col*(.18+.66*smoothstep(.45,1.28,lum)),clamp(darkness,0.,1.));
         }
         vec3 bloom=texture2D(tBloom,vUv).rgb;
         col+=bloom*bloomStrength;
@@ -113,7 +120,8 @@ export function createPostFX(renderer) {
           col+=vec3(.55,.82,1.)*streak*warp*.22;
         }
         col=aces(col*exposure);
-        float vig=1.-(vignette+darkness*.28)*smoothstep(.14,.78,r2*1.45);
+        col=mix(col,smoothstep(0.,1.,col),.07);
+        float vig=1.-(vignette+darkness*.30)*smoothstep(.14,.78,r2*1.45);
         col*=vig;
         gl_FragColor=vec4(col,1.);
         #include <colorspace_fragment>
@@ -138,9 +146,9 @@ export function createPostFX(renderer) {
   }
 
   return function render(targetScene, targetCam, vx, vy, vw, vh, opts = {}) {
-    // Average four HDR samples per display pixel on small gallery viewports.
+    // Average four HDR samples per display pixel on gallery viewports.
     const density = renderer.getPixelRatio()
-    const dpr = opts.supersample && vw * vh * density * density <= 720000 ? density * 2 : density
+    const dpr = opts.supersample && vw * vh * density * density <= 1250000 ? density * 2 : density
     const pw = Math.max(1, Math.round(vw * dpr))
     const ph = Math.max(1, Math.round(vh * dpr))
     ensureSize(pw, ph, 4)
@@ -152,12 +160,12 @@ export function createPostFX(renderer) {
     renderer.clear()
     renderer.render(targetScene, targetCam)
 
-    extractMat.uniforms.threshold.value = opts.threshold ?? 0.78
+    extractMat.uniforms.threshold.value = opts.threshold ?? 0.94
     extractMat.uniforms.texel.value.set(1 / pw, 1 / ph)
     renderer.setRenderTarget(bloomA)
     renderer.render(extractScene, ortho)
 
-    const spread = opts.low ? 1.35 : 1.7
+    const spread = opts.low ? 1.15 : 1.4
     blurMat.uniforms.tSrc.value = bloomA.texture
     blurMat.uniforms.dir.value.set(spread / bloomA.width, 0)
     renderer.setRenderTarget(bloomB)
@@ -168,15 +176,17 @@ export function createPostFX(renderer) {
     renderer.setRenderTarget(bloomA)
     renderer.render(blurScene, ortho)
 
+    compMat.uniforms.texel.value.set(1 / pw, 1 / ph)
     compMat.uniforms.cameraRange.value.set(targetCam.near,targetCam.far)
     const radius = opts.supersample ? Math.max(2, vh * .007) : 0
     compMat.uniforms.occlusionStep.value.set(radius / vw, radius / vh)
-    compMat.uniforms.bloomStrength.value = opts.bloom ?? 0.44
-    compMat.uniforms.exposure.value = opts.exposure ?? 1.05
+    compMat.uniforms.bloomStrength.value = opts.bloom ?? 0.24
+    compMat.uniforms.exposure.value = opts.exposure ?? 1.08
     compMat.uniforms.vignette.value = opts.vignette ?? 0.24
     compMat.uniforms.warp.value = opts.warp ?? 0
     compMat.uniforms.hitPulse.value = opts.hitPulse ?? 0
     compMat.uniforms.darkness.value = opts.darkness ?? 0
+    compMat.uniforms.clarity.value = opts.clarity ?? (opts.low ? 0.16 : 0.30)
 
     renderer.setRenderTarget(null)
     renderer.autoClear = false

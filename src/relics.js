@@ -40,16 +40,16 @@ export function hammerModel(p){
  }
  bake(d);return d
 }
-function seal(p,runeColor){
- for(let r of [.23,.26,.336,.349,.436,.46])ring(p,runeColor,0,0,0,r,.0048,light,44)
+function seal(p,runeColor,subColor=0xffdf96,baseRing=0){
+ for(let [idx,r] of [.23,.26,.336,.349,.436,.46].entries())ring(p,baseRing&&idx%2?baseRing:runeColor,0,0,0,r,baseRing&&idx%2?.009:.0048,baseRing&&idx%2?metal:light,44)
  for(let i=0;i<36;i++){
  const a=i*tau/36
- cube(p,i%3?runeColor:0xffdf96,.392*Math.sin(a),.392*Math.cos(a),0,.012,i%2?.042:.069,.009,light,-a)
+ cube(p,i%3?runeColor:subColor,.392*Math.sin(a),.392*Math.cos(a),0,.012,i%2?.042:.069,.009,i%3?light:baseRing?metal:light,-a)
  if(i%3===0)cube(p,runeColor,.393*Math.sin(a+.037),.393*Math.cos(a+.037),0,.007,.048,.008,light,-a+.68)
  }
  for(let j=0;j<2;j++)for(let i=0;i<4;i++){
  const a=i*pi/2+j*pi/4
- cube(p,runeColor,.224*Math.sin(a),.224*Math.cos(a),0,.448,.008,.006,light,-a)
+ cube(p,baseRing&&j?baseRing:runeColor,.224*Math.sin(a),.224*Math.cos(a),0,.448,.008,.006,baseRing&&j?metal:light,-a)
  }
 }
 // Local convention at rest: fingers -Y, palm +Z, thumb +s X.
@@ -76,24 +76,27 @@ export function hands(wrist,s,k,flesh,glove){
  const finger=g(palm,x,-.131+[.002,0,.005,.016][j],-.007,'finger'+j)
  finger.scale.set(j===3?.86:1,size,1)
  const mid=g(finger,0,-.061,0,'middle'),tip=g(mid,0,-.044,0,'tip')
- const radius=m===metal?.0205:.019
+ const radius=k===3?.0245:m===metal?.0205:.019
  for(const [n,bone] of [finger,mid,tip].entries()){
  const len=[.061,.044,.038][n],r=radius*(1-.085*n)
  sculpt(bone,c,[[-len-.004,r*.62,r*.67],[-len+.003,r*.94,r],[-len*.52,r*.97,r],[-.006,r,r],[.005,r*.85,r*.92]],m,9,.88)
- if(n===0)oval(bone,c,0,-.002,-.007,r*1.12,r*1.12,r,m)
+ if(n===0)oval(bone,c,0,-.002,-.007,r*(k===3?1.24:1.12),r*1.12,r*(k===3?1.2:1),m)
+ if(k===3&&n<2)oval(bone,0x2f5f1e,0,-.006,-.022,r*.78,r*.42,r*.45,skin)
  if(m===metal){
  band(bone,n===0?trim:steel,-.006,r*1.06,.007,r*1.06)
  cube(bone,titan?gold:c,0,-len*.55,-r*.81,r*1.44,len*.63,.011,metal)
  }else if(bare&&n===2)oval(bone,k===3?0x719948:0xe3ad90,0,-.021,-.015,.01,.013,.003,skin)
  }
- cord(palm,bare?crease:steel,[[x,-.128,-.04],[x*.81,-.087,-.045],[x*.49,-.028,-.045]],bare?.0016:.003,m)
+ cord(palm,k===3?0x2d5b1d:bare?crease:steel,[[x,-.128,-.044],[x*.81,-.087,-.049],[x*.49,-.028,-.046]],k===3?.0032:bare?.0016:.003,m)
  if(doc&&s<0&&(j===1||j===0))band(finger,gold,-.025,.022,.01,.022)
  if(claw||k===14||k===13)lock(tip,silver,[[0,-.018,-.008],[0,-.096,.008],[s*.005,-.147,.052]],.016,metal,1)
  fingers.push({finger,mid,tip})
  }
+ if(k===3)oval(palm,c,s*.042,-.064,.024,.048,.055,.046,skin)
  const thumb=g(palm,s*.054,-.051,.022,'thumb'),thumbEnd=g(thumb,0,-.059,0,'thumbTip')
  for(const bone of [thumb,thumbEnd]){
- sculpt(bone,c,[[-.061,.012,.014],[-.052,.022,.019],[-.018,.026,.024],[.008,.026,.026]],m,10)
+ const tr=k===3?1.22:1
+ sculpt(bone,c,[[-.061,.012*tr,.014*tr],[-.052,.022*tr,.019*tr],[-.018,.026*tr,.024*tr],[.008,.026*tr,.026*tr]],m,10)
  if(m===metal)band(bone,trim,-.015,.027,.007,.027)
  }
  if(titan){
@@ -120,7 +123,8 @@ export function hands(wrist,s,k,flesh,glove){
  let glyph=null
  if(doc||k===8||doom&&s>0){
  glyph=g(hand,0,-.104,-.106,'palm halo')
- seal(glyph,doc?0xffa53c:k===8?0xbb77ff:0x45ff9a)
+ if(doom)seal(glyph,0x0db85c,0x19e67a,0x02160c)
+ else seal(glyph,doc?0xffa53c:0xbb77ff)
  }
  const center=g(hand,0,-.089,.061,'palm focus')
  return {hand,glyph,stones,fingers,thumb,center,flex(t,power,pose=1){

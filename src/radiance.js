@@ -9,8 +9,8 @@ const pi=Math.PI,tau=pi*2,{sin,cos,sqrt,abs,min,max}=Math
 const clamp=x=>min(1,max(0,x)),fract=x=>x-Math.floor(x)
 const ice=0xe2ffff,amber=0xffb54c
 const stones=[0xca4aff,0x43a8ff,0xff3148,0x2bff7e,0xffe349]
-const colors=[0x75cbff,0xb663ff,0x70efff,0x8eff52,0x62cfff,0xff9a28,0xffc553,0xff8e29,0xe782ff,0xff5b29,0x42ff99,...night.map(n=>n.color)]
-const accents=[0xff2444,0xff41fb,0xff9c35,0xdeff71,0xb2fbff,0xffde71,0xd565ff,0xffe881,0x7076ff,0xffce81,0x00ffa9,...night.map(n=>n.accent)]
+const colors=[0x75cbff,0xb663ff,0x70efff,0x8eff52,0x62cfff,0xff9a28,0xffc553,0xff8e29,0xe782ff,0xff5b29,0x09a64d,...night.map(n=>n.color)]
+const accents=[0xff2444,0xff41fb,0xff9c35,0xdeff71,0xb2fbff,0xffde71,0xd565ff,0xffe881,0x7076ff,0xffce81,0x025e28,...night.map(n=>n.accent)]
 let sheet
 function atlas(){
  if(sheet)return sheet
@@ -334,16 +334,16 @@ export function radiance(scene,studio=false){
   const ax=anchor.x,ay=anchor.y,az=studio?anchor.z-.18:anchor.z
   if(studio){
    if(voidOn){
-    // Halo & ripples BEHIND Void's outstretched 5-finger black hand so the silhouette pops sharply
-    glow(ax-.12,ay+.05,az-.38,1.85+p*.45,0x7852d6,.48*o)
-    glow(ax-.12,ay+.05,az-.34,1.05+p*.25,0xffb347,.38*o)
-    for(let j=0;j<10;j++){
-     const b=tau*j/10+r*2.2,d1=.28+.22*r,d2=d1+.34*k
-     seg(ax+cos(b)*d1,ay+sin(b)*d1,az-.25,ax+cos(b)*d2,ay+sin(b)*d2,az-.32,.028,j%2?tint:rimCol,o*.65)
+    // Subtle dark abyssal shimmer behind Void's hand so pitch-black smoke dominates
+    glow(ax-.12,ay+.05,az-.38,1.55+p*.35,0x2f1954,.22*o)
+    glow(ax-.12,ay+.05,az-.34,.85+p*.2,0x8f410d,.16*o)
+    for(let j=0;j<8;j++){
+     const b=tau*j/8+r*2.2,d1=.28+.22*r,d2=d1+.32*k
+     seg(ax+cos(b)*d1,ay+sin(b)*d1,az-.25,ax+cos(b)*d2,ay+sin(b)*d2,az-.32,.024,j%2?0x944b15:0x3f236e,o*.38)
     }
-    for(let j=0;j<12;j++){
+    for(let j=0;j<10;j++){
      const q=fract(j*.618+r),b=j*2.4+a*.9
-     sprite(14,ax+cos(b)*(.25+.65*q),ay+sin(b)*(.25+.65*q),az-.2,.045,.16,j%3?tint:rimCol,o*(1-q)*.7,b)
+     sprite(14,ax+cos(b)*(.25+.65*q),ay+sin(b)*(.25+.65*q),az-.2,.038,.14,j%3?0x944b15:0x442575,o*(1-q)*.38,b)
     }
    }else{
     glow(x,y+.15,-.95,3.2+p*.8,tint,.36*o)
@@ -506,17 +506,16 @@ export function radiance(scene,studio=false){
  }
  }
  if(key==='doom'){
- const w=ult?1.14:.49
+ const w=ult?.78:.36
  for(let side of [-1,1]){
  let ox=x+.39,oy=y+.27,oz=0
  for(let j=1;j<=18;j++){
  let f=j/18,b=a*3+f*13,h=sin(f*pi)*side*(ult?.79:.34)
  let u=x+.39+(X-x-.39)*f+cos(b)*h,v=y+.27+(Y-y-.27)*f+sin(b)*h
- seg(ox,oy,oz,u,v,Z*f,id===10?.075:.12,side===1?c:alt,o);ox=u;oy=v;oz=Z*f
+ seg(ox,oy,oz,u,v,Z*f,id===10?.068:.11,side===1?0x0aa852:0x035424,o*.85);ox=u;oy=v;oz=Z*f
  }
  }
- seg(x+.39,y+.27,0,X,Y,Z,w,c,o*.92)
-
+ seg(x+.39,y+.27,0,X,Y,Z,w,0x078c40,o*.74)
  }
  if(i===0||ult){
  glow(X,Y,Z+.24,size*1.2,c,o*.46)
@@ -533,7 +532,7 @@ export function radiance(scene,studio=false){
  if(s.age>=s.life)spells.splice(j,1);else {
    const strength=1/Math.pow(max(1,spells.length),.46)
    detail.skill(s,px,py,strength,road)
-   intensity=base*(s.id===10?(studio?.32:.57):(studio?.21:.41))*strength*(s.i===3?.77:1)
+   intensity=base*(s.id===10?(studio?.24:.44):(studio?.21:.41))*strength*(s.i===3?.77:1)
    paint(s,px,py)
   }
  }
@@ -710,13 +709,12 @@ export function radiance(scene,studio=false){
   if(voidOn){
    for(const s of [-1,1]){
     local(A,rig.head,s*.064,.009,.175)
-    glow(A.x,A.y,A.z,.16,0xffe46b,.62)
+    glow(A.x,A.y,A.z,.13,0xffcf45,.58)
    }
-   glow(R.x,R.y,R.z-.18,studio?.82:.45,0x6e4cc2,.26)
-   glow(R.x,R.y,R.z-.14,studio?.44:.24,0xffb347,.20)
-   if(studio)for(let j=0;j<42;j++){
+   glow(R.x,R.y,R.z-.18,studio?.68:.38,0x331c5e,.18)
+   if(studio)for(let j=0;j<24;j++){
     const f=fract(a*.34+j*.513)
-    sprite(0,1.55*sin(j*17.3),-1.35+2.9*f,-.55+.32*cos(j*3.1),.035,.065,j%3?0xffb748:0x8c6bff,.48*sin(f*pi),j)
+    sprite(0,1.55*sin(j*17.3),-1.35+2.9*f,-.55+.32*cos(j*3.1),.028,.055,j%3?0x9e4b18:0x422473,.26*sin(f*pi),j)
    }
   }else{
    glow(P.x,P.y,P.z-.2,studio?1.65:1.1,0xffb830,.30)
@@ -929,22 +927,22 @@ export function radiance(scene,studio=false){
  for(let pt of [R,L]){mark(pt,12,c,.73,base,a*.72);spark(pt,alt,.72,base)}
  break
  case 10:
- mark(L,4,c,1.03+.17*entry,.61,a*.69,-.16)
- mark(L,11,alt,.76,.7,-a*1.65,-.146)
- glow(L.x,L.y,L.z-.075,.49,c,.52)
- trail(L,23,.46,c)
- glow(R.x,R.y,R.z,.75,alt,base)
+ mark(L,4,0x089844,1.03+.17*entry,.48,a*.69,-.16)
+ mark(L,11,0x045926,.76,.55,-a*1.65,-.146)
+ glow(L.x,L.y,L.z-.075,.45,0x078a3e,.42)
+ trail(L,20,.44,0x09a64d)
+ glow(R.x,R.y,R.z,.62,0x045e29,base*.82)
  for(let j=0;j<5;j++){
  const th=tau*j/5+a*.43
- sprite(4,1.35*cos(th),.06+1.28*sin(th),-.88,.33,.33,c,.53,a+j)
+ sprite(4,1.35*cos(th),.06+1.28*sin(th),-.88,.33,.33,0x068c3e,.38,a+j)
  }
  if(!calm&&entry>.19){
- bolt(L.x,L.y,L.z,L.x+.32,L.y+.67,L.z-.31,.131,c,.57*entry,1,8)
- bolt(R.x,R.y,R.z,R.x-.17,R.y-.64,R.z-.31,.164,c,.61*entry,2,8)
+ bolt(L.x,L.y,L.z,L.x+.32,L.y+.67,L.z-.31,.131,0x089c45,.52*entry,1,8)
+ bolt(R.x,R.y,R.z,R.x-.17,R.y-.64,R.z-.31,.164,0x089c45,.56*entry,2,8)
  }
  break
  }
  intensity=prev
  }
- return {moving:detail.moving,travel:detail.travel,stats:detail.stats,begin,finish,animate,trigger,sustain,impact,enemy,signature,reset(){detail.reset();spells.length=impacts.length=0;geo.setDrawRange(0,0)}}
+ return {moving:detail.moving,travel:detail.travel,cue:detail.cue,stats:detail.stats,begin,finish,animate,trigger,sustain,impact,enemy,signature,reset(){detail.reset();spells.length=impacts.length=0;geo.setDrawRange(0,0)}}
 }

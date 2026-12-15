@@ -178,14 +178,14 @@ export function realms(scene,skyMat,hemi,rubble,sparks,dials,U,bridgeLights=[],b
      inst(gem,u%2?0xff7839:glowCol,s*6.25,u*2,z,.12,.12,.55)
     }
     if(s===1){
-     inst(arc,glowCol,0,1,z,5.9,7,1)
-     inst(arc,0x333852,0,1,z-.41,6.2,7.3,2)
+     inst(arc,0x4966b8,0,1,z,5.9,7,.42)
+     inst(arc,0x1d243b,0,1,z-.42,6.2,7.3,1.2)
     }
    }
   }
   for(let [geo,entries] of parts){
-   const isEmissive=geo===arc||(geo===gem&&(i===0||i===2||i===5))
-   let block=new T.InstancedMesh(geo,isEmissive?flat(0xffffff):masonry(0xffffff,i===2||i===5?1:2),entries.length)
+   const isEmissive=(geo===arc&&i!==9)||(geo===gem&&(i===0||i===2||i>=5))
+   let block=new T.InstancedMesh(geo,isEmissive?flat(0xd8e8ff):masonry(0xffffff,i===2||i===5||i===9?1:2),entries.length)
    entries.forEach(([a,c],j)=>{block.setMatrixAt(j,a);block.setColorAt(j,scratch.set(c))})
    layer.add(block)
   }
@@ -319,6 +319,23 @@ export function healthDrop(scene){
  m(root,arc,halo,0,0,0,.49).rotation.x=.78
  m(root,gem,flat(0xff204c),0,0,0,.38,.44,.32)
  for(let j=0;j<2;j++)m(root,cube,white,0,0,.34,.14,.56,.055,Math.PI/2*j)
+ return root
+}
+export function overchargeDrop(scene){
+ const root=group(scene),goldRim=new T.MeshStandardMaterial({color:0xffd86b,metalness:.82,roughness:.18})
+ m(root,arc,goldRim,0,0,0,.62)
+ m(root,arc,flat(0xffaa2b),0,0,0,.50).rotation.set(.78,.64,0)
+ m(root,gem,flat(0xfff1a3),0,0,0,.34,.48,.34)
+ return root
+}
+export function surgeArch(scene){
+ const root=group(scene),cyan=flat(0x52ffda,{transparent:true,opacity:.86}),trim=flat(0xffe17a)
+ for(const s of [-1,1]){
+  m(root,cube,cyan,s*.78,1.15,0,.14,2.3,.16,0)
+  m(root,gem,trim,s*.78,2.35,0,.19,.28,.19)
+ }
+ m(root,cube,cyan,0,2.28,0,1.72,.14,.18)
+ m(root,gem,cyan,0,1.35,0,.26,.42,.08,Math.PI/4)
  return root
 }
 export function monsterBar(scene){

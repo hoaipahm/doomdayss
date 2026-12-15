@@ -199,7 +199,8 @@ export function sentryRig(parent,wristPose){
     lock(gleg,goldHi,seam([[.063,-.092,.147],[.082,-.219,.146],[.072,-.352,.129],[.049,-.492,.109]]),.007,fabric)
     cord(gknee,goldTrim,seam([[.093,.06,.07],[.064,.002,.104],[0,-.072,.132]]),.005,metal)
     lock(gknee,navyYoke,seam([[.073,-.099,.115],[.045,-.201,.129],[.031,-.36,.112],[.022,-.511,.094]]),.023,leather)
-    lock(va,voidEdge,seam([[.061,.069,.134],[.074,-.124,.124],[.038,-.24,.132],[.052,-.369,.084]]),.013,7)
+    // Subtle dark matte abyssal contour ridge (never specular gloss)
+    lock(va,voidInk,seam([[.061,.069,.134],[.074,-.124,.124],[.038,-.24,.132],[.052,-.369,.084]]),.013,abyss)
     const grasp=hands(wrist,s,20,skinTone,navyDeep)
     const vh=buildVoidHandOverlay(grasp)
     goldGroups.push(...vh.goldList);voidGroups.push(...vh.voidList)
@@ -322,54 +323,77 @@ export function sentryRig(parent,wristPose){
   }
 }
 
-// One shared texture and one instanced draw for the orbiting spirits.
-let spiritMap
-function spiritTexture(){
-  if(spiritMap)return spiritMap
+// Enveloping turbid abyssal shadow clouds and ink wisps (replaces cartoon spirits).
+let darkCloudMap
+function darkCloudTexture(){
+  if(darkCloudMap)return darkCloudMap
   const canvas=document.createElement('canvas')
-  canvas.width=256;canvas.height=512
+  canvas.width=256;canvas.height=256
   const ctx=canvas.getContext('2d')
-  const shroud=new Path2D('M128 23 Q175 33 182 109 Q191 155 228 176 Q198 185 209 269 Q190 252 178 226 Q201 322 142 366 Q104 402 173 491 Q45 426 98 324 Q57 363 43 397 Q89 283 66 211 L26 268 Q38 180 77 146 Q79 51 128 23Z')
-  ctx.shadowColor='#7047ee';ctx.shadowBlur=23
-  ctx.fillStyle='#080419';ctx.fill(shroud)
-  ctx.shadowBlur=0;ctx.lineWidth=5;ctx.strokeStyle='#7755bd';ctx.stroke(shroud)
-  ctx.fillStyle='#010107'
-  ctx.fill(new Path2D('M128 57 Q191 108 131 176 Q63 116 128 57Z'))
-  ctx.fillStyle='#50347e'
-  ctx.fill(new Path2D('M76 171 Q173 224 118 340 Q145 249 76 171 M182 162 Q173 188 143 211 Q178 197 182 162'))
-  ctx.fillStyle='#fff3aa';ctx.shadowColor='#ff9328';ctx.shadowBlur=12
-  ctx.fill(new Path2D('M98 105 L123 116 Q106 128 98 105 M158 105 L133 116 Q150 128 158 105'))
-  spiritMap=new T.CanvasTexture(canvas);spiritMap.colorSpace=T.SRGBColorSpace
-  return spiritMap
+  ctx.clearRect(0,0,256,256)
+  // Layer irregular overlapping murky shadow puffs for ragged opaque-core abyssal miasma
+  const puffs=[
+    [128,128,118,.95],[104,116,86,.78],[154,118,82,.76],
+    [118,154,88,.82],[144,148,78,.74],[90,144,64,.55],
+    [168,142,60,.52],[128,84,72,.64],[126,178,66,.58]
+  ]
+  for(const [cx,cy,r,alpha] of puffs){
+    const grad=ctx.createRadialGradient(cx,cy,r*.08,cx,cy,r)
+    grad.addColorStop(0,`rgba(2,2,5,${alpha})`)
+    grad.addColorStop(.45,`rgba(5,4,10,${(alpha*.84).toFixed(2)})`)
+    grad.addColorStop(.78,`rgba(11,9,20,${(alpha*.32).toFixed(2)})`)
+    grad.addColorStop(1,'rgba(0,0,0,0)')
+    ctx.fillStyle=grad
+    ctx.beginPath();ctx.arc(cx,cy,r,0,tau);ctx.fill()
+  }
+  // Fine dark ash/soot particulates embedded inside the smoke
+  for(let i=0;i<36;i++){
+    const a=i*2.39996,rad=22+(i*7)%86
+    const px=128+cos(a)*rad,py=128+sin(a)*rad
+    ctx.fillStyle=i%3?'rgba(2,2,4,0.82)':'rgba(18,14,32,0.45)'
+    ctx.beginPath();ctx.arc(px,py,2.2+(i%4)*1.3,0,tau);ctx.fill()
+  }
+  darkCloudMap=new T.CanvasTexture(canvas);darkCloudMap.colorSpace=T.SRGBColorSpace
+  return darkCloudMap
 }
 
 export function createVoidSpirits(scene,studio=false){
-  const material=new T.MeshBasicMaterial({map:spiritTexture(),transparent:true,depthWrite:false})
-  const ghosts=new T.InstancedMesh(new T.PlaneGeometry(),material,5)
-  ghosts.visible=false;ghosts.frustumCulled=false;scene.add(ghosts)
-  ghosts.name='Void spirits'
+  const material=new T.MeshBasicMaterial({map:darkCloudTexture(),transparent:true,depthWrite:false})
+  const clouds=new T.InstancedMesh(new T.PlaneGeometry(),material,22)
+  clouds.visible=false;clouds.frustumCulled=false;scene.add(clouds)
+  clouds.name='Void spirits'
   const pose=new T.Object3D()
   let age=0
   return function surround(active,dt,x,y,reduced){
-    ghosts.visible=active
+    clouds.visible=active
     if(!active){age=0;return}
     age+=dt
     const pulse=reduced?0:sin(pi*clamp(age/1.65))
-    const size=(reduced?1:clamp(age*4))*((studio?.88:1.08)+.62*pulse)
-    const radius=studio?1.16+.39*pulse:1.54+.43*pulse
-    material.opacity=reduced?.48:.72+.25*pulse
-    ghosts.position.set(x,y,0)
-    for(let i=0;i<ghosts.count;i++){
-      const a=tau*i/ghosts.count+(reduced?0:age*.72+1.1*clamp(age/1.65))
-      const side=cos(a),depth=sin(a)
-      // Lower the near arc so the face and casting hands stay clear.
-      pose.position.set(side*radius,1.19-.64*depth+.18*sin(3*a),(studio?.76:1.04)*depth)
-      pose.rotation.z=-side*.23+.11*cos(2*a)
-      const h=size*(1-.24*depth)
-      pose.scale.set(.52*h,h,1);pose.updateMatrix()
-      ghosts.setMatrixAt(i,pose.matrix)
+    const ramp=reduced?1:clamp(age*3.8)
+    const expand=(studio?.96:1.18)+.42*pulse
+    material.opacity=reduced?.62:(.84+.14*pulse)*ramp
+    clouds.position.set(x,y,0)
+    for(let i=0;i<clouds.count;i++){
+      const ringLayer=i>=14
+      const count=ringLayer?8:14
+      const idx=ringLayer?i-14:i
+      const baseAngle=tau*idx/count+(ringLayer?.42:0)
+      const drift=reduced?0:age*(ringLayer?-.38:.46)+.65*clamp(age/1.65)
+      const a=baseAngle+drift
+      const rad=(ringLayer?(studio?.98:1.38):(studio?.64:.88))+.22*sin(i*1.9+age*1.4)+.28*pulse
+      const sx=cos(a)*rad,depth=sin(a)
+      // Envelop torso, cloak & trailing air while keeping front center face clear.
+      const frontClear=abs(sx)<.34&&depth>.35?.28:0
+      const sy=(ringLayer?.74:1.16)+.36*sin(i*2.3-age*.8)-.34*depth-frontClear
+      const sz=(studio?.68:.94)*depth-(ringLayer?.35:.25)
+      pose.position.set(sx,sy,sz)
+      pose.rotation.set(0,0,a*.35+age*(i%2?.45:-.4)+(i*1.1))
+      const sc=ramp*expand*(ringLayer?1.45:1.05)*(1-.14*depth)
+      pose.scale.set(sc*(1.05+.22*sin(i)),sc*(.88+.26*cos(i*1.7)),1)
+      pose.updateMatrix()
+      clouds.setMatrixAt(i,pose.matrix)
     }
-    ghosts.instanceMatrix.needsUpdate=true
+    clouds.instanceMatrix.needsUpdate=true
   }
 }
 
