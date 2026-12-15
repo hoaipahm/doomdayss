@@ -43,7 +43,7 @@ export function fitJoints(body,base){
    mesh.material=material
    mesh.onBeforeRender=()=>{
     u.proximal.value.copy(bone.quaternion).invert()
-    if(shoulder)u.proximal.value.slerp(identity,.54)
+    if(shoulder)u.proximal.value.slerp(identity,.25)
     u.distal.value.copy(next.quaternion)
     u.tip.value.copy(next.position)
     u.boneScale.value.copy(scale)
@@ -60,10 +60,10 @@ export function fitJoints(body,base){
   }
  }
  for(const {a,el,wrist,leg,knee,foot} of body.arms){
-  bind(a,el,.23,.135,true)
-  bind(el,wrist,.135,.076)
-  bind(leg,knee,.156,.149,true)
-  bind(knee,foot,.149,.076)
+  bind(a,el,.27,.145,true)
+  bind(el,wrist,.145,.085)
+  bind(leg,knee,.195,.155,true)
+  bind(knee,foot,.155,.085)
  }
 }
 const identity=new T.Quaternion(),unit=new T.Vector3(1,1,1)

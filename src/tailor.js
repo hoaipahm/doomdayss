@@ -65,7 +65,7 @@ void main(){
  float backRim=pow(max(0.,dot(N,L3)),2.6)*(.35+.65*rim);
  float key=.54*max(0.,d)+.33*smoothstep(-.19,.43,d)+.13*smoothstep(.58,.88,d);
  float fill=.22*max(0.,dot(N,L2));
- vec3 tone=vec3(.066,.079,.137)+key*vec3(1.18,1.08,.97)+fill*vec3(.52,.72,1.02)+bounce*vec3(.11,.15,.23);
+ vec3 tone=vec3(.074,.088,.15)+key*vec3(1.22,1.11,.99)+fill*vec3(.56,.76,1.06)+bounce*vec3(.13,.17,.26);
  vec3 value=base*tone;
  float graininess=(grit.r-.5)*.11+(wear-.5)*.06;
  if(style>5.5&&style<6.5){
@@ -192,14 +192,18 @@ void main(){
  float stroke=smoothstep(.76,.94,sin(6.283*hatch+.28*(wear-.5)));
  if(style<9.5)value*=ao*(1.+graininess-(abs(style-1.)<.25?0.:.044)*mask*stroke);
  if(abs(style-4.)>.25&&style<9.5&&abs(style-5.9)>.01){
-  float cloth=style>5.5&&style<6.5?.52:1.;
+  float cloth=style>5.5&&style<6.5?.56:1.;
   float cold=pow(max(0.,dot(N,normalize(vec3(.92,.44,-.24)))),4.2);
   float hot=pow(max(0.,dot(N,normalize(vec3(-.91,.41,-.34)))),5.2);
   float crown=pow(max(0.,dot(N,normalize(vec3(.15,.91,-.28)))),4.6);
-  value+=(vec3(.14,.48,.96)*(cold*.52+rim*.18)+vec3(.97,.56,.28)*hot*.42+vec3(.45,.58,.78)*crown*.34+base*backRim*.45)*cloth;
-  value*=.52+.48*smoothstep(.005,.1,facing);
+  value+=(vec3(.15,.50,.98)*(cold*.54+rim*.21)+vec3(.98,.58,.29)*hot*.44+vec3(.48,.61,.82)*crown*.36+base*backRim*.48)*cloth;
+  value*=.64+.36*smoothstep(.005,.1,facing);
  }
  ${surfaceDetail}
+ if(style<9.5&&abs(style-5.9)>.01){
+  float luma=dot(value,vec3(.299,.587,.114));
+  value=mix(vec3(luma),value,1.11);
+ }
  gl_FragColor=vec4(value,1.);
  #include <colorspace_fragment>
 }`})
@@ -230,10 +234,62 @@ export function cord(p,c,pts,width=.009,m=metal){
  const curve=new T.CatmullRomCurve3(pts.map(a=>v(...a)))
  return shape(p,new T.TubeGeometry(curve,Math.max(6,pts.length*2),width,6,false),c,0,0,0,1,1,1,m)
 }
-export function patch(p,c,pts,z,d=.024,m=metal,b=.003){
- const form=new T.Shape(pts.map(a=>new T.Vector2(a[0],a[1])))
+export function patch(p,c,pts,z,d=.024,m=metal,b=.003,curve=0,pivotX=0,tiltY=0){
+ let shapePts=pts
+ if(curve||tiltY){
+  const out=[]
+  for(let i=0;i<pts.length;i++){
+   const [x0,y0]=pts[i],[x1,y1]=pts[(i+1)%pts.length]
+   const segs=Math.min(12,Math.max(1,Math.ceil(Math.hypot(x1-x0,y1-y0)/.038)))
+   for(let k=0;k<segs;k++){const q=k/segs;out.push([x0+(x1-x0)*q,y0+(y1-y0)*q])}
+  }
+  shapePts=out
+ }
+ const form=new T.Shape(shapePts.map(a=>new T.Vector2(a[0],a[1])))
  const geo=new T.ExtrudeGeometry(form,{depth:d,bevelEnabled:b>0,bevelSize:b,bevelThickness:b,bevelSegments:b>0?2:1})
+ if(curve||tiltY){
+  const pos=geo.attributes.position,nrm=geo.attributes.normal
+  for(let i=0;i<pos.count;i++){
+   const px=pos.getX(i),py=pos.getY(i),pz=pos.getZ(i),dx=px-pivotX
+   pos.setZ(i,pz-curve*dx*dx+tiltY*py)
+   const nx=nrm.getX(i),ny=nrm.getY(i),nz=nrm.getZ(i)
+   const tx=nx+2*curve*dx*nz,ty=ny-tiltY*nz,tz=nz,inv=1/(Math.hypot(tx,ty,tz)||1)
+   nrm.setXYZ(i,tx*inv,ty*inv,tz*inv)
+  }
+ }
  return shape(p,geo,c,0,0,z,1,1,1,m)
+}
+export function drape(p,c,rows,n=32,m=fabric,pleats=11,fold=.014,trim=null,edge=null){
+ const pos=[],idx=[],uvs=[],rimR=[],rimL=[],hem=[]
+ const len=rows.length
+ for(let j=0;j<len;j++){
+  const [y,w,d,zOff=0,gap=.26,amp=fold]=rows[j],v=j/(len-1),a0=gap,a1=tau-gap
+  for(let i=0;i<=n;i++){
+   const u=i/n,a=a0+(a1-a0)*u,s=Math.sin(a),cs=Math.cos(a)
+   const wave=amp*(.32+.68*(1-v))*Math.cos((u-.5)*tau*pleats)*(1-Math.exp(-Math.min(u,1-u)*16))
+   const px=(w+wave)*s,pz=zOff+(d+wave)*cs
+   pos.push(px,y,pz);uvs.push(u,v)
+   if(i===0)rimR.push([px,y,pz])
+   if(i===n)rimL.push([px,y,pz])
+   if(j===0)hem.push([px,y,pz])
+   if(j&&i){const k=j*(n+1)+i;idx.push(k-n-2,k-n-1,k,k-n-2,k,k-1)}
+  }
+ }
+ const geo=new T.BufferGeometry()
+ geo.setAttribute('position',new T.Float32BufferAttribute(pos,3))
+ geo.setAttribute('uv',new T.Float32BufferAttribute(uvs,2))
+ geo.setIndex(idx);geo.computeVertexNormals()
+ const out=shape(p,geo,c,0,0,0,1,1,1,m)
+ if(trim){
+  cord(p,trim,rimR,.011,m);cord(p,trim,rimL,.011,m)
+  cord(p,trim,hem,.012,m)
+ }
+ if(edge){
+  cord(p,edge,rimR.map(([x,y,z])=>[x*1.018,y,z+.006]),.0045,metal)
+  cord(p,edge,rimL.map(([x,y,z])=>[x*1.018,y,z+.006]),.0045,metal)
+  cord(p,edge,hem.map(([x,y,z])=>[x*1.018,y+.014,z*1.018]),.005,metal)
+ }
+ return out
 }
 // Sections run from bottom to top. Offsets and asymmetric bevels define the silhouette.
 export function sculpt(p,c,rows,m=fabric,n=20,squareness=1){
@@ -290,6 +346,8 @@ export function bake(p){
 }
 // Resolve cloth after the last wrist, jump and cast adjustments in torso space.
 const activeCapes=new WeakMap()
+let capeDefer=false
+export const beginCapePass=defer=>{capeDefer=!!defer}
 export function fitCape(body,jump=0,landing=0){
  const rig=body.model||body
  activeCapes.get(rig.torso)?.(rig.arms,jump,landing)
@@ -299,18 +357,18 @@ export function mantle(p,id,color){
  const special=id===4||id===5||id===7||id===8||id===10
  // [wTop, wHem, yNeck, yDrop, zNeck, zWrap, len, hemCurve, spread, style]
  const spec={
-  4:[.31,.88,.726,.116,-.115,.08,2.04,.13,.41,6.04],
-  5:[.27,1.02,.736,.116,-.125,.045,2.06,.13,.58,6.12],
+  4:[.28,.88,.726,.116,-.118,.06,2.04,.13,.41,6.04],
+  5:[.235,.94,.732,.112,-.132,.035,2.02,.15,.54,6.12],
   7:[.27,.84,.725,.105,-.145,.105,2.06,.28,.44,6.25],
-  8:[.26,.74,.735,.11,-.13,.05,2.04,.24,.40,6.4],
-  10:[.31,.86,.742,.125,-.112,.07,2.06,.13,.42,6.08],
-  12:[.275,.84,.735,.115,-.125,.05,2.04,.18,.52,6.005],
-  16:[.31,.88,.732,.12,-.125,.06,2.05,.13,.44,6.015],
-  18:[.275,.85,.736,.118,-.12,.05,2.05,.14,.42,6.025],
-  20:[.29,.90,.735,.115,-.122,.055,2.12,.13,.48,color===0x030306?5.9:6.055]
+  8:[.22,.74,.735,.11,-.155,.02,2.04,.24,.40,6.4],
+  10:[.275,.86,.742,.125,-.125,.05,2.06,.13,.42,6.08],
+  12:[.25,.84,.735,.115,-.13,.04,2.04,.18,.52,6.005],
+  16:[.275,.88,.732,.12,-.132,.045,2.05,.13,.44,6.015],
+  18:[.25,.85,.736,.118,-.128,.04,2.05,.14,.42,6.025],
+  20:[.26,.90,.735,.115,-.13,.04,2.12,.13,.48,color===0x030306?5.9:6.055]
  }
  const [wTop,wHem,yNeck,yDrop,zNeck,zWrap,capeLen,hemCurve,edgeLift,style]=spec[id]||[.33,.86,.72,.11,-.12,.15,2.05,.13,.41,cloak]
- const geom=new T.PlaneGeometry(1,1,id===7||id===8?40:special?34:26,id===7||id===8?28:special?24:18),uv=geom.attributes.uv,A=geom.attributes.position
+ const geom=new T.PlaneGeometry(1,1,id===7||id===8?32:special?28:24,id===7||id===8?22:special?20:16),uv=geom.attributes.uv,A=geom.attributes.position
  const rgb=new T.Color(color),sur=[]
  for(let j=0;j<A.count;j++){
   const u=uv.getX(j),v=1-uv.getY(j)
@@ -322,13 +380,13 @@ export function mantle(p,id,color){
  const pan=id===1,doc=id===5,doom=id===10
  // Compute wave propagation once per row and the cross folds once per column.
  const {widthSegments:cols,heightSegments:rows}=geom.parameters
- const pleat=new Float32Array(cols+1),curl=new Float32Array(cols+1)
+ const pleat=new Float32Array(cols+1),curl=new Float32Array(cols+1),uCol=new Float32Array(cols+1),edgeCol=new Float32Array(cols+1),yokeCol=new Float32Array(cols+1),tipCol=new Float32Array(cols+1)
  const gust=new Float32Array(rows+1),drag=new Float32Array(rows+1)
  const sway=new Float32Array(rows+1),surge=new Float32Array(rows+1)
  const joints=Array.from({length:8},()=>new T.Vector3())
  const legs=Array.from({length:8},()=>new T.Vector3())
  const transform=new T.Matrix4(),invTorso=new T.Matrix4()
- let lastTime=-1,clock=0
+ let lastTime=-1,clock=0,normalsPending=false
  function pushSegments(segs,count,x,y,z,rad,slope,maxY,minY){
   if(y>maxY||y<minY)return z
   for(let j=0;j<count-1;j++){
@@ -376,17 +434,17 @@ export function mantle(p,id,color){
    if(m>=4)z=pushSegments(legs,m,x,y,z,.20,2.2,.08,-2.1)
    if(lift||z!==A.getZ(i)){A.setXYZ(i,x,y,z);changed=true}
   }
-  if(changed)geom.computeVertexNormals()
+  if(changed||normalsPending){geom.computeVertexNormals();normalsPending=false}
  }
  const weight=doom?.68:doc?1.36:id===4?.89:1
- function update(time,run,fly,lean,wind=0,slot=-1,phase=0){
+ function update(time,run,fly,lean,wind=0,slot=-1,phase=0,deferNormals=false){
  activeCapes.set(p,fit)
  const dt=time-lastTime
  if(lastTime<0||dt<0||dt>.3){
   sway.fill(lean);surge.fill(0);clock=time*4
  }else{
   // A chain of damped sections delays the hem without tying it to frame rate.
-  const steps=Math.ceil(dt*90)
+  const steps=Math.min(4,Math.max(1,Math.ceil(dt*60)))
   for(let step=0;step<steps;step++){
    const h=dt/steps
    clock+=h*(3.4+run*4.9+fly*2.1)*(doom?.82:1)
@@ -407,41 +465,47 @@ export function mantle(p,id,color){
   drag[j]=Math.sin(time*(doom?3.3:4.8)-5*v)*(.042+.047*run+.085*fly)*weight
  }
  for(let j=0;j<=cols;j++){
-  const u=2*j/cols-1
+  const u=2*j/cols-1,u2=u*u,edge=Math.min(1,u2*(1.28-.28*u2))
+  uCol[j]=u;edgeCol[j]=edge;yokeCol[j]=zNeck+zWrap*edge
   pleat[j]=Math.sin(16*u+.43*Math.sin(time*2.1+u*4))
   curl[j]=Math.sin(6*u-time*3.7)*weight
+  tipCol[j]=id===8?.25*u2+.047*Math.cos(u*16):id===7?.32*u2+.044*Math.cos(u*12):pan?.19*(1-Math.abs(Math.sin(u*pi*3.5))):hemCurve*u2+.056*Math.cos(u*8)
  }
  const air=run*.52+fly*.76+wind*.28
- for(let i=0;i<A.count;i++){
-  const u=2*uv.getX(i)-1,v=1-uv.getY(i),w=v*v,u2=u*u
-  // Curve the top row forward around the collar and trapezius while leaving row 0 rigid.
-  const edge=Math.min(1,u2*(1.28-.28*u2)),yoke=zNeck+zWrap*edge
-  const carry=Math.min(1,v/.22),arch=carry*carry*(3-2*carry)
-  const pin=Math.min(1,v*2.6),ripple=pin*((.034+.062*air)*w*Math.sin(9.5*v-clock+u*2.2)+.028*Math.sin(u*6.5-time*2.8+v*3.2))
-  const width=wTop+(wHem-wTop)*(.34*arch+.66*v)+(id===12?fly*v*.95:0)+.125*air*v
-  const wave=.088*Math.sin(6*u+time*4.2-3.2*v)+.044*Math.cos(4.2*u-time*2.2)
-  const tip=id===8?.25*u2+.047*Math.cos(u*16):id===7?.32*u2+.044*Math.cos(u*12):pan?.19*(1-Math.abs(Math.sin(u*pi*3.5))):hemCurve*u2+.056*Math.cos(u*8)
-  const row=Math.floor(i/(cols+1)),col=i%(cols+1),flare=gust[row]
-  const billow=pin*(pleat[col]*(.019+.032*v)+v*drag[row])
-  const e2=w*u2,whip=e2*curl[col]*(.046+.052*air)
-  const lift=flare*(.18*w+.36*e2)+(doc?.23:doom?.045:.085)*e2*wind
-  const stream=surge[row]*weight*(.045+.12*run+.07*fly)
-  const drift=sway[row]*(.65+.12*curl[col])+.16*Math.sin(clock*.72-3.8*v)
-  const flutter=Math.sin(2.7*u+clock-6*v)*(.05+.105*air)*weight
-  const x=u*(width+flare*v*.25)+w*(drift+.14*fly)+v*stream
-  const y=yNeck-yDrop*edge*(1-.55*arch)+lift+whip-v*((pan?1.52:capeLen)-air*.5)
-          +w*(tip+wave+.185*air*Math.abs(u)+.105*sway[row]*u+flutter+.54*stream)
-  const backDrape=yoke*(1-arch)+(-.255-.05*(1-u2))*arch
-  let z=backDrape+billow-.41*v*flare-v*(.12+air*.88)
-          +ripple*(.62+v)+w*(.082*Math.sin(time*6.4+u*7.2)+flutter)+v*stream
-  if(v>0&&y>-.35&&y<.73){
-   const bulge=Math.exp(-(((y-.49)/.21)**2)),xFade=Math.max(0,1-(x/(wTop+.18))**2)
-   const blend=Math.min(1,v*9),backSurface=-.12-.125*bulge*xFade
-   if(z>backSurface)z+=(backSurface-z)*blend
+ const spanW=wHem-wTop,liftScale=doc?.23:doom?.045:.085,lenScale=pan?1.52:capeLen
+ const air5=air*.5,air88=.12+air*.88,flyRun=run*.12+fly*.07+.045,fly14=.14*fly
+ for(let row=0,idx=0;row<=rows;row++){
+  const v=row/rows,w=v*v,carry=Math.min(1,v/.22),arch=carry*carry*(3-2*carry),pin=Math.min(1,v*2.6)
+  const rowWidth=wTop+spanW*(.34*arch+.66*v)+(id===12?fly*v*.95:0)+.125*air*v
+  const flare=gust[row],vDrag=v*drag[row],stream=surge[row]*weight*flyRun
+  const rowSway=sway[row],baseDrift=.16*Math.sin(clock*.72-3.8*v)
+  const rowY=yNeck+w*(.54*stream)-v*(lenScale-air5)
+  const archDip=1-.55*arch,archBack=(-.255)*(1-0)+(-.255)*arch,rowRippleBase=(.034+.062*air)*w
+  const zRowBase=-.41*v*flare-v*air88+v*stream
+  for(let col=0;col<=cols;col++,idx++){
+   const u=uCol[col],u2=u*u,edge=edgeCol[col],yoke=yokeCol[col]
+   const ripple=pin*(rowRippleBase*Math.sin(9.5*v-clock+u*2.2)+.028*Math.sin(u*6.5-time*2.8+v*3.2))
+   const wave=.088*Math.sin(6*u+time*4.2-3.2*v)+.044*Math.cos(4.2*u-time*2.2)
+   const billow=pin*(pleat[col]*(.019+.032*v)+vDrag)
+   const e2=w*u2,whip=e2*curl[col]*(.046+.052*air)
+   const lift=flare*(.18*w+.36*e2)+liftScale*e2*wind
+   const drift=rowSway*(.65+.12*curl[col])+baseDrift
+   const flutter=Math.sin(2.7*u+clock-6*v)*(.05+.105*air)*weight
+   const x=u*(rowWidth+flare*v*.25)+w*(drift+fly14)+v*stream
+   const y=rowY-yDrop*edge*archDip+lift+whip+w*(tipCol[col]+wave+.185*air*Math.abs(u)+.105*rowSway*u+flutter)
+   const backDrape=yoke*(1-arch)+(-.255-.05*(1-u2))*arch
+   let z=backDrape+billow+zRowBase+ripple*(.62+v)+w*(.082*Math.sin(time*6.4+u*7.2)+flutter)
+   if(v>0&&y>-.35&&y<.73){
+    const bulge=Math.exp(-(((y-.49)/.21)**2)),xFade=Math.max(0,1-(x/(wTop+.18))**2)
+    const blend=Math.min(1,v*9),backSurface=-.12-.125*bulge*xFade
+    if(z>backSurface)z+=(backSurface-z)*blend
+   }
+   A.setXYZ(idx,x,y,z)
   }
-  A.setXYZ(i,x,y,z)
  }
- A.needsUpdate=true;geom.computeVertexNormals()
+ A.needsUpdate=true
+ if(deferNormals||capeDefer)normalsPending=true
+ else{geom.computeVertexNormals();normalsPending=false}
  }
  update.mesh=cape
  return update

@@ -1,27 +1,27 @@
 // Per-costume textile pitch, reflectance and edge tint. The source meshes retain
 // their authored colours, UVs, skeletons and per-vertex material classifications.
 const finishes=[
- [0xa5c7df,48,.29,.13], // woven canvas
- [0xa576ff,59,.21,.43], // kinetic weave
- [0x8edfff,84,.75,.14], // ceramic lacquer
- [0x96c74f,31,.12,.05], // rough hide
- [0xa8dfff,50,.63,.22], // hammered armour
- [0xffad58,34,.23,.18], // brocade
- [0xffc86d,38,.55,.25], // etched plate
- [0xffce74,54,.59,.19], // enamel
- [0x9cbfff,41,.25,.23], // silk
- [0xfe803c,76,.38,.28], // forged iron
- [0x4dffb8,51,.64,.22], // patinated plate
- [0xff6724,33,.32,.28], // charred leather
- [0xd3e3ff,44,.18,.14], // linen
- [0xff355c,24,.44,.39], // black carapace
- [0x96a8fa,29,.66,.26], // wet membrane
- [0xffbc42,68,.4,.18], // micro mesh
- [0xcb75ff,45,.58,.31], // magnetized plate
- [0xffbb48,55,.26,.12], // reinforced cloth
- [0x64ffc8,36,.37,.22], // green silk
- [0xff3824,87,.79,.29], // machined alloy
- [0xffd38a,39,.36,.21]  // light-reactive suit
+ [0xa5c7df,48,.34,.18], // woven canvas
+ [0xa576ff,59,.26,.46], // kinetic weave
+ [0x8edfff,84,.82,.2],  // ceramic lacquer
+ [0x96c74f,31,.14,.08], // rough hide
+ [0xa8dfff,50,.68,.26], // hammered armour
+ [0xffb85c,36,.28,.24], // brocade
+ [0xffc86d,38,.58,.28], // etched plate
+ [0xffce74,54,.64,.24], // enamel
+ [0x9cbfff,41,.28,.26], // silk
+ [0xfe803c,76,.44,.32], // forged iron
+ [0x58ffc4,51,.72,.28], // patinated plate
+ [0xff6724,33,.36,.32], // charred leather
+ [0xd3e3ff,44,.22,.18], // linen
+ [0xff355c,24,.48,.42], // black carapace
+ [0x96a8fa,29,.7,.3],   // wet membrane
+ [0xffbc42,68,.44,.22], // micro mesh
+ [0xcb75ff,45,.62,.34], // magnetized plate
+ [0xffbb48,55,.32,.18], // reinforced cloth
+ [0x64ffc8,36,.42,.26], // green silk
+ [0xff3824,87,.84,.32], // machined alloy
+ [0xffd38a,39,.42,.24]  // light-reactive suit
 ]
 export function finishFor(id){return finishes[id]}
 
