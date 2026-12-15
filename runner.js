@@ -806,6 +806,7 @@ function cast(i){
   if(i===3){bonus+=energy*20;spentUnits=energy;recallTime=.62;imageTime=energy=0;freezeTime=1.5}
   break
  case 19:
+  if(i===0&&energy>=2)extraRow=1
   if(i===0||i===2)energy=Math.min(3,energy+1)
   if(i===1||i===3){
    spentUnits=energy;recallTime=i===1?.52:1.25
@@ -826,7 +827,12 @@ function cast(i){
  }else if(i===0||player===12||i===2&&(player===11||player===14))energy=Math.min(3,energy+1)
  break
  case 0:if(i===0&&energy){extraRow=1;bonus+=16;energy=0}break
- case 2:if(i===0||i===2)energy=Math.min(3,energy+1)
+ case 1:
+  if(stored&&i===3){extraRow=1;slow=Math.max(slow,1.15)}
+  if(stored&&i===2)cds[0]=0
+  break
+ case 2:if(i===0&&flight>0)extraRow=1
+ if(i===0||i===2)energy=Math.min(3,energy+1)
  if(i===3){bonus+=energy*10;energy=0}break
  case 3:bonus+=Math.round(s.power*.3*(1-health/maxHP));break
  case 4:if(!i)energy=1

@@ -76,7 +76,7 @@ night.push({
  trait:['Ý thức phân tán','Q và F tạo drone, tối đa 3. Khi trúng đòn chí mạng, tự chuyển ý thức sang 3 drone để hồi 32 HP.','Distributed Mind','Q and F fabricate drones, up to three. A lethal hit consumes three drones to restore 32 HP.'],
  attack:['Execution Array','Lưới hủy diệt','Tránh các khẩu pháo đỏ. Hai làn cùng khai hỏa sau mỗi đợt đơn.','Evade the red cannons. Single shots alternate with paired barrages.'],
  skills:[
- power('Concussion Beams','Beams',2.35,34,2,'twin','Tia chấn động','Song tia','Hai tia năng lượng từ lòng bàn tay xuyên hai hàng. Tạo 1 drone.','Twin palm beams pierce two rows. Build one drone.',{rows:2}),
+ power('Concussion Beams','Beams',2.35,34,2,'twin','Tia chấn động','Song tia','Hai tia chấn động khóa hai hàng. Có sẵn hai drone thì xuyên ba hàng. Tạo 1 drone.','Twin beams hit two rows, or three with two drones ready. Build one drone.',{rows:2}),
  power('Molecular Repair','Rebuild',7.4,0,2,'rebuild','Tái cấu trúc','Sửa chữa','Tạo 26 khiên trong 3 giây. Thu hồi toàn bộ drone để hồi 11 HP mỗi chiếc.','Gain 26 shield for 3s. Recall all drones for 11 HP each.',{guard:26,time:3}),
  power('Gravitic Flight','Lift',6.1,19,2,'grav','Bay phản trọng lực','Cất cánh','Bay 2,6 giây, tạo 1 drone. Sét vẫn đánh trúng.','Fly for 2.6s and build one drone. Lightning still hits.',{fly:2.6}),
  power('Ultron Imperative','Swarm',11.8,86,2,'swarm','Mệnh lệnh Ultron','Bầy máy','Quét ba hàng bằng pháo hội tụ. Tiêu hao drone, cộng 15 sát thương mỗi chiếc.','Converge on three rows. Spend drones for 15 damage each.',{rows:3,crush:true})]

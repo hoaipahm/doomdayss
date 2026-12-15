@@ -25,10 +25,10 @@ export const kits=[
  ['Black Panther','Sát thủ',112,3,[
  skill('Vibranium Claws','Claws',2.1,28,0,'slash','Cào xuyên hàng địch bằng vuốt Vibranium.'),
  skill('Kinetic Suit','Absorb',5.2,0,2,'guard','Chặn 30 sát thương trong 3 giây và tích động năng.',{guard:30,time:3,store:true}),
- skill('Shadow Pounce','Pounce',4.6,24,0,'rush','Nhảy vồ, miễn sát thương trong 1,1 giây.',{dash:1.1}),
- skill('Kinetic Release','Nova',9,65,2,'nova','Giải phóng động năng trên hai hàng địch.',{rows:2})]],
+ skill('Shadow Pounce','Pounce',4.6,24,0,'rush','Nhảy vồ, miễn sát thương 1,1 giây. Tiêu động năng để hồi ngay Q.',{dash:1.1}),
+ skill('Kinetic Release','Nova',9,65,2,'nova','Quét hai hàng. Nếu có động năng, quét ba hàng và làm chậm 1,15 giây.',{rows:2})]],
  ['Iron Man','Xạ thủ',126,5,[
- skill('Repulsor','Pulse',2.4,29,2,'laser','Bắn tia từ lòng bàn tay vào hàng đầu.'),
+ skill('Repulsor','Pulse',2.4,29,2,'laser','Bắn xung từ lòng bàn tay. Khi đang bay, xuyên hai hàng.'),
  skill('Nanotech Shell','Repair',6,0,2,'guard','Hồi 12 HP và tạo 23 khiên trong 3 giây.',{guard:23,time:3,heal:12}),
  skill('Jet Boost','Boost',5,0,2,'flight','Bay vượt chướng ngại trong 2,4 giây.',{fly:2.4}),
  skill('Unibeam','Unibeam',9,108,2,'ray','Bắn xuyên ba hàng địch bằng tia năng lượng từ ngực.',{rows:3})]],
