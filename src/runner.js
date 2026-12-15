@@ -1,5 +1,6 @@
 import {createPostFX} from './postfx.js'
 import {cyclorama,stance} from './stage.js'
+import {fitCape} from './tailor.js'
 import {perform,cadence} from './motion.js'
 import {shieldModel,hammerModel} from './relics.js'
 import {masonry,surface} from './masonry.js'
@@ -681,6 +682,7 @@ function animateActors(dt){
  fx.travel(player,hero,x,ay,0,fly,1-flight/flightTime,lean)
  fx.sustain(player,x,ay,0,fly,armour,dash)
  fx.moving(player,hero,lean,fly,dash,footfall,armour,strideClock,actionAge, lastSkill)
+ fitCape(hero,tuck,footfall)
  if(player>=11)fx.signature(player,hero,0,0,amp,0,rageLeft,regenLeft)
  fill.position.set(x+1,ay+3,2.1);rim.position.set(x-.65,ay+1.7,-1.8)
  rim.intensity=6+action*11+summon*7+fly*3
@@ -707,6 +709,7 @@ function animateActors(dt){
  const hand=hero.hand.getWorldPosition(_handPos)
  if(player===2&&beamStyle==='ray')hand.set(x,ay+1.47,-.3)
  hand.z-=.08
+ fitCape(bot,tuck,footfall)
  starCast.position.copy(hand);starCast.visible=castTime>0&&(player===5||player===10);starCast.rotation.z=t*7
  for(let [j,beam] of beams.entries()){
  const spark=sparksAtImpact[j]
@@ -749,6 +752,7 @@ function animateActors(dt){
 }
 function recover(amount){
  const gain=Math.min(maxHP-health,amount)
+ fitCape(b)
  if(gain>0){
  health+=gain;showText('+'+gain+' HP','#85ffab',true);bell(659);burst(x,1,0,21,2)
  }else{message(L('Đầy máu','Full health'),.68)}
@@ -1660,6 +1664,7 @@ function renderGallery(dt){
  }
  for(let j=0;j<2;j++){
  const obj=thrown[j]
+ fitCape(b)
  obj.visible=previewIndex===0&&selected===(j?4:0)&&phase>.08&&phase<.94
  if(!obj.visible)continue
  const u=(phase-.08)/.86,fall=Math.sin(Math.PI*u),dir=j?-1:1
@@ -1685,6 +1690,7 @@ function renderGallery(dt){
  if(previewIndex===2&&kits[selected].skills[2].fly)showFX.travel(selected,b,0,-1.34+up,0,lift,phase)
  showFX.moving(selected,b,dodge,lift,0,0,0,pace,phase*1.91,previewIndex)
  showFX.signature(selected,b.model||b,enter,introTime,amount,portraitMix)
+ fitCape(bot)
  showFX.finish()
  halo.rotation.z=studioTime*.07+turn*.5;halo.material.opacity=.29+enter*.17;podium.rotation.z=-studioTime*.19
  studioCam.aspect=box.width/box.height

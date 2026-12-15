@@ -275,6 +275,13 @@ export function bake(p){
  for(let [name,vals,n] of [['position',pos,3],['normal',norm,3],['surface',sur,4]])out.setAttribute(name,new T.Float32BufferAttribute(vals,n))
  out.setIndex(idx);p.add(new T.Mesh(out,paint))
 }
+// Resolve cloth after the last wrist, jump and cast adjustments in torso space.
+const activeCapes=new WeakMap()
+export function fitCape(body,jump=0,landing=0){
+ const rig=body.model||body
+ activeCapes.get(rig.torso)?.(rig.arms,jump,landing)
+}
+
 export function mantle(p,id,color){
  const special=id===4||id===5||id===10
  const geom=new T.PlaneGeometry(1,1,id===7||id===8?40:special?32:24,id===7||id===8?28:special?22:16),uv=geom.attributes.uv,A=geom.attributes.position
@@ -291,8 +298,63 @@ export function mantle(p,id,color){
  const {widthSegments:cols,heightSegments:rows}=geom.parameters
  const pleat=new Float32Array(cols+1),curl=new Float32Array(cols+1)
  const gust=new Float32Array(rows+1),drag=new Float32Array(rows+1)
+ const sway=new Float32Array(rows+1),surge=new Float32Array(rows+1)
+ const joints=Array.from({length:8},()=>new T.Vector3())
+ const transform=new T.Matrix4()
+ let lastTime=-1,clock=0
+ // A rounded envelope behind each arm segment keeps the fabric off the gauntlets.
+ function fit(arms,jump,landing){
+  let n=0
+  for(const {a,el,wrist,hand} of arms){
+   transform.identity()
+   for(const joint of [a,el,wrist,hand]){
+    joint.updateMatrix();transform.multiply(joint.matrix)
+    joints[n++].set(0,joint===hand?-.21:0,0).applyMatrix4(transform)
+   }
+  }
+  let changed=false
+  for(let i=cols+1;i<A.count;i++){
+   const x=A.getX(i),v=1-uv.getY(i)
+   const lift=v*v*(.32*jump+.24*landing)
+   const y=A.getY(i)+lift
+   let z=A.getZ(i)-lift*.65
+   if(y>-.95)for(let j=0;j<7;j++){
+    if(j===3)continue
+    const a=joints[j],b=joints[j+1]
+    if(z<Math.min(a.z,b.z)-.27)continue
+    const dx=b.x-a.x,dy=b.y-a.y
+    const q=Math.min(1,Math.max(0,((x-a.x)*dx+(y-a.y)*dy)/(dx*dx+dy*dy+.00001)))
+    const d2=(x-a.x-q*dx)**2+(y-a.y-q*dy)**2
+    const back=a.z+(b.z-a.z)*q
+    // Use a broad falloff even when the forearm points straight back.
+    const limit=Math.min(back-.24+1.55*d2,b.z-.23+1.55*((x-b.x)**2+(y-b.y)**2))
+    z=Math.min(z,limit)
+   }
+   if(lift||z!==A.getZ(i)){A.setXYZ(i,x,y,z);changed=true}
+  }
+  if(changed)geom.computeVertexNormals()
+ }
  const weight=doom?.68:doc?1.36:id===4?.89:1
  function update(time,run,fly,lean,wind=0,slot=-1,phase=0){
+ activeCapes.set(p,fit)
+ const dt=time-lastTime
+ if(lastTime<0||dt<0||dt>.3){
+  sway.fill(lean);surge.fill(0);clock=time*4
+ }else{
+  // A chain of damped sections delays the hem without tying it to frame rate.
+  const steps=Math.ceil(dt*90)
+  for(let step=0;step<steps;step++){
+   const h=dt/steps
+   clock+=h*(3.4+run*4.9+fly*2.1)*(doom?.82:1)
+   sway[0]=lean;surge[0]=Math.sin(clock)
+   const blend=1-Math.exp(-h*rows*(doom?2.9:3.7))
+   for(let j=rows;j>0;j--){
+    sway[j]+=(sway[j-1]-sway[j])*blend
+    surge[j]+=(surge[j-1]-surge[j])*blend
+   }
+  }
+ }
+ lastTime=time
  const impulse=slot<0?0:wind*(slot===3?1.28:slot===2?.93:.61)
  for(let j=0;j<=rows;j++){
   const v=j/rows
@@ -308,7 +370,7 @@ export function mantle(p,id,color){
  const air=run*.52+fly*.76+wind*.28
  for(let i=0;i<A.count;i++){
   const u=2*uv.getX(i)-1,v=1-uv.getY(i),w=v*v
-  const pin=Math.min(1,v*2.4),ripple=pin*((.034+.062*air)*w*Math.sin(9.5*v-time*(4.4+air*5.2)+u*2.2)+.028*Math.sin(u*6.5-time*2.8+v*3.2))
+  const pin=Math.min(1,v*2.4),ripple=pin*((.034+.062*air)*w*Math.sin(9.5*v-clock+u*2.2)+.028*Math.sin(u*6.5-time*2.8+v*3.2))
   const width=id===8?.324+.29*v+.15*v*v+.09*air*v:id===7?.242+.61*v*v+.09*v+.11*air*v*v:(id===16?.173+v*.19:sen?.12+v*.2:0)+(id===12?fly*v*1.03:0)+(pan?.51:doc?.514:.49)+v*(pan?.27:doc?.58:doom?.37:sen?.46:.41)+.125*air*v
   const wave=.088*Math.sin(6*u+time*4.2-3.2*v)+.044*Math.cos(4.2*u-time*2.2)
   const tip=id===8?.25*u*u+.047*Math.cos(u*16):id===7?.32*u*u+.044*Math.cos(u*12):pan?.19*(1-Math.abs(Math.sin(u*pi*3.5))):.13*u*u+.056*Math.cos(u*8)
@@ -316,7 +378,15 @@ export function mantle(p,id,color){
   const billow=pin*(pleat[col]*(.019+.032*v)+v*drag[row])
   const edge=w*u*u,whip=edge*curl[col]*(.046+.052*air)
   const lift=flare*(.18*w+.36*edge)+(doc?.23:doom?.045:.085)*edge*wind
-  A.setXYZ(i,u*(width+flare*v*.25)+w*(.118*Math.sin(time*2.8-v*2.1)+lean*(.68+.18*Math.sin(v*4.2-time*6.2))+.14*fly),.68+lift+whip-v*((pan?1.52:sen?2.18:2.11)-air*.5)+w*(tip+wave+.185*air*Math.abs(u)+.105*lean*u),-.185+billow-.41*v*flare-.11*(1-u*u)-v*(.12+air*.88)+ripple*(.62+v)+.082*w*Math.sin(time*6.4+u*7.2))
+  const stream=surge[row]*weight*(.045+.12*run+.07*fly)
+  const drift=sway[row]*(.65+.12*curl[col])+.16*Math.sin(clock*.72-3.8*v)
+  const flutter=Math.sin(2.7*u+clock-6*v)*(.05+.105*air)*weight
+  const x=u*(width+flare*v*.25)+w*(drift+.14*fly)+v*stream
+  const y=.68+lift+whip-v*((pan?1.52:sen?2.18:2.11)-air*.5)
+          +w*(tip+wave+.185*air*Math.abs(u)+.105*sway[row]*u+flutter+.54*stream)
+  const z=-.185-.105*u*u*(1-v)**3+billow-.41*v*flare-.11*(1-u*u)-v*(.12+air*.88)
+          +ripple*(.62+v)+w*(.082*Math.sin(time*6.4+u*7.2)+flutter)+v*stream
+  A.setXYZ(i,x,y,z)
  }
  A.needsUpdate=true;geom.computeVertexNormals()
  }
