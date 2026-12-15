@@ -1,0 +1,217 @@
+// Build an isolated deterministic test page. No debug hooks in the distributed game.
+const fs=require('fs'),{chromium}=require('playwright')
+let src=fs.readFileSync('runner.js','utf8').trim().replace(/requestAnimationFrame\(frame\)$/,'')+`
+function check(v,m){if(!v)throw Error(m+' player '+player+' vs '+practice+' t '+elapsed)}
+function begin(p,b=-1){
+ modeSet('menu');selectHero(p);practice=b;quiet=true;start()
+}
+function step(n,combat=false){
+ for(let i=0;i<Math.round(n*60)&&mode==='play';i++){
+ let dt=1/60;t+=dt;lane=events[0].safe
+ if(combat&&i%6===0&&warden>=0&&!practiceEnd){
+ for(const j of [3,0,2,1])if(cds[j]<.00001&&(j!==3||player!==10||charge===5))cast(j)
+ }
+ update(dt);particleStep(dt)
+ if(events.some(e=>e.bad.includes(e.safe)||e.bad.length>2||e.lives.length!==e.bad.length||e.type.length!==e.bad.length))throw Error('Invalid lane')
+ }
+ display()
+}
+window.sim={
+ suite(){
+ begin(10,6)
+ cast(3);check(!bots&&!cds[3],'R without runes')
+ while(score<4)step(.1)
+ cast(3);check(!bots&&charge===4,'four runes')
+ while(score<5)step(.1)
+ check(charge===5,'ready')
+ cast(0);cast(1);cast(2);check(cds.join()==='3,4,4,0','normal timers')
+ cast(3);check(cds.join()==='0,0,0,6'&&bots===10&&!charge,'reset')
+ const before=bossLife
+ cast(0);cast(1);cast(2);step(.36);animateActors(.016)
+ check(bossLife===before-67&&barrier===40&&fly>.9,'copied powers')
+ check(cloneFields.every(c=>c.visible)&&clones.every(c=>c.root.visible&&c.root.position.y>2.7),'bots did not fly or shield')
+ check(beams.filter(b=>b.source&&b.ray.visible).length===2,'clone rays')
+ step(.5);cast(0);check(bossLife===before-67,'early recast')
+ step(.14);cast(2);step(1/60);check(fly>.99,'jet extension');cast(0);check(bossLife===before-134,'1s timer')
+ step(5.5-1/60);cast(3);check(!charge&&bots<3.51&&bots>3.49,'cannot extend')
+ step(2.5);cast(1);cast(2);check(cds[1]===1&&cds[2]===1,'last second')
+ step(1);animateActors(.016);check(!bots&&clones.every(c=>!c.root.visible)&&!charge,'ten seconds')
+ cast(0);cast(1);cast(2);check(cds.join()==='3,4,4,0','normal restored')
+ // Sample targeting independently of lane placement and test actual impacts.
+ begin(10,6);step(8.5);cast(3);check(bots===10,'legion on')
+ const counts=[0,0,0],byBoss=Array.from({length:20},()=>[0,0,0])
+ for(let k=0;k<20;k++){
+ warden=k
+ for(let z=0;z<3000;z++){
+ lane=z%3-1
+ const row={safe:(z%7)%3-1}
+ planStrike(row);lockTargets(row)
+ const b=row.bad[0],id=row.locks[b]
+ check(row.type.length===1&&row.type[0]==='strike'&&b!==row.safe&&b===[lane,...lanes.filter(n=>n!==lane)][id],'random mark')
+ counts[id]++;byBoss[k][id]++
+ lockTargets(row,()=>.2);check(row.locks[b]===id,'no reroll')
+ }
+ }
+ check(counts.every(c=>c>19000&&c<21000)&&byBoss.every(dist=>dist.every(c=>c>820&&c<1180)),'target distribution')
+ lane=0;warden=6
+ for(let id=0;id<3;id++){
+ const row={safe:0}
+ planStrike(row);lockTargets(row,()=>(id+.1)/3)
+ health=maxHP;grace=0;x=2*row.bad[0]
+ resolveThreat(row);check(id===0?health<maxHP:health===maxHP,'decoy damage')
+ }
+ let pair={type:['mimic','brute'],bad:[1,-1],lives:[42,61],safe:0}
+ lockTargets(pair,()=>.48)
+ check(pair.bad[0]!==pair.bad[1]&&!pair.bad.includes(pair.safe)&&Object.keys(pair.locks).length===2,'monster targeting')
+ let hazard={type:['gate','wall'],bad:[1,-1],lives:[24,36],safe:0}
+ lockTargets(hazard);check(!hazard.locks&&hazard.safe===0,'fixed hazards')
+ begin(10,6);step(8.5);cast(3);step(.9);animateActors(0)
+ check(crosshairs.some(o=>o.visible),'missing telegraph')
+ step(9.1);animateActors(0)
+ check(!bots&&crosshairs.every(o=>!o.visible),'lingering reticle')
+ let next={safe:0};planStrike(next);lockTargets(next);check(!next.locks,'normal aim restored')
+ while(charge<5&&mode==='play')step(.1)
+ cast(3);check(bots===10&&!charge,'second charge cycle')
+ begin(10);damage('wall');let wounded=health;check(wounded<maxHP,'damage')
+ events[0].medkit=true;step(2.3);check(health===wounded+24,'red pickup')
+ step(10);check(charge===5,'charge cap')
+ pause();let prev=localStorage.doomRecord
+ check(+prev>0,'score')
+ begin(0,6);cast(1);damage('brute');check(energy&&barrier>0,'counter');cast(0);check(!energy,'counter spend')
+ begin(1,6);cast(1);damage('wall');check(stored===28,'kinetic');cast(0);check(!stored,'consume')
+ begin(2,6);cast(0);cast(2);check(energy===2,'reactor');cast(3);check(!energy,'unibeam')
+ begin(3,6);step(2);health=91;cast(0);check(bossMax-bossLife===49,'rage')
+ begin(4);cast(0);check(energy===1,'mjolnir');cast(2);check(!energy,'bifrost')
+ begin(5);cast(2);check(energy===1,'portal');cast(0);check(!energy,'magic')
+ begin(6);for(let q=0;q<5;q++){cast(0);check(energy===(q+1)%5,'stones');step(3.1)}
+ begin(7);cast(1);check(barrier===22,'sun')
+ begin(8);cast(0);check(energy===1,'omens');cast(3);check(!energy,'tempest')
+ begin(9);cast(1);cast(2);check(!barrier,'iron drive')
+ // Fresh encounters for early recasts, cooldown expiry, and guard/flight outcomes.
+ for(let h=11;h<20;h++){
+ for(let i=0;i<4;i++){
+ begin(h,13);step(1.61);health=maxHP-36
+ const s=kit.skills[i],hp=health,enemy=bossLife
+ cast(i)
+ check(uses[i]===1&&cds[i]===s.cd&&cdMax[i]===s.cd,'cd start '+h+'/'+i)
+ if(s.power)check(enemy-bossLife===dealt(s.power,s.type,13),'base damage')
+ if(s.heal)check(health===hp+s.heal,'recovery')
+ if(s.guard)check(barrier===s.guard&&armour===s.time,'shield')
+ if(s.dash||s.fly){damage('brute');check(hp===health,'evade')}
+ step(s.cd-.055);cast(i);check(uses[i]===1,'early recast')
+ step(.096);cast(i);check(uses[i]===2,'ready recast')
+ }
+ begin(h,13);step(1.6)
+ if(h===18){
+ cast(1);const hp=health;damage('strike',13);damage('brute')
+ check(!energy&&health===hp,'two interceptions')
+ damage('wall');check(health<hp,'third hit')
+ begin(h,13);step(1.6);cast(1);step(5.05);check(!energy&&!imageTime,'expired doubles')
+ const dest=events[0].safe;cast(2);check(lane===dest&&x===dest*2&&energy===1,'blink')
+ begin(h,13);step(1.6);cast(1)
+ let before=bossLife;cast(0);check(before-bossLife===dealt(50,1,13)&&energy===2,'double daggers')
+ before=bossLife;cast(3);check(before-bossLife===dealt(125,3,13)&&!energy,'stories')
+ const at=scroll,clock=bossTimer;step(1.45)
+ check(scroll===at&&bossTimer===clock&&cds[3]<11,'time stop')
+ step(.11);check(scroll>at&&bossTimer<clock,'time resume')
+ continue
+ }
+ if(h===19){
+ cast(0);cast(2);step(2.4);cast(0);check(energy===3,'drone assembly')
+ health=maxHP-40;cast(1);check(health===maxHP-7&&!energy&&barrier===26,'repair')
+ begin(h,13);step(1.6);health=1;energy=3;damage('brute')
+ check(health===32&&!energy&&grace===1,'backup')
+ const before=bossLife;energy=3;cast(3);check(before-bossLife===dealt(131,2,13)&&!energy,'imperative')
+ continue
+ }
+ if(h===16){
+ cast(0);cast(1);const health0=health
+ damage('wall')
+ check(energy===2&&health===health0&&barrier<40,'block adds metal')
+ step(2.65);cast(0);check(energy===3,'metal cap')
+ const before=bossLife
+ cast(3);check(!energy&&slow===2&&before-bossLife===dealt(128,2,13),'EMP burst')
+ begin(16,13);step(1.61);cast(2)
+ const oldScore=score
+ for(let n=0;n<95;n++){lane=events[0].safe===1?-1:1;t+=1/60;update(1/60)}
+ check(score>oldScore,'magnetic rune pickup')
+ continue
+ }
+ if(h===17){
+ for(const e of events)e.medkit=false
+ health-=50;cast(1);step(1.05)
+ check(health===maxHP-43,'active healing')
+ damage('wall');const wounded=health
+ step(3.01);check(health===wounded+21&&regenLeft===0,'healing through damage')
+ for(const e of events)e.medkit=false
+ damage('wall');const wounded2=health
+ step(3.84);check(health===wounded2,'passive delay '+[health,wounded2,restTime,regenTick])
+ step(.25);check(health===wounded2+2,'passive recovery')
+ cast(0);cast(3);check(cds[0]===0&&rageLeft===4,'rage refund')
+ cast(0);check(cds[0]===1.1,'rage cooldown');step(4.1)
+ cast(0);check(cds[0]===2.2&&!rageLeft,'rage expires')
+ continue
+ }
+ if(h===12){cast(0);cast(1);cast(2)}
+ else{for(let j=0;j<3;j++){cast(0);if(j<2)step(kit.skills[0].cd+.04)}}
+ check(energy===3,'passive stack '+h)
+ if(h===15)cast(2)
+ health=maxHP-30
+ const before=bossLife
+ cast(3)
+ const ult=kit.skills[3]
+ check(energy===0&&before-bossLife===dealt(ult.power+[42,0,30,27,36][h-11],ult.type,13),'passive impact '+h)
+ if(h===12||h===15)check(cds[0]===0,'Q refund')
+ if(h===12||h===14)check(health===maxHP-(h===12?6:9),'passive healing')
+ if(h===13)check(barrier===18&&armour===4,'abyss shield')
+ }
+ let wins=0,fail=[],times=[]
+ for(let p=0;p<20;p++){
+ let sum=0
+ for(let b=0;b<20;b++){
+ begin(p,b);step(1.6)
+ animateActors(.016);showObjects()
+ check(hero.hand.getWorldPosition(V(0,0,0)).toArray().every(Number.isFinite),'3D pose')
+ step(32,true);sum+=elapsed
+ if(won&&mode==='over')wins++;else fail.push([p,b,bossLife])
+ }
+ times.push([kits[p].name,(sum/20).toFixed(1)])
+ }
+ check(prev===localStorage.doomRecord,'practice score leaked')
+ begin(0);step(16);check(warden===10,'replacement boss')
+ begin(10);let found=new Set(),terrains=new Set(),types=new Set()
+ for(let i=0;i<630;i++){
+ step(1,true);if(warden>=0)found.add(warden);terrains.add(currentWorld)
+ for(let e of events)for(let type of e.type)types.add(type)
+ }
+ check(found.size===19&&terrains.size===6&&types.size===8&&kills>=19,'endless')
+ return {cooldowns:36,passives:9,counts,wins,fail,times,kills,meters:Math.round(scroll),terrains:terrains.size,enemies:[...types]}
+ },
+ shot(h,b,seconds,moves,world){
+ theme=world;begin(h,b);step(seconds);animateActors(.016)
+ for(let i of moves)if(i===4)step(.95);else cast(i)
+ step(.31);draw(.31);display()
+ return [kit.name,bots,bossLife,health,R.info.render.calls,R.info.render.triangles]
+ }
+}
+`
+const code=require('esbuild').buildSync({stdin:{contents:src,resolveDir:process.cwd()},write:false,bundle:true,minify:true}).outputFiles[0].text
+const html=fs.readFileSync('Crownfall-Nexus.html','utf8')
+fs.writeFileSync('check.html',html.slice(0,html.indexOf('<script>'))+'<script>'+code.replace('SKYDATA',fs.readFileSync('sky.jpg').toString('base64'))+'</script></body></html>')
+;(async()=>{
+const b=await chromium.launch({executablePath:process.env.CHROME||chromium.executablePath(),args:['--no-sandbox','--enable-unsafe-swiftshader','--use-angle=swiftshader']})
+const p=await b.newPage({viewport:{width:1152,height:648}})
+let errors=[]
+p.on('pageerror',e=>{console.log(e.stack.slice(0,440));errors.push(e.message)})
+p.on('console',e=>{if(e.type()==='error')errors.push(e.text().slice(0,500))})
+await p.goto('file://'+process.cwd()+'/check.html')
+const result=await p.evaluate(()=>sim.suite())
+console.log(result)
+if(result.fail.length)process.exitCode=1
+if(!process.env.SKIP_SHOTS)for(let [n,...a] of [["illusion",18,19,5.2,[1,0],0],["gravitic",19,18,5.1,[2],5],["magnet",16,17,5.2,[0,1,3],3],["logan",17,16,5.1,[3],1],["ride",11,12,5.2,[2],2],["moon",12,13,4.9,[3],1],["knull",13,14,5.3,[3],3],["venom",14,15,5.4,[3],4],["spidey",15,11,5.3,[2,3],5],['target',10,0,8.5,[3,4],0],['legion',10,6,8.4,[3,0],0],['skyfall',10,5,8.7,[3,2,1,0],0],['hammer',4,3,4.2,[0],1],['smash',3,0,5.2,[3],4],['stars',6,4,4.7,[3],3],['furnace',9,10,3.8,[],2],['arc',2,-1,7.3,[],5]]){
+ console.log(n,await p.evaluate(args=>sim.shot(...args),a))
+ await p.waitForTimeout(300);await p.screenshot({path:n+'.jpg',quality:95})
+}
+if(errors.length)throw Error(errors.slice(0,3).join(' '))
+await b.close();fs.rmSync('check.html')
+})().catch(e=>{console.log(e.message.slice(0,850));process.exit(1)})
