@@ -8,7 +8,7 @@ const fs=require('fs'), {chromium}=require('playwright'),assert=require('node:as
  const keys=['hero','skill0','skill1','skill2','skill3','step','move','jump','land','entry','warning','strike','bossHit','music']
  const hz=24000,sec=2
  let report=[]
- for(let k=0;k<20;k++){
+ for(let k=0;k<21;k++){
  const ctx=new OfflineAudioContext(2,sec*hz*keys.length,hz),s=createSound(ctx)
  keys.forEach((key,i)=>s.play(key,key==='music'?0:.31,k,i*sec))
  const buf=await ctx.startRendering(),data=buf.getChannelData(0)

@@ -21,7 +21,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
   assert.equal(await p.locator('#cards > .playing').count(),1)
  }
  console.log('Iron Man, combo, mute/unmute, F and R passed')
- for(let i=11;i<20;i++){
+ for(let i=11;i<21;i++){
  const el=p.locator('[data-i="'+i+'"]')
  await el.tap()
  assert.equal(await p.innerText('#bossTitle').then(v=>v.toLowerCase()),(await el.getAttribute('aria-label')).toLowerCase())
@@ -36,6 +36,6 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
  await p.keyboard.press('p')
  assert.equal(await p.getAttribute('body','data-mode'),'pause')
  assert.deepEqual(errors,[])
- console.log('Offline HTML, all 9 selectors, Ultron vs Loki, Q/F/R and pause passed')
+ console.log('Offline HTML, all 10 night/Sentry selectors, Ultron vs Loki, Q/F/R and pause passed')
  }finally{await b.close()}
 })().catch(e=>{console.error(e.message.slice(0,450));process.exitCode=1})

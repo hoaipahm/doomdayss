@@ -42,7 +42,7 @@ window.lab={
  this.start(3);cast(j);tick(j===2?.73:.25);draw(.24);display()
  },
  all(){
- for(let k=0;k<20;k++){
+ for(let k=0;k<21;k++){
  this.start(k);jump();this.apex();tick(.4);check(jumpLeft===0&&jumpLift===0&&uses[2]===0,'landing')
  const hp=health;grace=0;damage('wall');check(health<hp,'ground wall')
  }
@@ -76,6 +76,6 @@ fs.writeFileSync(path,fs.readFileSync('Crownfall-Nexus.html','utf8').split('<scr
  await p.evaluate(()=>lab.zoom())
  await p.screenshot({path:'zoom.jpg',quality:94})
  for(let i=0;i<4;i++){await p.evaluate(j=>lab.pose(j),i);await p.screenshot({path:'gamma'+i+'.jpg',quality:94})}
- assert.deepEqual(err,[]);console.log('20 jump poses, collision, F, space, tap, swipe, zoom, Hulk passed')
+ assert.deepEqual(err,[]);console.log('21 jump poses, collision, F, space, tap, swipe, zoom, Hulk passed')
  await b.close();fs.rmSync(path)
 })().catch(e=>{console.error(e.message.slice(0,550));process.exit(1)})

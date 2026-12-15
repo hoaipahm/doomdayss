@@ -33,14 +33,14 @@ fs.writeFileSync(path,fs.readFileSync('Crownfall-Nexus.html','utf8').split('<scr
  await p.goto('file://'+path)
  const snap=n=>p.screenshot({path:n+'.jpg',quality:94})
  await p.tap('#heroPick')
- for(const k of [10,4,2,6,8,3,5,7,9,1,0,11,12,13,14,15,16,17,18,19]){
+ for(const k of [10,4,2,6,8,3,5,7,9,1,0,11,12,13,14,15,16,17,18,19,20]){
  const stats=await p.evaluate(k=>{document.querySelector('[data-i="'+k+'"]').click();return checkStage(.03,.71)},k)
  assert.ok(!stats.bad&&stats.inside&&stats.id===k&&stats.n>35,JSON.stringify(stats))
  if(k>=11)await snap("phone"+k)
  if(k===5)await snap('phoneHands')
  }
- console.log('20 entrances passed')
- for(let k=0;k<=19;k++){
+ console.log('21 entrances passed')
+ for(let k=0;k<=20;k++){
  await p.tap('[data-i="'+k+'"]')
  for(let j=0;j<4;j++){
  await p.locator('#cards > div').nth(j).tap()
@@ -49,16 +49,16 @@ fs.writeFileSync(path,fs.readFileSync('Crownfall-Nexus.html','utf8').split('<scr
  assert.equal(await p.locator('#cards > .playing').count(),1)
  }
  }
- console.log('80 skill previews by touch passed')
+ console.log('84 skill previews by touch passed')
  await p.evaluate(()=>rotateStage())
  await p.tap('#portrait')
  assert.equal((await p.evaluate(()=>checkStage(.03))).spin,0)
- for(const k of [5,3,6,4,0,2,1,7,8,9,10,11,12,13,14,15,16,17,18,19]){
+ for(const k of [5,3,6,4,0,2,1,7,8,9,10,11,12,13,14,15,16,17,18,19,20]){
  const stats=await p.evaluate(k=>{document.querySelector('[data-i="'+k+'"]').click();return checkStage(.65,1.51)},k)
  assert.ok(stats.zoom>.96&&Math.abs(stats.y)<.08&&!stats.bad,JSON.stringify(stats))
  if(k>=18)await snap("portrait"+k);if(k===4)await snap('phonePortrait')
  }
- console.log('20 portraits passed')
+ console.log('21 portraits passed')
  await p.evaluate(()=>rotateStage())
  await p.tap('#replay')
  const stats=await p.evaluate(()=>checkStage(.21))

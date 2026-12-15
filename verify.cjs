@@ -39,8 +39,8 @@ window.sim={
  cast(0);cast(1);cast(2);check(cds.join()==='3,4,4,0','normal restored')
  // Sample targeting independently of lane placement and test actual impacts.
  begin(10,6);step(8.5);cast(3);check(bots===10,'legion on')
- const counts=[0,0,0],byBoss=Array.from({length:20},()=>[0,0,0])
- for(let k=0;k<20;k++){
+ const counts=[0,0,0],byBoss=Array.from({length:21},()=>[0,0,0])
+ for(let k=0;k<21;k++){
  warden=k
  for(let z=0;z<3000;z++){
  lane=z%3-1
@@ -52,7 +52,7 @@ window.sim={
  lockTargets(row,()=>.2);check(row.locks[b]===id,'no reroll')
  }
  }
- check(counts.every(c=>c>19000&&c<21000)&&byBoss.every(dist=>dist.every(c=>c>820&&c<1180)),'target distribution')
+ check(counts.every(c=>c>20000&&c<22000)&&byBoss.every(dist=>dist.every(c=>c>820&&c<1180)),'target distribution')
  lane=0;warden=6
  for(let id=0;id<3;id++){
  const row={safe:0}
@@ -165,26 +165,43 @@ window.sim={
  if(h===12||h===14)check(health===maxHP-(h===12?6:9),'passive healing')
  if(h===13)check(barrier===18&&armour===4,'abyss shield')
  }
+ begin(20,13);step(1.6)
+ const hpBefore=health;grace=0;damage('wall')
+ check(hpBefore-health===Math.max(1,Math.round(dealt(enemyStats.wall[1],enemyStats.wall[2],20)*.65)),'sentry 35% DR')
+ check(!voidForm&&!hero.getVoid(),'sentry initial normal form')
+ const bBefore=bossLife
+ cast(0);check(bBefore-bossLife===dealt(42,2,13),'sentry solar beam')
+ const hpMid=health;cast(1);check(barrier===45&&armour===3.5&&health===Math.min(maxHP,hpMid+18),'sentry rebuild')
+ cast(2);check(flight===2.3&&bossLife===bBefore-dealt(42,2,13)-dealt(28,2,13),'sentry flight')
+ cast(3);check(voidForm&&hero.getVoid()&&cds[3]===12&&cds[0]===0&&cds[1]===0&&cds[2]===0,'void transform + 12s CD + reset')
+ health=maxHP-20
+ const vBoss0=bossLife,bounty0=bounty
+ events[0]={id:99,at:scroll+8,safe:1,bad:[0,-1],type:['wall','brute'],lives:[enemyStats.wall[0],enemyStats.brute[0]],medkit:false}
+ cast(0)
+ check(events[0].bad.length===0&&bounty===bounty0+190&&health===maxHP-14,'void touch shadow erasure + sustain')
+ check(vBoss0-bossLife===dealt(52,3,13),'void touch boss damage')
+ step(12.05);cast(3)
+ check(!voidForm&&!hero.getVoid()&&cds[3]===12&&cds[0]===0&&cds[1]===0&&cds[2]===0,'return to sentry form + 12s CD')
  let wins=0,fail=[],times=[]
- for(let p=0;p<20;p++){
+ for(let p=0;p<21;p++){
  let sum=0
- for(let b=0;b<20;b++){
+ for(let b=0;b<21;b++){
  begin(p,b);step(1.6)
  animateActors(.016);showObjects()
  check(hero.hand.getWorldPosition(V(0,0,0)).toArray().every(Number.isFinite),'3D pose')
  step(32,true);sum+=elapsed
  if(won&&mode==='over')wins++;else fail.push([p,b,bossLife])
  }
- times.push([kits[p].name,(sum/20).toFixed(1)])
+ times.push([kits[p].name,(sum/21).toFixed(1)])
  }
  check(prev===localStorage.doomRecord,'practice score leaked')
  begin(0);step(16);check(warden===10,'replacement boss')
  begin(10);let found=new Set(),terrains=new Set(),types=new Set()
- for(let i=0;i<630;i++){
+ for(let i=0;i<690;i++){
  step(1,true);if(warden>=0)found.add(warden);terrains.add(currentWorld)
  for(let e of events)for(let type of e.type)types.add(type)
  }
- check(found.size===19&&terrains.size===6&&types.size===8&&kills>=19,'endless')
+ check(found.size===20&&terrains.size===6&&types.size===8&&kills>=20,'endless')
  return {cooldowns:36,passives:9,counts,wins,fail,times,kills,meters:Math.round(scroll),terrains:terrains.size,enemies:[...types]}
  },
  shot(h,b,seconds,moves,world){

@@ -4,8 +4,10 @@ const mod={exports:{}}
 new Function('require','module','exports',code)(require,mod,mod.exports)
 const v=(x=0,y=0,z=0)=>new T.Vector3(x,y,z)
 let samples=0,high=0
-for(let k=0;k<20;k++){
+for(let k=0;k<21;k++){
+ for(const voidOn of (k===20?[false,true]:[false])){
  const rig=mod.exports.buildHero(new T.Group(),k)
+ rig.setForm?.(voidOn)
  rig.reveal(.89,.52,.89,0);rig.root.updateMatrixWorld(true)
  for(const a of rig.arms){
  const {s,thumb,hand,center,fingers,stones}=a
@@ -32,6 +34,7 @@ for(let k=0;k<20;k++){
  assert.ok(offset<1.36,'bend '+k+' '+offset)
  assert.ok(a.wrist.getWorldPosition(v()).distanceTo(a.hand.getWorldPosition(v()))<1e-7)
  samples++
+ }
  }
  }
 }

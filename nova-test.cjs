@@ -1,6 +1,6 @@
 const fs=require('fs'),{chromium}=require('playwright')
 let code=fs.readFileSync('runner.js','utf8').trim().replace(/requestAnimationFrame\(frame\)$/,'')+`
-let high=0,evaluations=0,airborne=[2,3,4,7,10,12,13,15,16,19]
+let high=0,evaluations=0,airborne=[2,3,4,7,10,12,13,15,16,19,20]
 function ensure(v,s){if(!v)throw Error(s)}
 function checkBatch(k,i,live=false){
  const info=fx.stats()
@@ -16,10 +16,11 @@ function play(k,b){
 window.testBatch=()=>{
  for(let reducedMode of [false,true]){
   reduced=reducedMode
-  for(let k=0;k<20;k++){
+  for(let k=0;k<21;k++){
    play(k,k===13?14:13)
-   for(let i=0;i<4;i++){
-    const s=kits[k].skills[i]
+   const sets=k===20?[kits[20].skills,kits[20].voidSkills]:[kits[k].skills]
+   for(const list of sets)for(let i=0;i<4;i++){
+    const s=list[i]
     fx.reset()
     fx.trigger(k,i,s.fx,colors[k],0,1,new T.Vector3(2,4.8,-12))
     for(let f=0;f<11;f++){

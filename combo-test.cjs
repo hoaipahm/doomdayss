@@ -5,7 +5,7 @@ window.checkCombo=()=>{
  const render=R.render;R.render=()=>{}
  const ok=(v,m)=>{if(!v)throw Error(m+' '+selected+' '+demoTime)}
  const original=player
- for(let k=0;k<20;k++){
+ for(let k=0;k<21;k++){
   pick(k);$('demoCombo').click()
   ok(demoTime===0,'start')
   let seen=[],max=0
@@ -50,6 +50,6 @@ for(let [width,height] of [[320,680],[390,844],[844,390],[1152,648]]){
  if(box[0]<0||box[1]>width||box[2]>box[3]&&box[1]>box[4])throw Error('controls overlap')
 }
 if(errors.length)throw Error(errors.join(' ').slice(0,400))
-console.log('20 timelines, 1200 frames, interruptions and controls passed')
+console.log('21 timelines, 1260 frames, interruptions and controls passed')
 }finally{await b.close();fs.rmSync(dst)}
 })().catch(e=>{console.error(e.message.slice(0,450));process.exitCode=1})

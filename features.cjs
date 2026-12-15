@@ -16,7 +16,7 @@ function db(){return JSON.parse(localStorage.getItem('cf.chronicle.1'))}
 window.test={
  effects(){
  const counts=[]
- for(let p=0;p<20;p++){
+ for(let p=0;p<21;p++){
  go(p,6);tick(8.5);animateActors(.015)
  for(let j=0;j<4;j++){
  fx.reset();spells.reset();cast(j);test(uses[j]===1,'cast failed '+p+'/'+j)
@@ -83,7 +83,7 @@ fs.writeFileSync(path,game.slice(0,game.indexOf('<script>'))+'<script>'+code.rep
  p.on('console',e=>{if(e.type()==='error')errors.push(e.text().slice(0,500))})
  async function snap(name){await p.waitForTimeout(265);await p.screenshot({path:name+'.jpg',quality:94})}
  await p.goto('file://'+path)
- let counts=await p.evaluate(()=>test.effects());assert.equal(counts.length,80)
+ let counts=await p.evaluate(()=>test.effects());assert.equal(counts.length,84)
  console.log('effects',counts.length,Math.min(...counts),Math.max(...counts))
  console.log('history',await p.evaluate(()=>test.history()))
  await p.locator('.record summary').first().click()
@@ -100,7 +100,7 @@ fs.writeFileSync(path,game.slice(0,game.indexOf('<script>'))+'<script>'+code.rep
  await snap('scrollEN')
  await p.click('#hideBook');await p.click('#heroPick')
  assert.match(await p.innerText('#cards'),/Arcane Beam/)
- for(let k=0;k<20;k++){
+ for(let k=0;k<21;k++){
  await p.evaluate(k=>document.querySelector('[data-i="'+k+'"]').click(),k)
  const s=await p.innerText('#cards');assert.ok(!/[^\u0000-\u007f·–’×ä]/.test(s),s)
  }
