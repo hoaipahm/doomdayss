@@ -26,6 +26,9 @@ const R=new T.WebGLRenderer({antialias:!matchMedia("(pointer: coarse)").matches,
 const postFX=createPostFX(R)
 document.body.prepend(R.domElement)
 const scene=new T.Scene(),camera=new T.PerspectiveCamera(64,1,.08,470),mirror=camera.clone()
+// The world root stays at identity. Refresh visible branches once, then reuse
+// their matrices for both the reflection and main passes.
+scene.matrixWorldAutoUpdate=false
 scene.fog=new T.FogExp2(0x19604a,.012)
 let mode='menu',t=0,elapsed=0,scroll=0,lane=0,x=0,health=3,score=0,grace=0,messageTime=0,best=0,quiet=false,reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
 try{best=Math.max(+(localStorage.doomRecord||0),JSON.parse(localStorage['cf.chronicle.1']||'{}').high||0)}catch{}
@@ -1361,6 +1364,7 @@ function draw(dt){
  dummy.rotation.set(a+t*.24,a,a*3+t*.14);dummy.scale.set(w,.67*w,w*1.45);dummy.updateMatrix();rubble.setMatrixAt(i,dummy.matrix)}
  rubble.instanceMatrix.needsUpdate=true
  fx.begin(t,reduced,resScale<.8||innerWidth<490);showObjects();animateActors(dt);fx.finish()
+ for(const child of scene.children)if(child.visible)child.updateMatrixWorld()
  if(++renderCount%reflectionRate===0||renderCount<=2){
  ground.visible=false;sparks.visible=false;R.setRenderTarget(rt);R.render(scene,mirror);R.setRenderTarget(null);sparks.visible=true;ground.visible=true
  }
@@ -1375,10 +1379,10 @@ function draw(dt){
   warp:dashWarp,
   hitPulse,
   darkness:(player===20&&voidForm?.22:0)+voidFX.getDim()*.48,
-  low:resScale<.8||innerWidth<490||reflectionRate>1
+  low:resScale<.8||innerWidth<490||perfTier>0
  })
 }
-let renderCount=0,reflectionRate=1,previous=performance.now(),frames=0,frameSum=0,resScale=1,perfTier=0
+let renderCount=0,reflectionRate=2,previous=performance.now(),frames=0,frameSum=0,resScale=1,perfTier=0
 function frame(now){
  let dt=Math.min(.22,Math.max(0,(now-previous)*.001));previous=now
  if(mode==='gallery'&&!document.hidden&&$('history').hidden)renderGallery(dt)
@@ -1392,8 +1396,14 @@ function frame(now){
  display();draw(dt)
  frameSum+=dt
  if(++frames===60){
-  if(frameSum>2.25&&perfTier===0){
-   perfTier=1;reflectionRate=2;rubble.count=160;sparksGeo.setDrawRange(0,720)
+  // Hysteresis avoids resizing the render targets on isolated slow frames.
+  const next=frameSum>1.22?Math.min(2,perfTier+1):frameSum<1.035?Math.max(0,perfTier-1):perfTier
+  if(next!==perfTier){
+   perfTier=next;reflectionRate=2+next
+   resScale=[1,.88,.74][next]
+   rubble.count=[330,200,140][next]
+   sparksGeo.setDrawRange(0,[1400,920,640][next])
+   resize()
   }
   frames=0;frameSum=0
  }
