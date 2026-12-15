@@ -309,10 +309,11 @@ export function radiance(scene,studio=false){
  if(!i)glow(to,h,z,1.48,ice,o)
  if(i===1){stamp(26,0,.78,2.31+.47*sin(20*r),c,-.46*r,1,.12);stamp(25,0,.23,4.17,ice,a*.41,.43)}
  
- if(i===3)for(let l=0;l<3;l++){
- const b=l*tau/3+.67+r*2,dx=x+cos(b)*1.61,dy=y+sin(b)*1.45
+ if(i===3)for(let l=0;l<4;l++){
+ const b=l*tau/4+.785+r*.7,dx=x+cos(b)*1.61,dy=y+sin(b)*1.45
  seg(x,y,-.33,dx,dy,.07,.27,c,o);seg(dx,dy,.07,to,h,z,.25,ice,o)
- sprite(22,dx,dy,.08,.92,1.35,c,o,b-.77);stamp(27,0,0,3.15,c,b,.94,.73)
+ sprite(22,dx,dy,.08,.73,1.08,c,o*.76,b-.77)
+ if(l===0)stamp(27,0,0,3.15,c,b,.63,-.73)
  }
  }
  if(i!==1){glow(to,h,z,2.13,c,o*.81);sparks(to,h,z,.49+r*1.62,c,o,r,19,.3)}
@@ -375,7 +376,7 @@ export function radiance(scene,studio=false){
  }
  if(i===1&&id!==10&&id!==5)return
  if(id>=18)return
- if(id>=11)return midnightFX(s,x,y,r,o*(studio?1:id===12?.52:id===15?.65:.84))
+ if(id>=11)return midnightFX(s,x,y,r,o*(studio?1:id===12?.52:id===15?.45:.84))
  const sig=[8,3,9,6,15,5,13,15,4,12,4,6,15,3,7,11][id]
  const cast=(ult?3.48:2.3)*(studio?.82:1)
  if(id===5||id===10){

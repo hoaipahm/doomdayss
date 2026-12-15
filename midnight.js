@@ -40,7 +40,7 @@ export const night=[
  power('Web Shooters','Web',2,26,0,'web','Bắn tơ','Tơ','Trói hàng đầu, làm chậm 0,8 giây và tích một lớp tơ.','Snare the first row, slow time for 0.8s and stack one web.',{slow:.8}),
  power('Spider-Sense','Sense',5.8,0,2,'sense','Giác quan nhện','Cảm ứng','Né mọi đòn trong 1,5 giây. Làm chậm đường chạy 2 giây.','Evade all hits for 1.5s. Slow time for 2s.',{dash:1.5,slow:2}),
  power('Web Swing','Swing',4.8,18,0,'swing','Đu tơ','Đu tơ','Bám tơ, đu qua vật cản trong 2,1 giây và đá hàng đầu.','Swing above obstacles for 2.1s and kick the front row.',{fly:2.1}),
- power('Iron Spider','Waldos',10.5,80,0,'waldo','Ba chân máy','Chân máy','Ba chân máy xuyên ba hàng. Tối đa 116 sát thương gốc.','Strike three rows with mechanical arms for up to 116 raw damage.',{rows:3})]}]
+ power('Iron Spider','Waldos',10.5,80,0,'waldo','Bốn chân máy','Chân máy','Bốn chân máy xuyên ba hàng. Tối đa 116 sát thương gốc.','Strike three rows with four mechanical arms for up to 116 raw damage.',{rows:3})]}]
 
 night.push({
  name:'Magneto',role:'Bậc thầy từ trường',en:'Master of Magnetism',hp:136,world:3,color:0xd077ff,accent:0x8cddff,res:2,boss:362,at:8800,

@@ -1269,12 +1269,12 @@ export function nova(scene,studio,colors,accents,stones){
     }
    }
    if(id===15){
-    web(impact,1.68*size*bloom,a*.086,.85)
-    for(let j=0;j<3;j++){
-     let b=j*D/3+a*.27+.1,U=pol(p,1.71,b),V=pol(impact,.48*size,b+.63)
-     const shin=mid(U,V,ease(cl(3.8*f-j*.37)))
+    web(impact,1.68*size*bloom,a*.086,studio?.58:.4)
+    for(let j=0;j<4;j++){
+     let b=j*D/4+a*.14+.785,U=pol(p,1.71,b),V=pol(impact,.48*size,b+.63)
+     const shin=mid(U,V,ease(cl(3.8*f-j*.29)))
      for(let [from,to] of [[v,U],[U,shin]]){
-      line(from,to,.134,gold,.96)
+      line(from,to,.105,gold,.87)
       for(let l=0;l<7;l++)shard(mid(from,to,l/7),.099,b,alt,.71,.49)
      }
      blade(shin,.42,b+a,3.48,gold,.97,.42)

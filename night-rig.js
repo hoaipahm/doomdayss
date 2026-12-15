@@ -303,10 +303,10 @@ function mech(p,n){
  patch(end,brass,mirror([[0,-.076],[.078,.082],[.033,.312],[-.206,.595],[-.101,.344],[-.095,.099]],s),-.029,.064,metal,.006)
  cord(end,0xffda85,mirror([[.061,.079,.045],[.018,.279,.045],[-.191,.573,.027]],s),.008,light)
  return (t,e,ult,q)=>{
-  const spread=upper?.58:1.52,swing=sin(2.5*t+n*1.3)
+  const spread=upper?.62:1.92,swing=sin(2.5*t+n*1.3)
   mount.rotation.set((upper?-.48:-.26)+.32*ult+.15*q,0,-s*(spread+.24*e+.09*swing-.22*ult))
   mid.rotation.set((upper?.52:.72)+.92*ult,(upper?.18:.32)*s*ult,s*(upper?-.42:.18)+s*(.16*cos(2.8*t+n)-.44*ult))
-  end.rotation.set(.24+1.12*ult+.28*q,0,s*(upper?1.88:1.42+.16*sin(3.8*t+n)-1.12*ult))
+  end.rotation.set(.24+1.12*ult+.28*q,0,s*(upper?1.62:.81+.16*sin(3.8*t+n)-1.12*ult))
  }
 }
 function cycle(p,arms){
