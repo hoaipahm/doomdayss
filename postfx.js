@@ -1,0 +1,159 @@
+// Lightweight HDR bloom, ACES filmic tone mapping, and dynamic speed composite.
+import * as T from 'three'
+
+export function createPostFX(renderer) {
+  const halfFloat = renderer.extensions.has('EXT_color_buffer_half_float') || renderer.extensions.has('EXT_color_buffer_float')
+  const type = halfFloat ? T.HalfFloatType : T.UnsignedByteType
+  const opts = { type, minFilter: T.LinearFilter, magFilter: T.LinearFilter, format: T.RGBAFormat, depthBuffer: true, stencilBuffer: false }
+  const bOpts = { type, minFilter: T.LinearFilter, magFilter: T.LinearFilter, format: T.RGBAFormat, depthBuffer: false, stencilBuffer: false }
+
+  const hdrRT = new T.WebGLRenderTarget(1, 1, opts)
+  const bloomA = new T.WebGLRenderTarget(1, 1, bOpts)
+  const bloomB = new T.WebGLRenderTarget(1, 1, bOpts)
+  const quadGeo = new T.PlaneGeometry(2, 2)
+  const ortho = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1)
+
+  const extractMat = new T.ShaderMaterial({
+    depthTest: false, depthWrite: false,
+    uniforms: { tSrc: { value: hdrRT.texture }, texel: { value: new T.Vector2() }, threshold: { value: 0.78 } },
+    vertexShader: `varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}`,
+    fragmentShader: `
+      uniform sampler2D tSrc;uniform vec2 texel;uniform float threshold;varying vec2 vUv;
+      vec3 pick(vec2 uv){
+        vec3 c=texture2D(tSrc,uv).rgb;
+        float b=max(c.r,max(c.g,c.b));
+        float soft=clamp((b-threshold+.22)/.44,0.,1.);
+        float contrib=max(b-threshold,0.)+soft*soft*.11;
+        return c*(contrib/max(b,.0001));
+      }
+      void main(){
+        vec3 s=pick(vUv)*.4+pick(vUv+vec2(texel.x,0.))*.15+pick(vUv-vec2(texel.x,0.))*.15+pick(vUv+vec2(0.,texel.y))*.15+pick(vUv-vec2(0.,texel.y))*.15;
+        gl_FragColor=vec4(min(s,vec3(4.)),1.);
+      }`
+  })
+
+  const blurMat = new T.ShaderMaterial({
+    depthTest: false, depthWrite: false,
+    uniforms: { tSrc: { value: null }, dir: { value: new T.Vector2() } },
+    vertexShader: `varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}`,
+    fragmentShader: `
+      uniform sampler2D tSrc;uniform vec2 dir;varying vec2 vUv;
+      void main(){
+        vec3 c=texture2D(tSrc,vUv).rgb*.227027;
+        c+=(texture2D(tSrc,vUv+dir*1.3846).rgb+texture2D(tSrc,vUv-dir*1.3846).rgb)*.316216;
+        c+=(texture2D(tSrc,vUv+dir*3.2308).rgb+texture2D(tSrc,vUv-dir*3.2308).rgb)*.070270;
+        gl_FragColor=vec4(c,1.);
+      }`
+  })
+
+  const compMat = new T.ShaderMaterial({
+    depthTest: false, depthWrite: false,
+    uniforms: {
+      tScene: { value: hdrRT.texture },
+      tBloom: { value: bloomA.texture },
+      bloomStrength: { value: 0.42 },
+      exposure: { value: 1.06 },
+      vignette: { value: 0.24 },
+      warp: { value: 0.0 },
+      hitPulse: { value: 0.0 }
+    },
+    vertexShader: `varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}`,
+    fragmentShader: `
+      uniform sampler2D tScene,tBloom;
+      uniform float bloomStrength,exposure,vignette,warp,hitPulse;
+      varying vec2 vUv;
+      vec3 aces(vec3 x){return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);}
+      void main(){
+        vec2 cUv=vUv-.5;
+        float r2=dot(cUv,cUv);
+        float chroma=(warp*.014+hitPulse*.011)*r2;
+        vec2 dir=cUv*chroma;
+        vec3 col;
+        if(chroma>.0002){
+          col.r=texture2D(tScene,clamp(vUv+dir,0.,1.)).r;
+          col.g=texture2D(tScene,vUv).g;
+          col.b=texture2D(tScene,clamp(vUv-dir,0.,1.)).b;
+        }else{
+          col=texture2D(tScene,vUv).rgb;
+        }
+        vec3 bloom=texture2D(tBloom,vUv).rgb;
+        col+=bloom*bloomStrength;
+        if(warp>.01){
+          float ang=atan(cUv.y,cUv.x);
+          float streak=pow(max(0.,sin(ang*38.)*cos(ang*17.)),4.)*smoothstep(.18,.68,length(cUv));
+          col+=vec3(.55,.82,1.)*streak*warp*.22;
+        }
+        col=aces(col*exposure);
+        float vig=1.-vignette*smoothstep(.16,.78,r2*1.45);
+        col*=vig;
+        gl_FragColor=vec4(col,1.);
+        #include <colorspace_fragment>
+      }`
+  })
+
+  const extractScene = new T.Scene(), blurScene = new T.Scene(), compScene = new T.Scene()
+  extractScene.add(new T.Mesh(quadGeo, extractMat))
+  blurScene.add(new T.Mesh(quadGeo, blurMat))
+  compScene.add(new T.Mesh(quadGeo, compMat))
+
+  let lastW = 0, lastH = 0
+  function ensureSize(pw, ph, bloomDiv) {
+    const bw = Math.max(1, Math.floor(pw / bloomDiv))
+    const bh = Math.max(1, Math.floor(ph / bloomDiv))
+    if (pw !== lastW || ph !== lastH || bloomA.width !== bw || bloomA.height !== bh) {
+      lastW = pw; lastH = ph
+      hdrRT.setSize(pw, ph)
+      bloomA.setSize(bw, bh)
+      bloomB.setSize(bw, bh)
+    }
+  }
+
+  return function render(targetScene, targetCam, vx, vy, vw, vh, opts = {}) {
+    const dpr = renderer.getPixelRatio()
+    const pw = Math.max(1, Math.round(vw * dpr))
+    const ph = Math.max(1, Math.round(vh * dpr))
+    const bloomDiv = opts.low ? 6 : 4
+    ensureSize(pw, ph, bloomDiv)
+
+    const prevAuto = renderer.autoClear
+    renderer.autoClear = true
+    renderer.setScissorTest(false)
+    renderer.setRenderTarget(hdrRT)
+    renderer.clear()
+    renderer.render(targetScene, targetCam)
+
+    extractMat.uniforms.threshold.value = opts.threshold ?? 0.78
+    extractMat.uniforms.texel.value.set(1 / pw, 1 / ph)
+    renderer.setRenderTarget(bloomA)
+    renderer.render(extractScene, ortho)
+
+    const passes = opts.low ? 1 : 2
+    for (let p = 0; p < passes; p++) {
+      const spread = 1.2 + p * 1.15
+      blurMat.uniforms.tSrc.value = bloomA.texture
+      blurMat.uniforms.dir.value.set(spread / bloomA.width, 0)
+      renderer.setRenderTarget(bloomB)
+      renderer.render(blurScene, ortho)
+
+      blurMat.uniforms.tSrc.value = bloomB.texture
+      blurMat.uniforms.dir.value.set(0, spread / bloomA.height)
+      renderer.setRenderTarget(bloomA)
+      renderer.render(blurScene, ortho)
+    }
+
+    compMat.uniforms.bloomStrength.value = opts.bloom ?? 0.44
+    compMat.uniforms.exposure.value = opts.exposure ?? 1.05
+    compMat.uniforms.vignette.value = opts.vignette ?? 0.24
+    compMat.uniforms.warp.value = opts.warp ?? 0
+    compMat.uniforms.hitPulse.value = opts.hitPulse ?? 0
+
+    renderer.setRenderTarget(null)
+    renderer.autoClear = false
+    renderer.setViewport(vx, vy, vw, vh)
+    renderer.setScissor(vx, vy, vw, vh)
+    renderer.setScissorTest(true)
+    renderer.render(compScene, ortho)
+    renderer.setScissorTest(false)
+    renderer.autoClear = prevAuto
+  }
+}

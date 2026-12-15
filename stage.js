@@ -9,33 +9,37 @@ export function cyclorama(scene){
  return mix(mix(hash(q),hash(q+vec2(1.,0.)),u.x),mix(hash(q+vec2(0.,1.)),hash(q+1.),u.x),u.y);}
  void main(){
  vec2 p=(px-.5)*vec2(ratio,1.);
- float z=p.x-.57*p.y+.016*sin(t*.56)+offset;
- vec3 col=vec3(.002,.003,.009);
- float d=length(p*vec2(1.13,.9)-vec2(.0,.02));
- vec2 flow=p*5.-vec2(.064,.036)*t;
- float cloud=.45*noise(flow)+.28*noise(flow*2.3)+.18*noise(flow*5.6)+.09*noise(flow*13.);
- float rays=.9*noise(vec2(z*21.,t*.05))+.4*noise(vec2(z*78.,.1));
- float fog=pow(max(0.,1.-1.42*d),2.)*(.3+1.8*cloud*cloud);
- vec3 tint=mix(dye,vec3(.16,.21,.36),.14);
- col+=tint*fog*(.28+rays*.19+burst*.17);
- col+=vec3(.032,.043,.083)*pow(max(0.,.83-abs(z+.18)),4.)*rays;
+ float z=p.x-.54*p.y+.018*sin(t*.56)+offset;
+ vec3 col=vec3(.004,.006,.014);
+ float d=length(p*vec2(1.1,.92)-vec2(0.,.03));
+ vec2 flow=p*4.8-vec2(.064,.032)*t;
+ float cloud=.46*noise(flow)+.28*noise(flow*2.3)+.17*noise(flow*5.6)+.09*noise(flow*13.);
+ float rays=.85*noise(vec2(z*19.,t*.05))+.45*noise(vec2(z*68.,.1));
+ float fog=pow(max(0.,1.-1.36*d),2.1)*(.32+1.75*cloud*cloud);
+ vec3 tint=mix(dye,vec3(.22,.28,.48),.12);
+ col+=tint*fog*(.34+rays*.22+burst*.22);
+ col+=vec3(.042,.056,.105)*pow(max(0.,.84-abs(z+.16)),3.8)*rays;
+ float shaft=exp(-abs(z-.09)*9.5)*(.08+.12*burst)*rays*smoothstep(-.4,.35,p.y);
+ col+=mix(tint,vec3(1.,.94,.82),.28)*shaft;
  float panes=fract(z*6.);
- col+=tint*(.034*smoothstep(.94,1.,panes)+.029*step(.78,panes))*(.32+cloud)*smoothstep(.13,.39,d);
- col+=tint*exp(-abs(z-.12)*13.)*(.06+.092*burst)*rays;
- vec2 ground=vec2(p.x*3.,p.y*95.);
+ col+=tint*(.036*smoothstep(.94,1.,panes)+.028*step(.78,panes))*(.35+cloud)*smoothstep(.12,.4,d);
+ vec2 ground=vec2(p.x*3.2,p.y*96.);
  float ridges=noise(ground)+.4*noise(ground*3.4);
- vec3 floorCol=vec3(.004,.007,.015)+tint*(.011+.11*exp(-abs(p.x)*6.)*ridges*ridges);
- floorCol*=.19+.81*smoothstep(.02,.14,length(vec2(p.x*.73,(p.y+.38)*3.4)));
- col=mix(floorCol,col,smoothstep(-.387,-.304,p.y));
+ vec2 fp=vec2(p.x*.82,(p.y+.375)*3.4);
+ float fr=length(fp);
+ float ring1=exp(-abs(fr-.26)*55.)*.45+exp(-abs(fr-.17)*65.)*.3;
+ vec3 floorCol=vec3(.005,.009,.018)+tint*(.018+.13*exp(-abs(p.x)*5.2)*ridges*ridges+ring1*(.45+.55*burst));
+ floorCol*=.25+.75*smoothstep(.02,.15,fr);
+ col=mix(floorCol,col,smoothstep(-.385,-.295,p.y));
  for(int j=0;j<2;j++){
- vec2 q=p*(j==0?16.:29.)-t*vec2(.21,.38)*float(1+j);
+ vec2 q=p*(j==0?15.:28.)-t*vec2(.19,.35)*float(1+j);
  float seed=hash(floor(q));vec2 v=fract(q)-.5+.21*sin(seed*vec2(55.,77.));
  float star=1.-smoothstep(.004,.038+fwidth(q.y)*.35,length(vec2(v.x-.49*v.y,v.y*.67)));
- col+=mix(tint,vec3(.98,.79,.36),step(.96,seed))*(.52+.4*sin(t*2.+137.*seed))*star*step(.84,seed);}
- col*=1.-.79*smoothstep(.28,.7,length(px-.5));
+ col+=mix(tint,vec3(.98,.82,.42),step(.94,seed))*(.55+.42*sin(t*2.1+137.*seed))*star*step(.83,seed);}
+ col*=1.-.68*smoothstep(.31,.73,length(px-.5));
  gl_FragColor=vec4(col,1.);
  #include <colorspace_fragment>
- gl_FragColor.rgb+=.027*(hash(gl_FragCoord.xy)-.5);
+ gl_FragColor.rgb+=.018*(hash(gl_FragCoord.xy)-.5);
  }`})
  const plane=new T.Mesh(new T.PlaneGeometry(2,2),mat)
  plane.renderOrder=-10000;plane.frustumCulled=false;scene.add(plane)
