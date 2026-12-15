@@ -42,7 +42,7 @@ export function createSound(ctx){
  [196,[0,7,12,16]], [155.56,[0,3,0,-5,0]], [246.94,[0,12,19,14]],
  [73.42,[7,0,-5]], [146.83,[0,7,14,19]], [220,[12,7,0,11,14]],
  [98,[0,3,7,10,15]], [233.08,[0,4,7,12,16]], [185,[12,6,7,0]],
- [82.41,[0,0,7,-2]], [123.47,[0,-5,1,0]],[82.41,[0,3,6,-5]],[293.66,[0,7,12,14]],[55,[0,1,7,-5]],[65.41,[0,6,3,0]],[220,[0,7,12,16]],[110,[0,7,10,14]],[87.31,[0,0,3,-2]],[246.94,[0,7,15,14,19]],[65.41,[0,1,6,0,-5]],[146.83,[0,7,12,16,19]]]
+ [82.41,[0,0,7,-2]], [123.47,[0,-5,1,0]],[82.41,[0,3,6,-5]],[293.66,[0,7,12,14]],[55,[0,1,7,-5]],[65.41,[0,6,3,0]],[220,[0,7,12,16]],[110,[0,7,10,14]],[87.31,[0,0,3,-2]],[246.94,[0,7,15,14,19]],[65.41,[0,1,6,0,-5]],[146.83,[0,7,12,16,19]],[46.25,[12,6,1,0,-5]]]
  function score(k,i,p){
  const [root,steps]=calls[k]
  const bass=(t=0,f=122,a=.41)=>{wave(f,34,.81,a,t,p);tri(f*1.7,47,.37,a*.45,t,p);air(620,60,.56,a,t,p)}
@@ -138,11 +138,23 @@ export function createSound(ctx){
   if(i===2){note('sawtooth',63,364,.72,.1,.004,p,.16);air(181,3010,.81,.71,.01,p,.82,.16);code(.361,3)}
   if(i===3){code(.006,4);for(let j=0;j<7;j++){let u=.24+j*.112;note('sawtooth',415+j*42,49,.24,.099,u,.62*Math.cos(j*2.4));air(2410,102,.33,.49,u,p)}iron(.91,150);bass(1.01,114,.49)}
  }
+ if(k===21){
+  // Inhale, grasp, whip, tear and return to light.
+  if(i===-1){growl(.78);wave(107,29,.89,.28,.08,p)}
+  if(i===0){air(118,964,.36,.68,0,p,2,.25);growl(.53,.23);wave(127,28,.8,.36,.29,p)}
+  if(i===1){for(let j=0;j<5;j++){let side=j%2?.61:-.61;air(260+j*60,3150,.22,.61,j*.092,side,3,.125);tri(365-j*33,47,.38,.17,.09+j*.092,-side)}}
+  if(i===2){for(let s of [-1,1]){note('sawtooth',47,112+s*6,.61,.072,0,.66*s,.22);air(2700,87,.82,.53,.19+s*.082,-.7*s,1.4,.078)}wave(67,26,1.05,.31,.32,p)}
+  if(i===3){growl(.47);for(let j=0;j<6;j++){let f=[147,220,294,440,587,880][j];wave(f*.81,f,1.23,.18,.22+j*.076,.49*Math.cos(j),.11)}air(190,6400,1.14,.6,.25,p,1,.32)}
+  return
+ }
  if(k===20){
   if(i===-1){chime(0,5,1.5);jet(.15,82);growl(.95,.32)}
   if(i===0){arc(6);air(3100,290,.46,.56,0,p);wave(220,74,.52,.34,.04,p)}
   if(i===1){chime(0,5,2,-1);fold(.12,4,1.25);ring(440,.14,p,.18)}
-  if(i===2){jet(0,96);arc(5,.12);air(420,4400,.62,.48,.05,p)}
+  if(i===2){
+   for(let j=0;j<3;j++)wave(196*(j+1),784*(j+1),.42,.128,.031*j,p,.21)
+   air(6300,155,.84,.52,.235,p,.85,.047);wave(155,33,.61,.45,.257,p)
+  }
   if(i===3){growl(1.38);fold(.06,5,1.5);bass(.22,68,.55);chime(.28,6,2);air(2200,90,.92,.58,.15,p)}
  }
  if(k===17){
@@ -182,13 +194,15 @@ export function createSound(ctx){
  case 1:
  return [()=>{lash(3,.061);hiss(.04,1380)},()=>{fold(0,2);wave(83,311,.73,.26)},()=>{hiss(0,830,5340);lash(2,.043,.2);bass(.22,153)},()=>{fold(0,5);lash(5,.053,.191);bass(.326,99,.67)}][i]()
  case 2:
- return [()=>{wave(330,1590,.128,.19);wave(1570,94,.44,.29,.101,p);hiss(.089);bass(.12,220,.23)},()=>{pulse(0,6,650,.054);shards(.1,7);tri(220,880,.66,.15)},()=>{jet(0,152);arc(4,.09)},()=>{tri(183,1180,.293,.14);jet(.215,62);bass(.255,136);wave(920,72,.81,.265,.241,p)}][i]()
+ return [()=>{wave(330,1590,.128,.19);wave(1570,94,.44,.29,.101,p);hiss(.089);bass(.12,220,.23)},()=>{for(let j=0;j<5;j++){const at=j*.106;tri(138+j*25,68,.118,.24,at,p);air(4770,170,.099,.52,at+.013,j%2?.56:-.56,2.3)}
+ note('sawtooth',82,237,.57,.082,0,p,.23);wave(140,57,.38,.32,.49,p)},()=>{jet(0,152);arc(4,.09)},()=>{tri(183,1180,.293,.14);jet(.215,62);bass(.255,136);wave(920,72,.81,.265,.241,p)}][i]()
  case 3:
  return [()=>{bass(0,184,.62);hiss(.03,1610,124,.25)},()=>{pulse(0,2,110,.126);pulse(.36,2,124,.082);wave(82,264,1,.22,0,p,.26)},()=>{bass(0,106,.58);hiss(.05,230,2970,.9)},()=>{hiss(0,2270,98);bass(.14,167,.68);bass(.31,92);pulse(.41,5,83,.132);air(993,53,1.22,.71,.23,p)}][i]()
  case 4:
  return [()=>{iron(0,351);arc(5);hiss(.14,1940,227)},()=>{arc(9);ring(293,.201,p,.07);fold(.05,2)},()=>{chime(0,7,1);jet(.09,73);iron(.198,662)},()=>{arc(12);bass(.126,131,.68);air(3900,52,1.48,.86,.141,p);arc(5,.448);bass(.56,88)}][i]()
  case 5:
- return [()=>{chime(0,3,2);hiss(0,790,4240);tri(772,132,.324,.16,.104,p)},()=>{ring(330,.22,p);chime(.032,4,4,-1);hiss(0,2410,512,.75)},()=>{fold(0,4);hiss(.087,258,3620,.55);shards(.22,5)},()=>{chime(0,6,4,-1);shards(.131,16);bass(.281,152,.29);fold(.37,4,1.5)}][i]()
+ return [()=>{chime(0,3,2);hiss(0,790,4240);tri(772,132,.324,.16,.104,p)},()=>{ring(659,.14,p);ring(987,.123,-p,.086);wave(216,432,1.14,.21,0,p,.28)
+ for(let j=0;j<6;j++)wave(1200+j*174,1277+j*174,.44,.077,.044*j,.6*Math.sin(2*j),.022)},()=>{fold(0,4);hiss(.087,258,3620,.55);shards(.22,5)},()=>{chime(0,6,4,-1);shards(.131,16);bass(.281,152,.29);fold(.37,4,1.5)}][i]()
  case 6:
  return [()=>{fold(0,3);bass(.088,161,.51);wave(325,57,.73,.27)},()=>{tri(113,608,.6,.15);fold(.04,4,2);ring(221,.196,p,.25)},()=>{fold(0,5,2);pulse(.12,4,970,.112);air(220,3110,.77,.43,.025,p)},()=>{chime(0,5,2);shards(.293,4);bass(.34,162,.65);fold(.36,6);air(1775,60,1.13,.6,.381,p)}][i]()
  case 7:
@@ -224,7 +238,7 @@ export function createSound(ctx){
  [49,1.06,3,273,1247,5],[175,1.5,2,850,3100,3],[185,1.19,2.5,1150,3700,2],
  [59,3.2,6.47,296,1435,8],[61,1.505,4.24,283,1310,7],[47,2,3,176,590,16],
  [194,1.5,2.5,760,3710,3],[42,1.086,2.08,187,760,2],[51,1.123,2.04,330,1042,7],
- [110,3,6,1240,5890,4],[73.4,1.032,2.02,468,2340,2],[77,2,9.35,860,3940,6],[164,1.498,3.012,840,3900,3.1],[54,2.015,6.04,440,2820,12],[92,1.5,2.01,580,2940,2.5]]
+ [110,3,6,1240,5890,4],[73.4,1.032,2.02,468,2340,2],[77,2,9.35,860,3940,6],[164,1.498,3.012,840,3900,3.1],[54,2.015,6.04,440,2820,12],[92,1.5,2.01,580,2940,2.5],[44,1.077,2.13,155,776,4.2]]
  let active=-1,last=-100
  function coast(when=ctx.currentTime){
   if(active===-1)return
@@ -241,10 +255,10 @@ export function createSound(ctx){
   const [f,b,c,d,e,hz]=voices[k],jet=k===2,wing=k===13||k===12||k===7
   const bank=Math.abs(turn),rise=Math.max(lift,dash,jump*.52),wind=Math.sin(when*6.28*hz)
   const accel=lift*(1.34-phase*.54)+bank*.36+dash*.63+jump*.28
-  const idle=jet?.31:k===16?.23:k===11?.08:.016
+  const idle=k===21?.29:k===20?.19:jet?.31:k===16?.23:k===11?.08:.016
   const weight=(idle*run+rise*(jet?1.13:.83)+bank*.27)*(1+wind*(wing?.32:k===11?.27:.056))
   const base=f*(.87+.24*run+accel*(jet?1.43:k===11?1.61:.39)+wind*.012)
-  const level=jet?[.114,.06,.029,.57,.145]:k===16?[.092,.112,.065,.11,.055]:
+  const level=k===21?[.14,.12,.044,.48,.13]:k===20?[.12,.067,.048,.16,.104]:jet?[.114,.06,.029,.57,.145]:k===16?[.092,.112,.065,.11,.055]:
    k===11?[.19,.115,.062,.52,.18]:wing?[.045,.022,.017,.44,.13]:
    k===15||k===17||k===1?[.017,.014,.008,.32,.135]:[.088,.054,.033,.27,.11]
   const freq=[base,base*b,base*c,d*(.82+accel),e*(.56+.48*accel)]
@@ -258,7 +272,7 @@ export function createSound(ctx){
  const sole=[[156,1110,.15],[185,3100,.081],[124,970,.177],[78,413,.295],[108,1340,.18],
  [193,2250,.077],[87,626,.216],[212,1654,.087],[240,3160,.061],[81,942,.238],
  [117,1030,.162],[132,1822,.158],[208,2491,.074],[95,579,.17],[86,412,.2],
- [260,3271,.085],[110,414,.055],[142,1420,.161],[157,2350,.113],[89,765,.174],[96,1220,.06]]
+ [260,3271,.085],[110,414,.055],[142,1420,.161],[157,2350,.113],[89,765,.174],[96,1220,.06],[52,350,.125]]
  function gait(name,k,p){
   const step=name==='step',land=name==='land',leap=name==='jump',s=p<0?-1:1
   const [root,brush,loud]=sole[k],mass=step?1:land?2.1:leap?1.32:1
@@ -267,6 +281,7 @@ export function createSound(ctx){
   const scuff=(f=brush)=>air(f*varispeed,step?267:land?105:4510,step?.114:.29,v*1.5,.006,p,1.04,.011)
   const metal=(a,b,t=.011)=>{tri(a*varispeed,a*.934,.114,v*.38,t,p);wave(b,b*.988,.18,v*.2,t+.013,-p)}
   const cloth=(f,t=.025)=>air(f,f*.19,step?.164:.476,v*1.75,t,p,.74,step?.019:.048)
+  if(k===21){air(land?844:107,land?72:777,.48,.54,0,p,1.86,.075);tri(78,32,.51,.17,.06,-p);return}
   if(k===16||k===20){if(step){wave(k===20?138:111,k===20?132:106,.3,.061,0,p,.057);return}if(!step){wave(land?281:97,land?72:296,.44,.13,0,p,.038);wave(land?285:101,land?78:302,.51,.114,0,-p,.06);metal(731,1596)}return}
   if(name!=='move')thud()
   if(!step||k!==1)scuff()
@@ -298,8 +313,8 @@ export function createSound(ctx){
  }
 
  // Short, material-dependent transients sit on top of each skill's score.
- function accent(k,i,p){
-  const level=[.82,.51,.63,1][i],delay=[.131,.23,.079,.33][i]
+ function accent(k,i,p,delay=[.131,.23,.079,.33][i]){
+  const level=[.72,.54,.61,.88][i]
   const crack=(hz,end,d=.157,v=.28,t=0)=>air(hz,end,d,v*level,delay+t,p,1.23,.012)
   const ping=(hz,v=.09,t=0)=>wave(hz,hz*.967,.326,v*level,delay+t,p,.005)
   const drop=(hz=111,t=0)=>tri(hz,42,.417,.22*level,delay+t,p,.01)
@@ -322,10 +337,95 @@ export function createSound(ctx){
    case 15:crack(6337,1822,.113,.44);wave(1670,230,.208,.074*level,delay+.034,p);break
    case 16:ping(473);ping(481);crack(1240,255,.41,.38,.053);break
    case 17:for(let j=0;j<3;j++){ping(1620+j*390,.069,j*.024);crack(6921,2110,.117,.41,j*.024)}break
+   case 18:for(let j=0;j<3;j++)wave(984/(j+1),613/(j+1),.43,.117*level,delay+j*.065,j%2?.52:-.52,.04);break
+   case 19:for(let j=0;j<4;j++){crack(2800,477,.093,.32,j*.041);ping(728+j*318,.087,j*.041)}break
+   case 21:drop(64);crack(234,57,.65,.59,.07);break
    case 20:ping(587,.11);ping(880,.07,.04);crack(3200,190,.35,.48,.02);drop(92,.14);break
   }
  }
- function play(name,pan=0,k=0,when=ctx.currentTime){
+ // Four distinct articulations per character. Their transients land on the
+ // animation's contact frame even when gallery and gameplay durations differ.
+ const gestures=[
+  ['ricochet','plate','rush','fanfare'],
+  ['claws','suction','pounce','shock'],
+  ['phaser','servo','turbine','reactor'],
+  ['crush','heart','lift','quake'],
+  ['whirl','static','rainbow','thunder'],
+  ['sparks','glass','portal','fracture'],
+  ['gravity','reverse','fold','chord'],
+  ['lance','choir','wings','corona'],
+  ['static','chord','reverse','sparks'],
+  ['plate','servo','rush','crush'],
+  ['reactor','gravity','turbine','relay'],
+  ['chain','fire','engine','scorch'],
+  ['whirl','cloth','wings','glass'],
+  ['edge','growl','cloth','tear'],
+  ['slime','heart','pounce','bite'],
+  ['web','radar','whip','servo'],
+  ['magnet','plate','gravity','fold'],
+  ['edge','heart','claws','growl'],
+  ['glass','relay','portal','choir'],
+  ['relay','radar','engine','phaser'],
+  ['corona','choir','shock','suction'],
+  ['suction','whip','tear','corona']
+ ]
+ function articulate(k,i,p,t){
+  const key=gestures[k][i],root=calls[k][0],f=root*(1+i*.21)
+  const pan=j=>Math.max(-1,Math.min(1,p*.56+(j%2?.38:-.38)))
+  const hiss=(a,b,d,v,q=1.6)=>air(a,b,d,v,t,p,q,.016)
+  const roll=(n,interval,fn)=>{for(let j=0;j<n;j++)fn(t+interval*j,j,pan(j))}
+  switch(key){
+   case 'ricochet':case 'plate':case 'chain':case 'edge':case 'claws':
+    roll(key==='chain'?6:key==='plate'?2:3,key==='ricochet'?.121:key==='claws'?.039:.064,(at,j,x)=>{
+     const hz=(key==='plate'?2.1:key==='edge'?16:key==='chain'?13:6)*f*(1+j*.26)
+     tri(hz*.49,hz,.09,.111,at,x);wave(hz,hz*.983,.32,.106,at+.02,x)
+     air(key==='claws'?7400:3900,371,.116,.39,at,x,2.6)
+    });break
+   case 'rush':case 'pounce':case 'wings':case 'cloth':case 'whip':case 'whirl':
+    roll(key==='whirl'?4:2,key==='wings'?.18:key==='cloth'?.125:.075,(at,j,x)=>{
+     air(f*3,key==='whip'?7800:key==='cloth'?1390:3720,.21,.48,at,x,1.3,.109)
+     air(2900,f,.29,.34,at+.114,-x,1.6)
+    });break
+   case 'fanfare':case 'choir':case 'rainbow':case 'chord':case 'glass':case 'corona':
+    roll(key==='rainbow'?7:4,key==='chord'?.013:key==='glass'?.032:.083,(at,j,x)=>{
+     const pitch=f*(key==='glass'?4:key==='choir'?.75:1.25)*[1,1.5,2,2.5,3,4,5][j]
+     wave(pitch*(key==='corona'?.67:.989),pitch,key==='glass'?.42:1.04,.156,at,x,key==='glass'?.003:.085)
+     tri(pitch*1.5,pitch*1.503,.54,.043,at+.015,x,.045)
+    });break
+   case 'quake':case 'crush':case 'thunder':case 'heart':case 'shock':case 'lift':
+    roll(key==='quake'?4:key==='heart'?2:3,key==='heart'?.236:key==='thunder'?.126:.062,(at,j,x)=>{
+     const start=key==='lift'?48:root+81-j*11
+     wave(start,key==='lift'?f:32,.52,.34/(1+j*.41),at,p,.004)
+     air(key==='thunder'?5800:key==='heart'?190:980,72,key==='quake'?.66:.31,.59,at,x,.78)
+    });break
+   case 'suction':case 'gravity':case 'fold':case 'magnet':case 'reverse':case 'portal':
+    roll(3,key==='portal'?.137:.044,(at,j,x)=>{
+     const low=f*(.38+.08*j),high=f*(3.1+j*.35),up=key==='reverse'||key==='portal'||key==='suction'
+     wave(up?low:high,up?high:low,.54,.157,at,x,.14)
+     if(key==='magnet')wave(high+7,low+5,.51,.123,at,-x,.088)
+    });hiss(1650,119,.57,.4,3);break
+   case 'slime':case 'bite':case 'growl':case 'tear':case 'scorch':
+    roll(key==='bite'?5:3,key==='bite'?.029:.074,(at,j,x)=>{
+     air(210+100*j,key==='slime'?2110:73,.24,.73,at,x,4)
+     note('sawtooth',f*1.23+j*5,38+j,key==='growl'?.74:.22,.061,at,x,.02)
+    });if(key==='bite')hiss(5100,280,.134,.81);break
+   case 'radar':case 'servo':case 'relay':case 'phaser':case 'web':case 'reactor':
+    roll(key==='radar'?3:key==='relay'?5:2,key==='radar'?.135:key==='servo'?.077:.048,(at,j,x)=>{
+     const hz=f*(key==='reactor'?2:4)+j*153
+     tri(hz,key==='phaser'||key==='web'?104:hz*1.88,key==='web'?.108:.207,.138,at,x)
+     wave(hz*1.02,hz*.25,.28,.106,at+.023,x)
+    });break
+   case 'fire':case 'sparks':case 'static':case 'fracture':
+    roll(key==='fracture'?8:5,key==='fire'?.081:.031,(at,j,x)=>{
+     air(2200+(j*1987)%5400,key==='fire'?73:f*4,.15,.49,at,x,key==='static'?.57:2)
+     if(key==='fracture'||key==='sparks')wave(f*(j+3),f*(j+2.9),.247,.071,at,x)
+    });break
+   case 'turbine':case 'engine':
+    note('sawtooth',root*.5,f*2,.69,.095,t,p,.12);hiss(310,4200,.81,.58,.85)
+    wave(root*.59,f*1.5,.84,.26,t,-p,.081);break
+  }
+ }
+ function play(name,pan=0,k=0,when=ctx.currentTime,contact){
  cursor=when
  if(k>=0&&sole[k]&&['step','jump','land','move'].includes(name))return gait(name,k,pan)
  if(k>=11&&['warning','strike'].includes(name)){
@@ -333,7 +433,11 @@ export function createSound(ctx){
  if(name==='warning'){tri(f*2,f*4,.47,.19,0,pan);ring(f*3,.085,pan,.109);return}
  if(name==='strike'){score(k,0,pan);return}
  }
- if(/^skill[0-3]$/.test(name))accent(k,+name[5],pan)
+ if(/^skill[0-3]$/.test(name)){
+  const slot=+name[5],at=contact??[.18,.26,.22,.48][slot]
+  accent(k,slot,pan,at)
+  articulate(k,slot,pan,at)
+ }
  if(name==="block"||name==="hurt")accent(k,name==="block"?1:0,pan)
  if(name==="hero"||/^skill[0-3]$/.test(name))return score(k,name==="hero"?-1:+name[5],pan)
  // Keep direction audible even when the player uses another hero's skills.
