@@ -73,7 +73,7 @@ Dùng **Q → F → Q** khi Q sáng trở lại để có ba drone. Giữ cả b
 | F | Bay phản trọng lực | 6,1 giây | Gây 19 sát thương và bay trong 2,6 giây. Tạo một drone. Sét vẫn đánh trúng khi đang bay. |
 | R | Mệnh lệnh Ultron | 11,8 giây | Pháo hội tụ quét ba hàng, gây 86 sát thương năng lượng và tiêu hao mỗi drone để cộng 15. |
 
-Sát thương trong bảng là giá trị trước khi tính kháng. Tên chiêu, thời gian và thông số do Crownfall điều chỉnh cho lối chơi chạy ba làn. Mở `nexus.js` để xem mô hình và khớp của hai tướng. Chạy `node nexus-reel.cjs` sau khi dựng game để xuất video tám kỹ năng nếu đã cài Chromium và FFmpeg.
+Sát thương trong bảng là giá trị trước khi tính kháng. Tên chiêu, thời gian và thông số do Crownfall điều chỉnh cho lối chơi chạy ba làn. Mở `nexus.js` để xem mô hình và khớp của hai tướng. Chạy `node tools/nexus-reel.cjs` sau khi dựng game để xuất video tám kỹ năng nếu đã cài Chromium và FFmpeg.
 
 ## Ghost Rider · Hell Cycle
 
@@ -82,7 +82,7 @@ Chọn Ghost Rider rồi chạm Mô tô hoặc nhấn F. Trong 1,8 giây, tốc 
 - Xe vượt qua mọi hàng vật cản và đòn boss mà không mất máu, khiên hay chuỗi Rune. Bạn vẫn phải đi đúng làn Rune để nhặt vật phẩm.
 - Tốc độ xe không bị giảm khi kết hợp với R. Nếu thời gian làm chậm còn lại sau khi xuống xe, nó tiếp tục có hiệu lực. Sát thương ban đầu vẫn áp dụng cho tối đa hai hàng và F khắc một dấu.
 - Tia lửa, vệt cháy và đốm than đi theo vị trí hai bánh xe. Tiếng lửa và động cơ dùng âm thanh tổng hợp trong game.
-- Sau khi dựng game, chạy node cycle-test.cjs để kiểm tra tốc độ, va chạm ở đầu và cuối chiêu, đổi làn, nhảy và tạm dừng. Chạy node hell-cycle.cjs để xuất video nếu có FFmpeg.
+- Sau khi dựng game, chạy node tests/cycle-test.cjs để kiểm tra tốc độ, va chạm ở đầu và cuối chiêu, đổi làn, nhảy và tạm dừng. Chạy node tools/hell-cycle.cjs để xuất video nếu có FFmpeg.
 
 ## Điều khiển
 
@@ -128,7 +128,7 @@ Nhấn **Tướng**, chọn **IM** rồi nhấn **Combo** ở cạnh nút phát 
 
 ### Mã nguồn và kiểm tra
 
-Mô-đun motion.js điều chỉnh nhịp chạy, lấy đà, xoay thân, nghiêng và tiếp đất của từng tướng. Mô-đun nova.js tạo hình học cho vệt chuyển động, cạnh phát sáng, mảnh vỡ và hiệu ứng kỹ năng. radiance.js phối hợp các lớp này với hệ hạt. runner.js điều khiển camera, vị trí khớp và bản xem trước. Chạy `node nova-test.cjs` để kiểm tra từng chiêu và chuỗi chiêu chồng nhau ở cả hai chế độ chuyển động. Bài thử kiểm tra giá trị hữu hạn của dữ liệu hình học, giới hạn bộ đệm, cất cánh và hạ cánh. Hình minh họa của các bài thử được ghi vào thư mục chạy lệnh.
+Mô-đun motion.js điều chỉnh nhịp chạy, lấy đà, xoay thân, nghiêng và tiếp đất của từng tướng. Mô-đun nova.js tạo hình học cho vệt chuyển động, cạnh phát sáng, mảnh vỡ và hiệu ứng kỹ năng. radiance.js phối hợp các lớp này với hệ hạt. runner.js điều khiển camera, vị trí khớp và bản xem trước. Chạy `node tests/nova-test.cjs` để kiểm tra từng chiêu và chuỗi chiêu chồng nhau ở cả hai chế độ chuyển động. Bài thử kiểm tra giá trị hữu hạn của dữ liệu hình học, giới hạn bộ đệm, cất cánh và hạ cánh. Hình minh họa của các bài thử được ghi vào thư mục chạy lệnh.
 
 ## Phòng trưng bày
 
@@ -272,7 +272,7 @@ Swipe, tap either side, or use A/D to change lanes. Tap the four skill icons or 
 - Iron Man dùng F rồi Q để xuyên hai hàng khi bay. Ultron giữ sẵn hai drone rồi dùng Q để đánh ba hàng. Giữ ba drone để dự phòng hồi sinh hoặc tiêu hao chúng với E và R.
 - Black Panther dùng E đỡ đòn để tích động năng. Sau đó F hồi ngay Q hoặc R quét ba hàng và làm chậm 1,15 giây. Wolverine dùng R rồi liên tục tung Q trong bốn giây cuồng nộ.
 - Chọn SN để thử Sentry. Dùng R để chuyển dạng rồi thử lại Q, E và F. Trong phòng trưng bày, thẻ kỹ năng đổi theo dạng hiện tại.
-- Chạy `node tour-test.cjs --shots` để kiểm tra mười vòng và xuất ảnh chơi thử vào `dist`.
+- Chạy `node tests/tour-test.cjs --shots` để kiểm tra mười vòng và xuất ảnh chơi thử vào `dist`.
 
 ## Chơi
 
@@ -316,20 +316,30 @@ Không cần tích Rune để dùng chiêu cuối. Mỗi tướng có cơ chế 
 
 ## Mã nguồn và kiểm thử
 
-Chạy `node combo-test.cjs` để kiểm tra 20 màn Combo, chuyển sang chiêu khác giữa chừng và bố cục ở bốn kích thước. Chạy `node motor-test.cjs` để đo âm thanh lúc chạy, bay và tắt. Chạy `node sounds-test.cjs` để kiểm tra 280 âm hiệu. Chạy `node offline.cjs` để thử bản đóng gói ngoại tuyến và các nút cảm ứng. Các lệnh này dùng Chromium sau khi cài các gói bên dưới.
+Chạy các lệnh từ thư mục gốc. Mã game nằm trong `src/`, mô hình riêng trong `src/heroes/`, tài nguyên trong `assets/`, kiểm thử trong `tests/` và công cụ kết xuất trong `tools/`.
 
-Dùng Node.js 22 trở lên, chạy `npm ci` rồi `node build.cjs`. Tệp index.html là khuôn đóng gói. Mở Crownfall-Nexus.html sau khi build. Chỉ cần chạy sky.py khi muốn tạo lại bầu trời, với NumPy, SciPy và Pillow.
+Sau khi build, chạy `node tools/review-regent.cjs --oracle` để xuất 11 ảnh vào `dist/storm-oracle/review.html`. Bỏ `--oracle` để xem Solar Regent. Chạy `node tests/storm-oracle.cjs` để kiểm tra trục xoay và chuyển động của vòng phép.
 
-- midnight.js chứa thông số và bản dịch của mười tướng. mutants.js và night-rig.js dựng hình, khớp và chuyển động. glyphs.js định nghĩa hình dạng cho các hiệu ứng hạt. Chạy `node offline.cjs` để thử bản HTML khi tắt mạng. Chạy `node sounds-test.cjs` để kiểm tra 280 sự kiện âm thanh của nhóm mới.
+Chạy `node tools/roster.cjs` để dựng lại `dist/roster/index.html` từ cảnh 3D của game. Mỗi tướng có ảnh cận mặt, toàn thân và bốn thời điểm ra chiêu. The Void có hàng riêng. Nút dưới ảnh mở trực tiếp mô hình hoặc chiêu trong game. Ví dụ, `Crownfall-Nexus.html#hero-5-3` mở Mirror Dimension của Doctor Strange. Kéo trên mô hình để xem mặt sau áo choàng.
+
+Chạy `node tests/cast-details.cjs` để kiểm tra tư thế, chuyển động vải và giới hạn bộ đệm khi chồng bốn chiêu ở hai mức chi tiết trong trận và phòng trưng bày.
+
+Nút **Nghe âm** trong bảng tướng phát riêng âm thanh của chiêu ở nhịp trong trận. Có thể mở trang này ngoại tuyến. Chạy `node tests/voiceprints.cjs` để so sánh năng lượng ở sáu dải tần theo từng khoảng 50 ms cho 88 âm chiêu, bao gồm cả hai dạng của Sentry. Phép đo giúp phát hiện âm trùng và tín hiệu quá lớn. Độ tương đồng của phổ âm chưa thể thay thế việc nghe thử.
+
+Chạy `node tests/combo-test.cjs` để kiểm tra 20 màn Combo, chuyển sang chiêu khác giữa chừng và bố cục ở bốn kích thước. Chạy `node tests/motor-test.cjs` để đo âm thanh lúc chạy, bay và tắt. Chạy `node tests/sounds-test.cjs` để kiểm tra 280 âm hiệu. Chạy `node tests/offline.cjs` để thử bản đóng gói ngoại tuyến và các nút cảm ứng. Các lệnh này dùng Chromium sau khi cài các gói bên dưới.
+
+Dùng Node.js 22 trở lên, chạy `npm ci` rồi `node build.cjs`. Tệp index.html là khuôn đóng gói. Mở Crownfall-Nexus.html sau khi build. Chỉ cần chạy tools/sky.py khi muốn tạo lại bầu trời, với NumPy, SciPy và Pillow.
+
+- midnight.js chứa thông số và bản dịch của mười tướng. mutants.js và night-rig.js dựng hình, khớp và chuyển động. glyphs.js định nghĩa hình dạng cho các hiệu ứng hạt. Chạy `node tests/offline.cjs` để thử bản HTML khi tắt mạng. Chạy `node tests/sounds-test.cjs` để kiểm tra 280 sự kiện âm thanh của nhóm mới.
 - radiance.js tạo họa tiết, vệt sáng, tia sét, vụ nổ và pháp trận trong không gian 3D. locale.js chứa bản dịch. journal.js quản lý sổ chiến tích.
 - runner.js quản lý vòng lặp, giao diện, điểm, chiến đấu, khóa mục tiêu và bộ đếm thời gian.
 - arsenal.js chứa thông số kỹ năng, mô tả, hệ sát thương, nội tại, máu và màu môi trường.
 - cast.js quản lý khớp và tư thế. tailor.js tạo hình học và vật liệu. masks.js và portraits.js tạo khuôn mặt, mũ, biểu cảm và tóc. relics.js dựng tay, găng, búa, khiên và vòng phép.
 - actors.js và legends.js quản lý đối thủ, thứ tự boss và đòn tấn công. masonry.js tạo bề mặt đá, đồng và vết mòn.
-- Chạy `node movement.cjs` để thử va chạm, phím nhảy và cảm ứng. Chạy `node studio.cjs` để xuất từng ảnh tướng. Chạy `node score.cjs` để kiểm tra 100 âm hiệu và lưu tệp skills.pcm, PCM 16-bit little-endian, 32 kHz, stereo.
+- Chạy `node tests/movement.cjs` để thử va chạm, phím nhảy và cảm ứng. Chạy `node tools/studio.cjs` để xuất từng ảnh tướng. Chạy `node tests/score.cjs` để kiểm tra 100 âm hiệu và lưu tệp skills.pcm, PCM 16-bit little-endian, 32 kHz, stereo.
 - realms.js dựng mười môi trường, vật phẩm, quái và hiệu ứng chiêu. sound.mjs tổng hợp âm thanh bằng Web Audio.
-- Chạy `node joints.cjs` để kiểm tra tay và hướng lòng bàn tay. Chạy `node smooth.cjs` để đo thay đổi góc cổ tay trong 220 chuỗi chuyển động.
-- Các bài thử trình duyệt dùng Chromium. Chạy `npx playwright install chromium` hoặc đặt biến môi trường CHROME thành đường dẫn đến Chrome hoặc Chromium. Chạy `node gallery.cjs` để kiểm tra 21 màn ra mắt, 21 chân dung, 84 thẻ kỹ năng và thao tác xem lại. Chạy `node showcase.cjs` để xuất video 27 giây nếu máy đã cài FFmpeg. Chạy `node verify.cjs` để thử quy tắc, 441 cặp đấu, xác suất chọn mục tiêu, chạy vô hạn và chụp cảnh. `node ui.cjs` thử thao tác trên bản HTML ở hai kích thước màn hình. `node audio-check.cjs` kết xuất một đoạn kiểm tra âm thanh. Chạy node features.cjs để kiểm tra 80 hiệu ứng, lịch sử, chức năng đổi ngôn ngữ và chụp hình. Chạy các bài thử lần lượt.
+- Chạy `node tests/joints.cjs` để kiểm tra tay và hướng lòng bàn tay. Chạy `node tests/smooth.cjs` để đo thay đổi góc cổ tay trong 220 chuỗi chuyển động.
+- Các bài thử trình duyệt dùng Chromium. Chạy `npx playwright install chromium` hoặc đặt biến môi trường CHROME thành đường dẫn đến Chrome hoặc Chromium. Chạy `node tests/gallery.cjs` để kiểm tra 21 màn ra mắt, 21 chân dung, 84 thẻ kỹ năng và thao tác xem lại. Chạy `node tools/showcase.cjs` để xuất video 27 giây nếu máy đã cài FFmpeg. Chạy `node tests/verify.cjs` để thử quy tắc, 441 cặp đấu, xác suất chọn mục tiêu, chạy vô hạn và chụp cảnh. `node tests/ui.cjs` thử thao tác trên bản HTML ở hai kích thước màn hình. `node tests/audio-check.cjs` kết xuất một đoạn kiểm tra âm thanh. Chạy node tests/features.cjs để kiểm tra 80 hiệu ứng, lịch sử, chức năng đổi ngôn ngữ và chụp hình. Chạy các bài thử lần lượt.
 - Mô phỏng dùng đường đi an toàn và tung chiêu khi hồi xong. Kết quả không đại diện cho mọi cách chơi hoặc tốc độ khung hình trên từng điện thoại.
 
 Mô hình cách điệu dựa trên hình tham chiếu được cung cấp. Tên nhân vật và hình tham chiếu thuộc chủ sở hữu tương ứng. Giấy phép thư viện và phông chữ nằm cuối tệp HTML.
