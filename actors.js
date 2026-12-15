@@ -15,19 +15,22 @@ function lathe(p,mat,points,depth=1){
 export {doomRig as doom} from './cast.js'
 export function fiend(parent,large=false,kind=0){
  const p=group(parent),wings=[],arms=[],legs=[],hot=flat(large?[0xffe890,0xf3beff,0xff8a59][kind]:0xff7643),body=large?[gold,std(0x693784),iron][kind]:iron
- orb(p,black,0,.02,0,.43,.54,.27)
- m(p,gem,body,0,.01,.09,.51,.67,.31)
- m(p,gem,hot,0,.04,.392,.12,.19,.062)
- orb(p,body,0,.56,0,.22,.26,.21)
- m(p,box,black,0,.56,.186,.34,.107,.081)
+ orb(p,black,0,.02,0,.44,.55,.28)
+ m(p,gem,body,0,.02,.09,.53,.69,.33)
+ m(p,gem,hot,0,.05,.395,.14,.22,.07)
+ m(p,new T.TorusGeometry(.18,.018,6,20),hot,0,.05,.36)
+ orb(p,body,0,.57,0,.22,.26,.21)
+ m(p,box,black,0,.56,.19,.35,.105,.085)
  for(let s of [-1,1]){
- m(p,box,hot,.085*s,.56,.233,.119,.035,.03).rotation.z=.28*s
- m(p,cone,body,.18*s,.78,0,.079,.38,.097).rotation.z=-.47*s
+ m(p,box,hot,.088*s,.56,.235,.124,.032,.032).rotation.z=.32*s
+ m(p,cone,body,.18*s,.81,0,.076,.42,.095).rotation.z=-.47*s
+ m(p,gem,gold,.37*s,.44,0,.22,.13,.22).rotation.z=-.35*s
  let arm=group(p,.47*s,.25,0);arms.push(arm)
  orb(arm,body,0,0,0,.223,.241,.224)
  orb(arm,black,0,-.335,0,.135,.344,.132)
  orb(arm,body,0,-.54,.106,.19,.23,.219)
- m(arm,gem,hot,0,-.56,.312,.086,.123,.048)
+ m(arm,gem,hot,0,-.56,.315,.09,.13,.05)
+ m(arm,box,hot,s*.13,-.48,.22,.03,.42,.08).rotation.x=.22
  if(kind===2){
  arm.scale.setScalar(1.58)
  for(let j=0;j<3;j++)m(arm,box,iron,(j-1)*.137,-.57,.21,.125,.29,.28)
@@ -41,8 +44,8 @@ export function fiend(parent,large=false,kind=0){
  }
  let wing=group(p,.24*s,.23,-.14);wings.push(wing)
  for(let j=0;j<(kind===0?5:0);j++){
- let len=(1.08-j*.08)*(kind===2?.55:1)
- let blade=m(wing,gem,j%2?iron:body,s*len*.86,.44-j*.21,0,len,.174,.1)
+ let len=(1.12-j*.08)*(kind===2?.55:1)
+ let blade=m(wing,gem,j===0?hot:j%2?iron:body,s*len*.86,.44-j*.21,0,len,.174,.1)
  blade.rotation.z=s*(.76-.197*j)
  }
  if(large){

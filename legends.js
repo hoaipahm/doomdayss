@@ -154,18 +154,25 @@ export function strikePool(parent){
  }
  bake(p)
  }
- const glowMat=new T.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.38,depthWrite:false})
- const plane=new T.Mesh(box,glowMat);root.add(plane);plane.scale.set(1.83,.023,3.12);plane.position.y=.023
+ const glowMat=new T.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.42,depthWrite:false})
+ const plane=new T.Mesh(box,glowMat);root.add(plane);plane.scale.set(1.86,.024,3.35);plane.position.y=.024
  let danger=group(root)
- for(let s of sides){cube(danger,white,.91*s,.044,0,.023,.027,3.15,0,0,.8);cube(danger,white,0,.052,1.02,.62,.022,.044,0,0,.79).rotation.y=s*.78}
+ for(let s of sides){
+  cube(danger,white,.92*s,.048,0,.034,.032,3.35,0,0,.9)
+  cube(danger,white,0,.056,1.08,.68,.026,.052,0,0,.85).rotation.y=s*.78
+  cube(danger,white,0,.056,.36,.52,.024,.042,0,0,.7).rotation.y=s*.78
+ }
  bake(danger)
- const aura=new T.Mesh(new T.TorusGeometry(.81,.046,6,30),new T.MeshBasicMaterial())
- root.add(aura);aura.rotation.x=pi/2;aura.position.y=.08
+ const aura=new T.Mesh(new T.TorusGeometry(.84,.052,6,36),new T.MeshBasicMaterial())
+ root.add(aura);aura.rotation.x=pi/2;aura.position.y=.085
+ const auraInner=new T.Mesh(new T.TorusGeometry(.52,.028,6,28),aura.material)
+ root.add(auraInner);auraInner.rotation.x=pi/2;auraInner.position.y=.095
  return {root,pose(z,kind,t,stone){
  let i=kind>=11?kind-4:kind===6?[3,5,6,4,2][stone]:kind
  const color=kind===6?stones[stone]:data[kind][2]
- glowMat.color.set(color);glowMat.opacity=.27+.14*Math.sin(t*9)
- aura.material.color.set(color);aura.scale.setScalar(.87+.16*Math.cos(t*7))
+ glowMat.color.set(color);glowMat.opacity=.3+.16*Math.sin(t*10)
+ aura.material.color.set(color);aura.scale.setScalar(.88+.16*Math.cos(t*7))
+ auraInner.scale.setScalar(.92-.14*Math.cos(t*7))
  for(let j=0;j<sprites.length;j++)sprites[j].visible=j===i
  let o=sprites[i]
  o.position.set(i===0?.24*Math.sin(z*.26):0,i===3||i===4?0:1.14+.14*Math.cos(t*6),0)
