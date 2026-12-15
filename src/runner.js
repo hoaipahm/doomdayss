@@ -1308,10 +1308,10 @@ function update(dt){
   }else regenTick=0
  }
  if(Math.floor(scroll/180)+1>level){level++;if(warden<0&&!trial()){message(L('Chặng ','Stage ')+level,1.1);bell(146)}}
- lean+=(clamp((lane*2-x)*2,-1,1)-lean)*Math.min(1,dt*11)
- x+=clamp(lane*2-x,-dt*9.5,dt*9.5)
+ lean+=(clamp((lane*2-x)*2,-1,1)-lean)*Math.min(1,dt*14)
+ x+=clamp(lane*2-x,-dt*10.8,dt*10.8)
  // Smooth only the camera. Collision and input still use the exact lane position.
- followX+=(x-followX)*(1-Math.exp(-18*dt))
+ followX+=(x-followX)*(1-Math.exp(-15*dt))
  for(let j=0;j<4;j++)cds[j]=Math.max(0,cds[j]-dt*difficulty.haste)
  grace=Math.max(0,grace-dt);armour=Math.max(0,armour-dt);if(!armour)barrier=0;bots=bots>dt+.000001?bots-dt:0;if(flight>0&&flight<=dt){footfall=1;if(player!==20)effect('land',0,player);fx.impact(x,.15,0,formColor(player,voidForm),player===3);if(player===3){effect('stomp');burst(x,.23,0,32,4)}if(relics.landShock)emitLandingShockwave()};flight=Math.max(0,flight-dt)
  castTime=Math.max(0,castTime-dt);hit=Math.max(0,hit-dt)
@@ -1556,7 +1556,7 @@ function endRun(){
 }
 function jump(){
  if(mode!=='play'||practiceEnd>0)return
- if(flight>0||jumpLeft>0){if(Math.max(flight,jumpLeft)<=.115)bufferJump=.116;return}
+ if(flight>0||jumpLeft>0){if(Math.max(flight,jumpLeft)<=.145)bufferJump=.146;return}
  bufferJump=0
  jumpLeft=.78;effect('jump',lane*.36,player);fx.impact(x,.06,0,formColor(player,voidForm))
  checkPerfectDodge('jump',lane)
@@ -1566,7 +1566,8 @@ $('jump').onclick=e=>{if(!e.detail)jump()}
 function move(dir){
  if(mode==='play'&&Math.abs(lane+dir)<=1){
   const prev=lane
-  lane+=dir;effect('move',dir*.51,player)
+  lane+=dir;stepWarp=.13;effect('move',dir*.51,player)
+  if(!reduced)burst(x,.18,.1,6,2.4)
   checkPerfectDodge('move',prev)
  }
 }
@@ -1592,7 +1593,7 @@ window.addEventListener('pointerdown',e=>{
 function swipe(e,end){
  if(!touch||touch.id!==e.pointerId)return
  let dx=e.clientX-touch.x,dy=e.clientY-touch.y
- const threshold=Math.max(17,Math.min(26,innerWidth*.052))
+ const threshold=Math.max(13,Math.min(22,innerWidth*.042))
  if(dy< -threshold&&-dy>Math.abs(dx))jump()
  else if(Math.abs(dx)>threshold&&Math.abs(dx)>=Math.abs(dy))move(Math.sign(dx))
  else if(!end)return
@@ -1672,9 +1673,10 @@ function draw(dt){
  const weight=lastSkill===3?1:lastSkill===0?.39:lastSkill===2?.18:.09
  const impact=weight*(heavy?1.24:1)*Math.exp(-((strikeTime/(heavy?.132:.091))**2))
  const bob=reduced?0:.044*impact*Math.cos(strikeTime*45)-footfall*.058+.054*Math.exp(-impactClock*11)*Math.sin(impactClock*46)
- camera.zoom=reduced?1:1-.11*throttle()-.052*fly-.038*Math.min(1,dash*4)-(surgeTimer>0?.042:0)+.042*impact
+ camera.zoom=reduced?1:1-.11*throttle()-.052*fly-.038*Math.min(1,dash*4)-(surgeTimer>0?.042:0)+.056*impact
  U.fxLight.value.z=Math.max(0,U.fxLight.value.z-dt*1.55)
  if(!U.fxLight.value.z&&onBike()){U.fxColor.value.set(0xff6b22);U.fxLight.value.set(x,-1.2,throttle()*1.1,.85)}
+ if(!U.fxLight.value.z&&player===5&&freezeTime>0){U.fxColor.value.set(0x1eff7c);U.fxLight.value.set(x,0,1.05,.65)}
  if(mode==='play'&&sound&&!quiet&&!document.hidden)sound.motion(player===20&&voidForm?21:player,Math.min(1,speed()/16),fly,lean,Math.min(1,dash*4),jumpLift/2.22,1-flight/flightTime)
  const sight=horizon-(reduced?.022:.073)*fly
  let close=reduced||onBike()?0:1-clamp((elapsed-.2)/.96)
@@ -1705,13 +1707,13 @@ function draw(dt){
   for(const ch of crosshairs)ch.visible=ch.userData.was
  }
  const ultGlow=lastSkill===3&&actionAge<actionSpan?.12*impact+.045*Math.sin(Math.PI*actionAge/actionSpan):0
- const dashWarp=reduced?0:Math.max(throttle()*.65,Math.min(1,dash*2)*.42,fly*.26,surgeTimer>0?.28:0)
+ const dashWarp=reduced?0:Math.max(throttle()*.65,Math.min(1,dash*2)*.42,fly*.26,surgeTimer>0?.28:0,stepWarp)
  const hitPulse=reduced?0:Math.max(.19*impact,1-impactClock/.35)
  postFX(scene,camera,0,0,innerWidth,innerHeight,{
-  bloom:reduced?.10:.21+ultGlow*.75,
+  bloom:reduced?.10:.22+ultGlow*.78,
   threshold:.95,
   exposure:1.09,
-  clarity:reduced?.15:.34,
+  clarity:reduced?.15:.32,
   vignette:.24,
   warp:dashWarp,
   hitPulse,
