@@ -1,3 +1,4 @@
+import {castBeat,poseTime} from './beats.js'
 import {nova} from './nova.js'
 import {symbol} from './glyphs.js'
 import {night} from './midnight.js'
@@ -152,9 +153,10 @@ export function radiance(scene,studio=false){
  geo.setDrawRange(0,cursor/6);buffer.clearUpdateRanges();if(cursor)buffer.addUpdateRange(0,cursor);buffer.needsUpdate=true;return cursor/36
  }
  function trigger(id,i,key,c,x,y,target){
- const life=studio?1.91:i===3?1.49:i===0?(id===0||id===4?.62:.81):.96
+ const [span,contact]=castBeat(id,i,id===20&&['voidHand','tendrils','shadowRift','solarDawn'].includes(key))
+ const life=studio?1.91:span
  if(spells.length>=8)spells.shift()
- spells.push({id,i,key,c,x,y,target:target.clone(),life,age:0})
+ spells.push({id,i,key,c,x,y,target:target.clone(),life,age:0,clock:0,contact})
  }
  function impact(x,y,z,c,strong=false){
  if(impacts.length>=14)impacts.shift()
@@ -527,7 +529,7 @@ export function radiance(scene,studio=false){
  const base=intensity
  intensity=base*(studio?.47:1)/Math.pow(max(1,spells.length),.65)
  for(let j=spells.length-1;j>=0;j--){
- const s=spells[j];s.age+=dt
+ const s=spells[j];s.clock+=dt;s.age=s.life*poseTime(s.clock/s.life,s.contact)
  if(s.age>=s.life)spells.splice(j,1);else {
    const strength=1/Math.pow(max(1,spells.length),.46)
    detail.skill(s,px,py,strength)

@@ -22,7 +22,7 @@ export function perform(body,k,t,cycle,bank,air,phase,jump,land,slot,f,calm,stag
  const cut=strike||big,rapid=k===1||k===17||k===14||k===12
  const slash=rapid||k===13||k===11
  const magic=k===18||k===5||k===8||k===10
- const flip=rapid?(big?3:1.5):1,combo=sin((f-.14)*PI*2*flip)*envelope
+ const flip=k===1?(big?1:.67):rapid?(big?3:1.5):1,combo=sin((f-.14)*PI*2*flip)*envelope
  const turn=cut?lead*(slash?combo:pull-.95*snap+.36*recoil):0
  const sink=land*mass*scale+abs(bank)*stride*.31
  const slide=bank*roll*scale
@@ -74,6 +74,38 @@ export function perform(body,k,t,cycle,bank,air,phase,jump,land,slot,f,calm,stag
   a.rotation.z+=s*(heavy?.19:fast?.095:.05)*press
   el.rotation.x-=.22*s*sweep
   if(!active)continue
+  // Each pose is evaluated from normalized cast time, including recovery.
+  const reach=snap-.47*pull+.18*recoil
+  const sweepArm=(out,bend,raise)=>{
+   a.rotation.z+=s*out*envelope
+   el.rotation.x+=bend*reach
+   a.rotation.x+=raise*reach
+  }
+  switch(k){
+   case 0:if(s<0)sweepArm(defend?.32:.16,-.41,.31);break
+   case 1:
+    sweepArm(big?.67:-.18,-.32,s*.53)
+    knee.rotation.x+=.53*envelope;leg.rotation.x-=.33*envelope
+    break
+   case 2:sweepArm(big?.52:.06,.24,move?.43:-.16);break
+   case 3:sweepArm(.24,-.34,big?.46:-.19);break
+   case 4:if(s<0)sweepArm(.32,-.24,.51);break
+   case 5:a.rotation.y+=s*.56*combo;sweepArm(.13,.31,-.13);break
+   case 6:if(s<0)sweepArm(.29,-.34,.23);break
+   case 7:sweepArm(.46,.27,.15);break
+   case 8:sweepArm(.28,s*.38,s*.25);break
+   case 9:sweepArm(-.16,-.39,.28);break
+   case 11:if(!move)sweepArm(.19,.36,s*.49);break
+   case 12:sweepArm(.32,-.21,s*.29);break
+   case 13:sweepArm(.26,-.29,s*.32);break
+   case 14:sweepArm(.47,-.36,-.27);break
+   case 15:leg.rotation.x+=s*.61*envelope;knee.rotation.x+=.33*envelope;break
+   case 16:sweepArm(.34,.22,-.19);break
+   case 17:sweepArm(.16,-.19,s*.27);a.rotation.y+=s*.44*combo;break
+   case 18:sweepArm(.23,s*.34,-.19);break
+   case 19:sweepArm(.49,.15,.22);break
+   case 20:sweepArm(big?.56:.16,-.17,s*.23);break
+  }
   if(cut){
    el.rotation.x-=(heavy?.36:.21)*pull
    if(fast){a.rotation.y+=.64*s*combo;el.rotation.x+=.32*pivot}

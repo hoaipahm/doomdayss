@@ -23,8 +23,10 @@ window.testBatch=()=>{
     const s=list[i]
     fx.reset()
     fx.trigger(k,i,s.fx,colors[k],0,1,new T.Vector3(2,4.8,-12))
+    // Sample every cast through its recovery, including the faster claw strikes.
+    const sample=castBeat(k,i,list===kits[20].voidSkills)[0]/12
     for(let f=0;f<11;f++){
-     t+=.055;fx.begin(t,reduced,reduced);fx.animate(.055,0,0,hero)
+     t+=sample;fx.begin(t,reduced,reduced);fx.animate(sample,0,0,hero)
      if(i===2&&s.fly)fx.travel(k,hero,0,f/4,0,.81,f/11,.3)
      fx.finish();checkBatch(k,i)
     }

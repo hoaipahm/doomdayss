@@ -606,6 +606,132 @@ export function nova(scene,studio,colors,accents,stones){
  }
  // Split a cast into anticipation, release and the point of arrival. Use a
  // predictable preview endpoint when the player is looking at the front.
+ // Follow the casting hand during anticipation, then move the motif to the hit.
+ // All strokes share the existing dynamic buffers and depth ordering.
+ function signatureCast(id,i,key,p,ground,aim,hand,f,k,a,c,alt){
+  if(quiet||k<.03)return
+  const attack=i===0,guard=i===1,move=i===2,ult=i===3
+  const u=ease((f-.13)*1.65),size=(ult?1.36:guard?.72:move?.89:1)*k
+  const center=guard?p:move?ground:studio?add(p,0,-.18,-.66):mid(p,aim,u)
+  const count=low?4:8
+  for(const side of sides){
+   const palm=hand(side>0?1:0),spin=side*a
+   const root=guard?palm:move?add(ground,.44*side,.14):center
+   const tip=pol(root,size,spin,.66,.42)
+   switch(id){
+    case 0: // Painted shield arcs converge on the star.
+     arc(root,size,spin,side*2.23,.066,red,k,move?.25:.95)
+     arc(root,size*.87,spin,side*2.23,.035,white,k,move?.25:.95)
+     if(guard||ult)crest(root,.33*size,5,spin,white,k)
+     break
+    case 1: // Kinetic plates contract on block, expand on discharge.
+     if(attack)break
+     for(let j=0;j<count;j++){
+      const b=side*(j+.5)*P/count,d=(guard?1-u:u)*.88+.37
+      const v=pol(center,d,b,move?.24:.84,.33)
+      tri(v,pol(center,d+.19*k,b-.16,.75),pol(center,d+.19*k,b+.16,.75),0x914bff,k*.68)
+     }
+     break
+    case 2: { // Repulsor pulse rings perpendicular to thrust.
+     const src=ult&&rig?joint(rig.torso,0,.37,.24):palm
+     if(attack&&side<0)break
+     for(let j=0;j<3;j++){
+      const q=frac(f*1.8+j/3),v=move?add(root,0,-q*.4,q*1.36):guard?mid(src,p,q):mid(src,aim,q)
+      arc(v,(.13+.27*q)*(ult?1.7:1),spin+j,4.7,.039,blue,pulse(q),move?.3:1)
+     }
+     break
+    }
+    case 3: // Gamma compression and ground debris.
+     for(let j=0;j<count;j++){
+      const q=frac(j*.31+f),v=add(guard?p:ground,side*(.48+q*size),guard?q*1.64:1.15*pulse(q)*size,j*.14-.6)
+      shard(v,.16*pulse(q),spin+j,guard?green:0x778748,k,.63)
+     }
+     break
+    case 4:
+     bolt(add(root,side*.74,ult?2.8:.86,-.22),move?tip:root,.12,move?spectrum[side+3]:blue,k,side,8)
+     break
+    case 5:
+     for(let j=0;j<3;j++)arc(root,size*(.61+.13*j),spin+j*2.09,1.68,.042,move?gold:0xff9534,k,.84,side*.36)
+     break
+    case 6:
+     for(let j=0;j<5;j++)glint(pol(root,size,spin+j*D/5,.62,side*.65),.19*k,stones[j],k)
+     break
+    case 7:
+     for(let j=0;j<count;j++){
+      const b=side*(j+.5)*P/count
+      tri(pol(root,size,b-.11),pol(root,size,b+.11),pol(root,size*(1.28+.2*sin(a+j)),b),j%2?fire:gold,.74*k)
+     }
+     break
+    case 8:
+     path(18,v=>pol(root,size*(1-v*.8),spin+side*v*D,.74,v*.63),.055,alt,k,2)
+     glint(tip,.28*k,c,k)
+     break
+    case 9:
+     for(let j=0;j<4;j++){
+      const v=add(root,side*(.37+j*.23),.24*pulse(f-j*.07),j*.18)
+      shard(v,.44*size,.2*side,0x9aabc2,k,.63)
+      line(v,add(v,0,.44*size),.052,fire,k)
+     }
+     break
+    case 11:
+     for(let j=0;j<count;j++){
+      const v=pol(root,size,spin+j*P/count,.5,.54)
+      line(v,add(v,.14*sin(j+a),.49*size),.109,fire,k)
+     }
+     break
+    case 12:
+     arc(root,size,spin,2.58,.14,white,k)
+     arc(root,size*.86,spin+.21,2.15,.035,blue,k)
+     break
+    case 13:
+     path(15,v=>add(root,side*size*v,.72*size*sin(v*5+a),-.36*v),.124,night,k,2)
+     path(15,v=>add(root,side*size*v,.72*size*sin(v*5+a)+.046,-.36*v),.033,red,k,2)
+     break
+    case 14:
+     for(let j=0;j<3;j++){
+      const strand=v=>add(root,side*v*size,.35*sin(a+j+v*6)*v,v*.65)
+      path(13,strand,.14,night,k,2)
+      glint(strand(1),.12*k,white,k)
+     }
+     break
+    case 15:
+     if(guard)for(let j=0;j<4;j++){
+      const v=add(p,side*(.32+j*.13),1.07-j*.087)
+      line(v,add(v,side*.105,.25*k),.035,gold,k)
+     }
+     else if(!ult)path(14,v=>add(mid(palm,aim,v),.079*side*sin(18*v),.36*pulse(v)*(1-u)),.038,white,k)
+     break
+    case 16:
+     arc(root,size,spin,4.8,.051,c,k,.35,side*.84)
+     shard(tip,.27*k,spin,0xb6d4ec,k,.46)
+     break
+    case 17:
+     if(guard)break
+     for(let j=-1;j<=1;j++){
+      const v=add(root,side*(j*.117-.52),.65,-.07)
+      line(v,add(v,side*1.04*u,-1.38*u,.15),.051*k,white,k)
+     }
+     break
+    case 18:
+     for(let j=0;j<3;j++)shard(pol(root,size,spin+j*.37,.91,.23),.34*k,spin+j*.37,gold,k,.23,0x113a31)
+     break
+    case 19:
+     for(let j=0;j<3;j++){
+      const b=side*P+j*P/3
+      line(pol(root,size,b),pol(root,size,b+.83),.049,red,k)
+     }
+     break
+    case 20: {
+     const dark=['voidShift','voidHand','tendrils','shadowRift'].includes(key)
+     const v=add(root,side*.38,.47)
+     arc(v,size,spin,4.65,dark?.17:.065,dark?night:gold,k,.96,side*.32)
+     if(dark)arc(v,size*1.07,spin,4.65,.035,0xa777ff,k,.96,side*.32)
+     else glint(tip,.42*k,white,k)
+     break
+    }
+   }
+  }
+ }
  function skill(s,x,y,strength){
   const {id,i,c,target}=s,f=cl(s.age/s.life),k=pulse(f),a=f*D
   const o=cl(f*12)*cl((1-f)*3.6)
@@ -618,6 +744,7 @@ export function nova(scene,studio,colors,accents,stones){
   const hand=(j)=>rig?.arms?joint(rig.arms[j].center):add(p,j?-.73:.73,.1,0)
   const h=hand([4,11,13,16].includes(id)?0:1),ult=i===3
   const zoom=studio?1:min(2.19,1+abs(aim[2])*.067)
+  if(id!==10)signatureCast(id,i,s.key,p,ground,aim,hand,f,k,a,c,alt)
   // Illusions use split trajectories. Each additional blade comes from a double.
   if(id===18){
    const jade=0x29fa78,sun=0xffe38a
@@ -684,8 +811,13 @@ export function nova(scene,studio,colors,accents,stones){
    const focus=studio?add(p,0,-.72,1.12):aim
    if(i===0){
     for(let j of sides){
-     const origin=hand(j===1?1:0),to=studio?add(focus,.72*j*(1-2*f),-.14,.03):add(aim,.26*j)
-     beam(origin,to,ruby,1,f,.143+.1*k,a*j)
+     const drone=rig?.drones?.[j===1?1:0]
+     const origin=drone?.visible?joint(drone):hand(j===1?1:0),to=studio?add(focus,.72*j*(1-2*f),-.14,.03):add(aim,.26*j)
+     const relay=add(mid(origin,to,.48),j*.67,.58*k,-.18)
+     line(origin,relay,.078*k,ruby,1)
+     shard(relay,.19*k,a*j,steel,1,.62,0x180719)
+     glint(relay,.3*k,ruby,1)
+     beam(relay,to,ruby,1,f,.1+.06*k,a*j)
      if(f>.2)burst(to,.87,frac((f-.2)*2.6),red,.92,21,.16)
     }
    }else if(i===1){
@@ -846,10 +978,20 @@ export function nova(scene,studio,colors,accents,stones){
     if(id===4)for(let j of sides)bolt(q,add(q,j*.79,1.12,-.42),.175,c,.92,j)
     else{loop(q,.46,.043,red,.88);arc(q,.54,11*a,4.2,.051,white,.93)}
    }
-   if(id===1||id===17){
+   if(id===1){
+    // One low backhand. A compressed wave follows the leading edge.
+    const u=ease(cl(f*1.63))
+    for(let n=0;n<4;n++){
+     const tip=v=>add(altCentre,zoom*(v*2.7-1.35),zoom*(.48*sin(P*v)-.39+n*.115),.32*sin(P*v))
+     path(18,v=>tip(u*v),.075*k,c,.96,2)
+     glint(tip(u),.21*k,alt,.9)
+    }
+    for(let n=0;n<3;n++)arc(altCentre,(.36+n*.22+u*.65)*zoom,-.34,a*.53,.04,c,k,.45)
+   }
+   if(id===17){
     for(const b of sides){
      const u=cl((f-(b>0?.19:0))*1.46)
-     slash(altCentre,1.56*zoom,id===17?b*.76:.72+b*.36,u,b===1?c:alt)
+     slash(altCentre,1.56*zoom,b*.76,u,b===1?c:alt)
      const v=hand(b>0?1:0);glint(v,.39,c,k)
      if(id===17&&rig?.arms)for(let claw of rig.arms[b>0?1:0].claws){
       const tip=joint(claw.end);arc(add(tip,-b*.52,.17),.58,a*b,.89*b,.095,white,k)
@@ -1006,7 +1148,8 @@ export function nova(scene,studio,colors,accents,stones){
      path(15,q,.078,hue,.86,2)
      if(id===9||id===0)shard(q(frac(f*2+l*.25)),.26,-j*1.1,c,.87)
     }
-    if(id===1||id===17)slash(add(p,j*.72,-.21,.63),1.01,-j*.94,f,hue)
+    if(id===1)arc(add(ground,0,.12),1.4*k,j*a,2.72,.084,c,k,.31,j*.19)
+    if(id===17)slash(add(p,j*.72,-.21,.63),1.01,-j*.94,f,hue)
     if(id===14)blade(v,.91,j*a,3.91,c,.99)
     if(id===9)burst(add(ground,j*.75,0,.32),1.18,f,alt,1,22,.65)
     if(id===0)crest(add(v,j*.41,.15),.36,5,P/2,white,.91)

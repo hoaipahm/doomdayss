@@ -8,6 +8,7 @@ import {saveRun,newEntry,clock,journal} from './journal.js'
 import {radiance} from './radiance.js'
 import {kits,traits,worlds,icon,classes,typeColors,enemyStats,resist,hpBoss,dealt} from './arsenal.js'
 import {extraEnemy,healthDrop,monsterBar,realms,spellFX} from './realms.js'
+import {castBeat,poseTime} from './beats.js'
 import {pressure} from './pressure.js'
 import {champion, data, route, bossOrder, stones, strikePool, batchRigid} from './legends.js'
 import {createSound} from './sound.mjs'
@@ -295,7 +296,7 @@ function gate(){
 }
 let ac,volume,hum,sound,beat=0,beatAt=0,lastFoot=0
 function effect(name,pan=0,k=0){if(sound&&!quiet)sound.play(name,pan,k)}
-let strideClock=0,footfall=0,impactClock=10,actionAge=10,actionSpan=1
+let strideClock=0,footfall=0,impactClock=10,actionAge=10,actionSpan=1,contactTime=.36
 function soundStep(){
  if(!sound||quiet)return
  if(elapsed>=beatAt){
@@ -635,7 +636,8 @@ function animateActors(dt){
  let ay=Math.max(jumpLift,fly*3.47,player===17&&dash?1.61*Math.sin(Math.PI*dash/1.3):0,player===14&&dash?1.55*Math.sin(Math.PI*dash/1.4):0)+hoverLift+Math.sin(t*4)*fly*.1
  hero.root.position.set(x,ay,0)
  const tuck=jumpLift*(1-fly)/2.22
- const amp=Math.max(Math.sin(Math.PI*.5*clamp(gesture*4))*clamp((.61-gesture)*9),lastSkill===3?.87*clamp(actionAge*5)*clamp((1.22-actionAge)*2.2):0)
+ const progress=clamp(poseTime(actionAge/actionSpan,contactTime))
+ const amp=player!==10?Math.min(1,progress*6,(1-progress)*3.4):Math.max(Math.sin(Math.PI*.5*clamp(gesture*4))*clamp((.61-gesture)*9),lastSkill===3?.87*clamp(actionAge*5)*clamp((1.22-actionAge)*2.2):0)
  hero.root.rotation.z=reduced?0:(onBike()?-.17*lean*throttle():Math.sin(grace*26)*.13*grace)+lean*Math.max(fly,player===20?.55:0)*(player===10?-.21:.21)
  altShadow.visible=player!==10;altShadow.position.x=x;altShadow.material.opacity=(player===20?.74:.95)-.49*fly;altShadow.scale.set(2-.29*fly,1.63-.17*fly,1)
  if(player===10){
@@ -644,7 +646,7 @@ function animateActors(dt){
  }else{
  hero.root.position.y=ay+1.226+(player===20?0:.036*Math.sin(swing*2)*(1-fly)*(1-throttle()))
  if(player>=18){hero.charges=energy;hero.spent=recallTime>0?spentUnits:0}
- hero.run(t,swing,lean,fly,lastSkill,amp,player===6?energy:Math.floor(t*2)%5,flightTime?1-flight/flightTime:0,dash,armour,energy,rageLeft,regenLeft,1-gesture/.57)
+ hero.run(t,swing,lean,fly,lastSkill,amp,player===6?energy:Math.floor(t*2)%5,flightTime?1-flight/flightTime:0,dash,armour,energy,rageLeft,regenLeft,progress)
  hero.root.rotation.y=(1-turn*turn*(3-2*turn))*Math.PI-lean*.19
  }
  if(tuck)(hero.model||hero).tuck(tuck)
@@ -656,7 +658,7 @@ function animateActors(dt){
   hero.head.rotation.x-=.13*load
   hero.torso.rotation.z+=lean*.087*load
   hero.bike.fit()
- }else perform(hero,player,t,swing,lean,fly,1-flight/flightTime,tuck,footfall,lastSkill,actionAge/actionSpan,reduced)
+ }else perform(hero,player,t,swing,lean,fly,1-flight/flightTime,tuck,footfall,lastSkill,progress,reduced)
  if(impactClock<.37&&!reduced&&!onBike()){
   const kick=Math.sin(Math.PI*impactClock/.37)*Math.exp(-impactClock*5.6)
   const rig=hero.model||hero
@@ -930,7 +932,7 @@ function cast(i){
  for(let j=0;j<2;j++)burst(clones[j].root.position.x,1.16,-.88,10,2)
  tone(720,.25,.11,240,.075)
  }
- actionAge=0;actionSpan=[.61,.81,.79,1.36][i];lastSkill=i;gesture=.57;uses[i]++
+ actionAge=0;[actionSpan,contactTime]=castBeat(player,i,curVoid);lastSkill=i;gesture=.57;uses[i]++
  U.fxColor.value.set(spellColor);U.fxLight.value.set(target.x,Math.max(-24,target.z),i===3?1.45:1.05,i===3?.55:.85)
  fx.trigger(player,i,s.fx,spellColor,castOrigin,1+Math.max(jumpLift,fly*3.47),target)
  const caption=$('caption');caption.textContent=skillText(player,i,curVoid).name
@@ -1488,6 +1490,7 @@ const studioBots=[-1,1].map(dir=>{
 })
 const pool=glow(studio,0xffffff,4.15,.55,.52,0,-1.48,.06)
 const backdrop=glow(studio,0xffffff,5.14,5.62,.126,0,.22,-1.48)
+let previewContact=.36
 let viewingHeroes=true,previewAction=0,previewIndex=-1
 const order=[20,18,19,16,17,11,12,13,14,15,10,0,1,2,3,4,5,6,7,8,9]
 function restoreModel(){
@@ -1558,6 +1561,7 @@ for(let col of stones){
 function previewSkill(j,flipForm=true){
  const curVoid=viewingHeroes&&selected===20&&previewVoid
  const s=activeKit(selected,curVoid)[j]
+ previewContact=castBeat(selected,j,curVoid)[1]
  showFX.reset();previewAction=1;previewIndex=j;introTime=3;zoom=faceView=false;describeZoom()
  if(selected===20&&viewingHeroes&&j===3&&flipForm){
   previewVoid=!previewVoid;bosses[20].setForm(previewVoid);renderCards()
@@ -1595,7 +1599,7 @@ function renderGallery(dt){
 
  let b=bosses[selected],box=$('stage').getBoundingClientRect()
  b.root.rotation.y=spin+.124*Math.sin(studioTime*.77)+turn+(demoTime<0||reduced?0:.46*Math.sin(demoTime*1.12)+.31*dodge)
- const phase=1-previewAction,amount=previewAction>0?Math.min(1,phase*6,previewAction*3.4):0
+ const phase=poseTime(1-previewAction,previewContact),amount=previewAction>0?Math.min(1,phase*6,previewAction*3.4):0
  const lift=previewIndex===2&&(kits[selected].skills[2].fly||selected===14||selected===17)?Math.sin(Math.PI*phase):0
  const up=lift*(selected===3?.77:.62)+enter*([2,5,7,8,10,16,20].includes(selected)?.114:selected===3?-.08:0)+(selected===20?.16:0)
  const framing=(sprint?0:1-portraitMix)*(1-amount)
