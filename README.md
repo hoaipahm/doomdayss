@@ -2,6 +2,20 @@
 
 Mở **Crownfall-Nexus.html** trong Chrome hoặc Edge có WebGL 2. Bản chơi đã nhúng mã, phông chữ, hình nền và Three.js, có thể mở ngoại tuyến. Trình xem tệp chỉ hiện văn bản thì hãy mở tệp đã tải bằng trình duyệt. Game khởi động âm thanh sau lần tương tác đầu tiên.
 
+## Thư viện tướng và kỹ năng
+
+![21 tướng và dạng The Void của Sentry](screenshots/portraits.jpg)
+
+[Xem từng chân dung](screenshots/models) · [So sánh ba góc nhìn](screenshots/hair.jpg)
+
+Mỗi chiêu có ba khung hình từ lúc lấy đà đến khi kết thúc. Các cột lần lượt là Q, E, F và R.
+
+- [Captain America đến Doctor Doom](screenshots/skills1.jpg)
+- [Ghost Rider đến Sentry và The Void](screenshots/skills2.jpg)
+- [Ảnh chiêu thức riêng lẻ](screenshots/actions) · [Bốn phong cảnh mới](screenshots/realms)
+
+![Hiệu ứng chiến đấu và các vùng đất mới](screenshots/arenas.jpg)
+
 ## Ảnh minh họa (Screenshots)
 
 ### Màn hình chính — Crownfall · Heroes · Nexus
@@ -10,7 +24,16 @@ Mở **Crownfall-Nexus.html** trong Chrome hoặc Edge có WebGL 2. Bản chơi 
 
 ### Chọn tướng 3D — Magneto
 ![Màn hình chọn tướng Magneto](screenshots/02-hero-magneto.jpg)
-*Mô hình 3D xoay tự do, thông số nội tại, bộ 4 kỹ năng (Q/E/F/R), chế độ xem Cận cảnh / Combo và danh sách 20 nhân vật.*
+*Mô hình 3D xoay tự do, thông số nội tại, bộ 4 kỹ năng (Q/E/F/R), chế độ xem Cận cảnh / Combo và danh sách 21 nhân vật.*
+
+### Chọn tướng 3D — Sentry (Dạng Thần & The Void · 8 kỹ năng)
+![Sentry Dạng Thần Hoàng Kim](screenshots/06-sentry-golden.jpg)
+![The Void Bàn Tay Hư Vô](screenshots/07-sentry-void.jpg)
+*Sentry bay lơ lửng vĩnh viễn trên không với 2 trạng thái biến đổi qua R (12s hồi chiêu, hồi ngay Q/E/F): Dạng Thần Hoàng Kim giảm 35% sát thương nhận và phóng Tia Mặt Trời; The Void giơ bàn tay 5 ngón ép quái thường/vật cản thành vệt bóng dưới đất (+3 HP).*
+
+### Chiêu cuối 3D — Doctor Strange · Mirror Dimension
+![Doctor Strange Mirror Dimension](screenshots/08-strange-mirror.jpg)
+*Chiêu cuối Mirror Dimension với hai tầng mảnh gương không gian đa diện lồng ghép cùng pháp trận Eldritch.*
 
 ### Chọn tướng 3D — Doctor Doom
 ![Màn hình chọn tướng Doctor Doom](screenshots/03-hero-doctor-doom.jpg)
@@ -75,7 +98,7 @@ Chọn **Tướng**, nhấn một trong bốn thẻ chiêu rồi kéo để xem 
 
 ### Xem và nghe chuyển động
 
-Nhấn **Tướng**, chọn **IM** rồi nhấn **Combo** ở cạnh nút phát lại. Trong gần sáu giây, Iron Man chạy, đổi hướng, tăng lực đẩy và bắn Unibeam. Dùng **Dừng**, chạm vào thẻ chiêu hoặc chọn người khác để ngắt màn diễn. Cả 20 tướng có chế độ này. Combo là bản xem trước rút gọn. Trong trận, từng kỹ năng vẫn cần thỏa điều kiện và hồi chiêu như cũ.
+Nhấn **Tướng**, chọn **IM** rồi nhấn **Combo** ở cạnh nút phát lại. Trong gần sáu giây, Iron Man chạy, đổi hướng, tăng lực đẩy và bắn Unibeam. Dùng **Dừng**, chạm vào thẻ chiêu hoặc chọn người khác để ngắt màn diễn. Cả 21 tướng có chế độ này. Combo là bản xem trước rút gọn. Trong trận, từng kỹ năng vẫn cần thỏa điều kiện và hồi chiêu như cũ.
 
 - Bật biểu tượng loa để nghe tiếng bước chân và tiếng đổi làn. Dùng tai nghe để nghe rõ hướng di chuyển. Tiếng tua máy của Iron Man thay đổi theo độ nâng và độ nghiêng. Magneto lơ lửng trên đường nên âm nền là từ trường. Khi chạy, Ghost Rider có tiếng mắt xích. Tiếng động cơ xe xuất hiện khi dùng F.
 - Kích hoạt E với Moon Knight để xem các dải vải chéo. Với Knull, các gai đỏ đen dựng lên dọc sườn. Với Thor, sét chạy từ trên xuống hai bên búa. Pháp trận của Strange và Doom vẫn hiện ở tay và quanh người khi tạo khiên.
@@ -109,7 +132,7 @@ Mô-đun motion.js điều chỉnh nhịp chạy, lấy đà, xoay thân, nghiê
 
 ## Phòng trưng bày
 
-- Mở **Tướng** rồi chọn một trong 20 nhân vật để xem màn ra mắt có động tác, ánh sáng và âm thanh riêng. Biểu tượng mũi tên vòng tròn sẽ phát lại từ đầu và đưa tướng về góc chính diện.
+- Mở **Tướng** rồi chọn một trong 21 nhân vật để xem màn ra mắt có động tác, ánh sáng và âm thanh riêng. Biểu tượng mũi tên vòng tròn sẽ phát lại từ đầu và đưa tướng về góc chính diện.
 - **Chân dung** đưa máy quay đến khuôn mặt. Kéo ngang để xem góc nghiêng. Chọn tiếp tướng khác để so sánh ở cùng khoảng cách. Bấm **Toàn thân** để trở về. Các tướng để lộ mặt có tạo hình riêng. Các tướng đeo mặt nạ và mũ kín có thiết kế riêng, giữ mặt nạ của Doom.
 - Bàn tay trái và phải có hướng ngón cái riêng. Các đốt ngón gập về phía lòng bàn tay. Khi thi triển, Doctor Strange hướng hai lòng bàn tay về trước, Iron Man để lộ bộ phát sáng và Thanos đưa mu găng đính năm viên đá ra trước.
 - Nếu bật giảm chuyển động, màn ra mắt được giản lược. Bấm nút sóng ở thanh trên để đổi chế độ.
@@ -207,7 +230,7 @@ Khi đối đầu với Venom, hãy chú ý **Bẫy tua ký sinh**. Tua ký sinh
 | Q | Bắn tơ | 2 | 26 | Trói hàng đầu, làm chậm 0,8 giây và tích một lớp tơ. |
 | E | Giác quan nhện | 5,8 | — | Né mọi đòn trong 1,5 giây. Làm chậm đường chạy 2 giây. |
 | F | Đu tơ | 4,8 | 18 | Bám tơ, đu qua vật cản trong 2,1 giây và đá hàng đầu. |
-| R | Ba chân máy | 10,5 | 80 | Ba chân máy xuyên ba hàng. Tối đa 116 sát thương gốc. |
+| R | Bốn chân máy | 10,5 | 80 | Bốn chân máy xuyên ba hàng. Tối đa 116 sát thương gốc. |
 
 Khi đối đầu với Spider-Man, hãy chú ý **Bẫy tơ**. Mạng tơ vàng phủ hai làn cách lượt. Nhìn tâm lưới để né.
 
@@ -219,14 +242,14 @@ Khi đối đầu với Spider-Man, hãy chú ý **Bẫy tơ**. Mạng tơ vàng
 - [Moon Knight](https://www.marveldirectory.com/profile.php?slug=marc-spector-616) · Áo choàng lượn và [phi tiêu trăng](https://marvel.fandom.com/wiki/Moon_Knight%27s_Crescent_Darts).
 - [Knull trong truyện Marvel](https://share.marvel.com/comics/discover/1956/knull) · Rồng symbiote và [All-Black](https://marvel.fandom.com/wiki/Knull_%28Earth-616%29).
 - [Eddie Brock](https://share.marvel.com/comics/discover/713/venom-eddie-brock) · [Symbiote Venom](https://marvel.fandom.com/wiki/Venom_%28Symbiote%29_%28Earth-616%29).
-- [Iron Spider](https://spideyodds.com/spider-man/iron-spider/) · Giáp truyện tranh đỏ vàng có ba chân máy theo hình mẫu.
+- [Iron Spider](https://spideyodds.com/spider-man/iron-spider/) · Phiên bản trong game dùng bốn chân máy trên giáp đỏ vàng.
 
 ## Điều khiển
 
 - **Space, W, ↑, nút Nhảy hoặc vuốt lên** cho mọi tướng nhảy thường trong 0,78 giây, ngay cả khi chiêu 3 đang hồi. Căn thời điểm để vượt tường thấp, quái đất và Mimic. Quái bay, quái lớn, cổng cao và đòn boss vẫn gây sát thương. Khi tướng đang bay, hãy đợi đến khi tiếp đất mới nhảy thường.
 - **F hoặc 3** dùng kỹ năng di chuyển riêng. Với Hulk, đây là cú nhảy thiên thạch có sát thương. Với Doom, đây là phản lực. Nút nhảy thường tách riêng ở góc dưới bên phải màn hình.
 - Trong mục **Tướng**, kéo để xoay, bấm **Cận cảnh** rồi **Toàn thân** để xem các lớp trang phục. Thẻ chiêu sẽ đưa camera về góc rộng khi phát hiệu ứng.
-- 20 mô hình được dựng bằng hình học 3D, vật liệu vải, da và kim loại, khớp tay chân, áo choàng động cho các tướng có áo choàng. Strange có thế tay và pháp trận, Thor nâng Mjolnir, Captain America mang khiên, Thanos có năm viên đá. Từng tướng có âm hiệu, mỗi chiêu có một tổ hợp âm thanh. Âm thanh được tổng hợp bằng Web Audio, không có lồng tiếng.
+- 21 mô hình được dựng bằng hình học 3D, vật liệu vải, da và kim loại, khớp tay chân, áo choàng động cho các tướng có áo choàng. Strange có thế tay và pháp trận, Thor nâng Mjolnir, Captain America mang khiên, Thanos có năm viên đá. Từng tướng có âm hiệu, mỗi chiêu có một tổ hợp âm thanh. Âm thanh được tổng hợp bằng Web Audio, không có lồng tiếng.
 
 ## Ngôn ngữ và sổ chiến tích
 
@@ -241,11 +264,21 @@ Open **Crownfall-Nexus.html** with WebGL 2 enabled. The single file works offlin
 
 Swipe, tap either side, or use A/D to change lanes. Tap the four skill icons or press Q, E, F and R. Use Space, W, ↑, the Jump button or swipe up to jump over low walls and smaller ground enemies. F or 3 activates the movement skill. Collect green runes and red health orbs. Doom needs five runes to summon two copies. For ten seconds they mimic his skills and confuse enemies. Press P or Esc to pause. The scroll icon or H opens the run chronicle. Tap a row for details. Practice results do not affect the endless record. The 60 latest runs are kept locally if storage is available. Keep the same file path and browser to retain history.
 
+## Vòng boss và kỹ năng phối hợp
+
+- Mỗi vòng gồm 20 lần chạm trán. Nếu đối thủ trùng với tướng đang chơi, Doom sẽ thay thế. Boss rút lui vẫn được tính là một lần chạm trán. Bảng điểm chỉ cộng mạng khi bạn hạ boss.
+- Vòng mới bắt đầu khi boss đầu tiên xuất hiện lại. Boss có thêm máu và sát thương, động tác lấy đà ngắn hơn, các hàng tấn công gần nhau hơn. Thời gian báo đòn giảm từ 2,45 giây ở vòng 1 xuống khoảng 1,92 giây ở vòng 7. Đấu tập giữ thông số gốc.
+- Bốn cảnh mới gồm Đèo Hồng Diệp, Vườn Biển Sâu, Đài Thiên Văn Sa Mạc và Xưởng Tàu Mặt Trăng.
+- Iron Man dùng F rồi Q để xuyên hai hàng khi bay. Ultron giữ sẵn hai drone rồi dùng Q để đánh ba hàng. Giữ ba drone để dự phòng hồi sinh hoặc tiêu hao chúng với E và R.
+- Black Panther dùng E đỡ đòn để tích động năng. Sau đó F hồi ngay Q hoặc R quét ba hàng và làm chậm 1,15 giây. Wolverine dùng R rồi liên tục tung Q trong bốn giây cuồng nộ.
+- Chọn SN để thử Sentry. Dùng R để chuyển dạng rồi thử lại Q, E và F. Trong phòng trưng bày, thẻ kỹ năng đổi theo dạng hiện tại.
+- Chạy `node tour-test.cjs --shots` để kiểm tra mười vòng và xuất ảnh chơi thử vào `dist`.
+
 ## Chơi
 
-- Bấm **Tướng** để xem mô hình, nội tại, máu, hệ kháng, thông số và mô tả bốn kỹ năng. Kéo để xoay mô hình. Dùng hai mũi tên hoặc 18 nút viết tắt, rồi bấm **Chọn tướng**.
+- Bấm **Tướng** để xem mô hình, nội tại, máu, hệ kháng, thông số và mô tả bốn kỹ năng. Kéo để xoay mô hình. Dùng hai mũi tên hoặc 21 nút viết tắt, rồi bấm **Chọn tướng**.
 - Bấm **Bắt đầu** để chạy vô hạn. Chạm hai bên màn hình hoặc vuốt ngang để đổi làn. Trên máy tính dùng A/D hoặc ←/→. Chạm biểu tượng kỹ năng hoặc bấm Q, E, F, R (cũng có thể dùng 1–4). Vuốt lên tương đương phím Space để nhảy thường. P hoặc Esc tạm dừng. Biểu tượng sóng giảm chuyển động.
-- Chế độ tự động bắt đầu ở vùng của tướng, chuyển cảnh sau mỗi 540 m. Người chơi có thể chọn cố định một trong sáu vùng. Đi theo làn Rune để tránh chướng ngại và đòn đánh. Viên đỏ xuất hiện cùng Rune mỗi 7 hàng, hồi 24 HP hoặc cộng 45 điểm khi đầy.
+- Chế độ tự động bắt đầu ở vùng của tướng, chuyển cảnh sau mỗi 540 m. Người chơi có thể chọn cố định một trong mười vùng. Đi theo làn Rune để tránh chướng ngại và đòn đánh. Viên đỏ xuất hiện cùng Rune mỗi 7 hàng, hồi 24 HP hoặc cộng 45 điểm khi đầy.
 - Mỗi mét cộng một điểm. Mỗi Rune cộng 100 điểm nhân hệ số. Cứ 4 Rune liên tiếp tăng một bậc cho các Rune tiếp theo, tối đa ×5. Bỏ lỡ Rune hoặc mất máu sẽ đứt chuỗi. Phá mục tiêu cộng 75 điểm. Hạ boss cộng 6 lần máu tối đa của boss. Kỷ lục được lưu trên trình duyệt nếu cho phép bộ nhớ cục bộ.
 - **Đấu tập với boss** cho chọn đối thủ tùy ý, kể cả chính mình. Hạ boss trước khi hết giờ. Chế độ này không cộng vào kỷ lục. Chạy vô hạn vẫn tiếp tục nếu boss rút lui.
 
@@ -279,7 +312,7 @@ Không cần tích Rune để dùng chiêu cuối. Mỗi tướng có cơ chế 
 | Storm Oracle | 110 | Spark tích dấu ấn, Tempest giải phóng tối đa ba ấn. |
 | Iron Colossus | 170 | Drive chuyển một nửa khiên còn lại thành sát thương. |
 
-Ở vòng đầu, boss xuất hiện lần lượt tại 160, 510, 930, 1.410, 1.970, 2.580, 3.230, 4.050, 4.620 và 5.190 m theo thứ tự trong bảng. Tiếp theo là Ghost Rider ở 5.740 m, Moon Knight ở 6.310 m, Knull ở 6.920 m, Venom ở 7.560 m, Spider-Man ở 8.170 m, Magneto ở 8.800 m, Wolverine ở 9.460 m, Loki ở 10.160 m và Ultron ở 10.860 m. Nếu chọn tướng trùng boss, Doom sẽ thế chỗ. Mỗi vòng dài 11.560 m. Tốc độ, mật độ chướng ngại và sức mạnh đối phương tăng dần, có giới hạn để giữ khả năng né và hạ boss.
+Ở vòng đầu, boss xuất hiện lần lượt tại 160, 510, 930, 1.410, 1.970, 2.580, 3.230, 4.050, 4.620 và 5.190 m theo thứ tự trong bảng. Tiếp theo là Ghost Rider ở 5.740 m, Moon Knight ở 6.310 m, Knull ở 6.920 m, Venom ở 7.560 m, Spider-Man ở 8.170 m, Magneto ở 8.800 m, Wolverine ở 9.460 m, Loki ở 10.160 m, Ultron ở 10.860 m và Sentry ở 11.520 m. Nếu chọn tướng trùng boss, Doom sẽ thế chỗ. Mỗi vòng dài 11.560 m. Tốc độ, mật độ chướng ngại và sức mạnh đối phương tăng dần, có giới hạn để giữ khả năng né và hạ boss.
 
 ## Mã nguồn và kiểm thử
 
@@ -287,16 +320,16 @@ Chạy `node combo-test.cjs` để kiểm tra 20 màn Combo, chuyển sang chiê
 
 Dùng Node.js 22 trở lên, chạy `npm ci` rồi `node build.cjs`. Tệp index.html là khuôn đóng gói. Mở Crownfall-Nexus.html sau khi build. Chỉ cần chạy sky.py khi muốn tạo lại bầu trời, với NumPy, SciPy và Pillow.
 
-- midnight.js chứa thông số và bản dịch của chín tướng. mutants.js và night-rig.js dựng hình, khớp và chuyển động. glyphs.js định nghĩa hình dạng cho các hiệu ứng hạt. Chạy `node offline.cjs` để thử bản HTML khi tắt mạng. Chạy `node sounds-test.cjs` để kiểm tra 280 sự kiện âm thanh của nhóm mới.
+- midnight.js chứa thông số và bản dịch của mười tướng. mutants.js và night-rig.js dựng hình, khớp và chuyển động. glyphs.js định nghĩa hình dạng cho các hiệu ứng hạt. Chạy `node offline.cjs` để thử bản HTML khi tắt mạng. Chạy `node sounds-test.cjs` để kiểm tra 280 sự kiện âm thanh của nhóm mới.
 - radiance.js tạo họa tiết, vệt sáng, tia sét, vụ nổ và pháp trận trong không gian 3D. locale.js chứa bản dịch. journal.js quản lý sổ chiến tích.
 - runner.js quản lý vòng lặp, giao diện, điểm, chiến đấu, khóa mục tiêu và bộ đếm thời gian.
 - arsenal.js chứa thông số kỹ năng, mô tả, hệ sát thương, nội tại, máu và màu môi trường.
 - cast.js quản lý khớp và tư thế. tailor.js tạo hình học và vật liệu. masks.js và portraits.js tạo khuôn mặt, mũ, biểu cảm và tóc. relics.js dựng tay, găng, búa, khiên và vòng phép.
 - actors.js và legends.js quản lý đối thủ, thứ tự boss và đòn tấn công. masonry.js tạo bề mặt đá, đồng và vết mòn.
 - Chạy `node movement.cjs` để thử va chạm, phím nhảy và cảm ứng. Chạy `node studio.cjs` để xuất từng ảnh tướng. Chạy `node score.cjs` để kiểm tra 100 âm hiệu và lưu tệp skills.pcm, PCM 16-bit little-endian, 32 kHz, stereo.
-- realms.js dựng sáu môi trường, vật phẩm, quái và hiệu ứng chiêu. sound.mjs tổng hợp âm thanh bằng Web Audio.
-- Chạy `node joints.cjs` để kiểm tra tay và hướng lòng bàn tay. Chạy `node smooth.cjs` để đo thay đổi góc cổ tay trong 200 chuỗi chuyển động. 
-- Các bài thử trình duyệt dùng Chromium. Chạy `npx playwright install chromium` hoặc đặt biến môi trường CHROME thành đường dẫn đến Chrome hoặc Chromium. Chạy `node gallery.cjs` để kiểm tra 20 màn ra mắt, 20 chân dung, 80 thẻ kỹ năng và thao tác xem lại. Chạy `node showcase.cjs` để xuất video 27 giây nếu máy đã cài FFmpeg. Chạy `node verify.cjs` để thử quy tắc, 400 cặp đấu, xác suất chọn mục tiêu, chạy vô hạn và chụp cảnh. `node ui.cjs` thử thao tác trên bản HTML ở hai kích thước màn hình. `node audio-check.cjs` kết xuất một đoạn kiểm tra âm thanh. Chạy node features.cjs để kiểm tra 80 hiệu ứng, lịch sử, chức năng đổi ngôn ngữ và chụp hình. Chạy các bài thử lần lượt.
+- realms.js dựng mười môi trường, vật phẩm, quái và hiệu ứng chiêu. sound.mjs tổng hợp âm thanh bằng Web Audio.
+- Chạy `node joints.cjs` để kiểm tra tay và hướng lòng bàn tay. Chạy `node smooth.cjs` để đo thay đổi góc cổ tay trong 220 chuỗi chuyển động.
+- Các bài thử trình duyệt dùng Chromium. Chạy `npx playwright install chromium` hoặc đặt biến môi trường CHROME thành đường dẫn đến Chrome hoặc Chromium. Chạy `node gallery.cjs` để kiểm tra 21 màn ra mắt, 21 chân dung, 84 thẻ kỹ năng và thao tác xem lại. Chạy `node showcase.cjs` để xuất video 27 giây nếu máy đã cài FFmpeg. Chạy `node verify.cjs` để thử quy tắc, 441 cặp đấu, xác suất chọn mục tiêu, chạy vô hạn và chụp cảnh. `node ui.cjs` thử thao tác trên bản HTML ở hai kích thước màn hình. `node audio-check.cjs` kết xuất một đoạn kiểm tra âm thanh. Chạy node features.cjs để kiểm tra 80 hiệu ứng, lịch sử, chức năng đổi ngôn ngữ và chụp hình. Chạy các bài thử lần lượt.
 - Mô phỏng dùng đường đi an toàn và tung chiêu khi hồi xong. Kết quả không đại diện cho mọi cách chơi hoặc tốc độ khung hình trên từng điện thoại.
 
 Mô hình cách điệu dựa trên hình tham chiếu được cung cấp. Tên nhân vật và hình tham chiếu thuộc chủ sở hữu tương ứng. Giấy phép thư viện và phông chữ nằm cuối tệp HTML.
