@@ -8,6 +8,7 @@ export function createPostFX(renderer) {
   const bOpts = { type, minFilter: T.LinearFilter, magFilter: T.LinearFilter, format: T.RGBAFormat, depthBuffer: false, stencilBuffer: false }
 
   const hdrRT = new T.WebGLRenderTarget(1, 1, opts)
+  hdrRT.depthTexture = new T.DepthTexture(1, 1, T.UnsignedIntType)
   const bloomA = new T.WebGLRenderTarget(1, 1, bOpts)
   const bloomB = new T.WebGLRenderTarget(1, 1, bOpts)
   const quadGeo = new T.PlaneGeometry(2, 2)
@@ -50,6 +51,9 @@ export function createPostFX(renderer) {
     depthTest: false, depthWrite: false,
     uniforms: {
       tScene: { value: hdrRT.texture },
+      tDepth: { value: hdrRT.depthTexture },
+      cameraRange: { value: new T.Vector2() },
+      occlusionStep: { value: new T.Vector2() },
       tBloom: { value: bloomA.texture },
       bloomStrength: { value: 0.42 },
       exposure: { value: 1.06 },
@@ -60,9 +64,20 @@ export function createPostFX(renderer) {
     },
     vertexShader: `varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}`,
     fragmentShader: `
-      uniform sampler2D tScene,tBloom;
-      uniform float bloomStrength,exposure,vignette,warp,hitPulse,darkness;
+      uniform sampler2D tScene,tBloom,tDepth;
+      uniform vec2 cameraRange,occlusionStep;
       varying vec2 vUv;
+      float viewZ(vec2 uv){
+        float d=texture2D(tDepth,uv).r;
+        return cameraRange.x*cameraRange.y/mix(cameraRange.y,cameraRange.x,d);
+      }
+      float cavity(float z,vec2 offset){
+        vec2 delta=z-vec2(viewZ(vUv-offset),viewZ(vUv+offset));
+        vec2 nearSurface=smoothstep(vec2(.001),vec2(.013),delta)*(1.-smoothstep(vec2(.065),vec2(.23),delta));
+        // Opposing samples reject planes tilted toward the camera.
+        return dot(nearSurface,vec2(.5))*smoothstep(.001,.015,delta.x+delta.y);
+      }
+      uniform float bloomStrength,exposure,vignette,warp,hitPulse,darkness;
       vec3 aces(vec3 x){return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);}
       void main(){
         vec2 cUv=vUv-.5;
@@ -76,6 +91,15 @@ export function createPostFX(renderer) {
           col.b=texture2D(tScene,clamp(vUv-dir,0.,1.)).b;
         }else{
           col=texture2D(tScene,vUv).rgb;
+        }
+        if(occlusionStep.y>0.){
+          float z=viewZ(vUv);
+          if(z<cameraRange.y*.97){
+            vec2 s=occlusionStep*clamp(5./z,.72,2.);
+            float shade=cavity(z,vec2(s.x,0.))+cavity(z,vec2(0.,s.y))
+                       +cavity(z,s*1.32)+cavity(z,s*vec2(-1.32,1.32));
+            col*=1.-min(.48,.28*shade);
+          }
         }
         if(darkness>.001){
           float lum=dot(col,vec3(.299,.587,.114));
@@ -114,7 +138,9 @@ export function createPostFX(renderer) {
   }
 
   return function render(targetScene, targetCam, vx, vy, vw, vh, opts = {}) {
-    const dpr = renderer.getPixelRatio()
+    // Average four HDR samples per display pixel on small gallery viewports.
+    const density = renderer.getPixelRatio()
+    const dpr = opts.supersample && vw * vh * density * density <= 720000 ? density * 2 : density
     const pw = Math.max(1, Math.round(vw * dpr))
     const ph = Math.max(1, Math.round(vh * dpr))
     ensureSize(pw, ph, 4)
@@ -142,6 +168,9 @@ export function createPostFX(renderer) {
     renderer.setRenderTarget(bloomA)
     renderer.render(blurScene, ortho)
 
+    compMat.uniforms.cameraRange.value.set(targetCam.near,targetCam.far)
+    const radius = opts.supersample ? Math.max(2, vh * .007) : 0
+    compMat.uniforms.occlusionStep.value.set(radius / vw, radius / vh)
     compMat.uniforms.bloomStrength.value = opts.bloom ?? 0.44
     compMat.uniforms.exposure.value = opts.exposure ?? 1.05
     compMat.uniforms.vignette.value = opts.vignette ?? 0.24

@@ -123,6 +123,17 @@ export function sentryRig(parent,wristPose){
     // Sleek flush midnight-navy V-collar lapel trim
     cord(gTorso,goldTrim,path([[0,.435,.214],[.16,.515,.208],[.36,.585,.178],[.44,.615,.125]]),.008,metal)
   }
+  // Fold the shoulder braid back to the cape anchors.
+  for(const s of sides){
+   const seam=pts=>mirror(pts,s)
+   cord(gTorso,goldTrim,seam([[.39,.56,.13],[.354,.62,.077],[.304,.656,-.042],[.28,.634,-.164]]),.009,metal)
+   cord(gTorso,navyYoke,seam([[.091,.472,.219],[.19,.506,.217],[.315,.558,.174],[.384,.583,.123]]),.012,fabric)
+   lock(gTorso,goldHi,seam([[.271,.34,.174],[.308,.394,.171],[.371,.47,.121]]),.013,fabric)
+   for(let n=0;n<3;n++){
+    const y=.13+.09*n
+    lock(gTorso,goldSeam,seam([[.177,y,.156],[.226,y+.038,.147],[.263+.033*n,y+.091,.088]]),.012,fabric)
+   }
+  }
   // Athletic neck + flush dark-navy belt with glowing Golden 'S' emblem
   sculpt(gTorso,skinTone,[[.73,.116,.116],[.81,.112,.106],[.90,.11,.102],[.96,.116,.115]],skin,16)
   sBuckle(gTorso,0xffe885,goldTrim,navyBelt,.192,leather,light)
@@ -157,8 +168,9 @@ export function sentryRig(parent,wristPose){
     const [ga,va]=addDual(a),[gel,vel]=addDual(el),[gleg,vleg]=addDual(leg),[gknee,vknee]=addDual(knee),[gfoot,vfoot]=addDual(foot)
 
     // Golden Limbs (contoured fabric sleeves/legs + sleek navy gauntlets & tall cuffed boots, seamless joints)
-    oval(ga,navyDeep,0,.02,0,.135,.142,.135,fabric)
-    sculpt(ga,navyDeep,[[-.09,.122,.128],[-.01,.148,.154],[.065,.142,.146],[.12,.11,.108],[.148,.038,.058]],fabric,18)
+    sculpt(ga,navyDeep,[[-.136,.113,.113,s*.018],[-.077,.146,.152],[-.015,.155,.164],[.052,.15,.154,-.026*s],[.112,.122,.127,-.061*s],[.146,.061,.074,-.106*s]],fabric,26)
+    band(ga,goldTrim,-.084,.146,.013,.153,metal)
+    lock(ga,goldSuit,mirror([[.052,-.109,.098],[.042,-.204,.119],[.014,-.282,.116],[.015,-.41,.067]],s),.059,fabric)
     sculpt(ga,goldSuit,[[-.445,.076,.078],[-.38,.088,.095],[-.29,.116,.126],[-.185,.134,.144],[-.085,.124,.128]],fabric,18)
     oval(gel,goldSuit,0,0,0,.084,.092,.084,fabric)
     sculpt(gel,navyDeep,[[-.408,.066,.064],[-.335,.079,.082],[-.21,.101,.108],[-.095,.122,.122],[-.02,.092,.092],[.02,.066,.064]],leather,16,.78)
@@ -180,6 +192,14 @@ export function sentryRig(parent,wristPose){
     sculpt(vknee,voidInk,[[-.608,.078,.082],[-.53,.088,.094],[-.38,.1,.118,0,-.008],[-.21,.124,.146,0,-.016],[-.09,.128,.14,0,-.012],[.02,.098,.106]],abyss,18,.82)
     sculpt(vfoot,voidInk,[[-.128,.108,.2,0,.075],[-.095,.114,.204,0,.073],[-.045,.106,.176,0,.057],[.012,.09,.114],[.044,.074,.086]],abyss,14,.78)
 
+    const seam=pts=>mirror(pts,s)
+    band(gel,goldTrim,-.362,.079,.014,.08,metal)
+    cord(gel,goldTrim,seam([[.074,-.107,.102],[.057,-.182,.101],[.048,-.261,.088],[.014,-.348,.081]]),.004,metal)
+    lock(gleg,goldSeam,seam([[.101,-.016,.118],[.12,-.22,.112],[.104,-.369,.095],[.081,-.501,.074]]),.009,fabric)
+    lock(gleg,goldHi,seam([[.063,-.092,.147],[.082,-.219,.146],[.072,-.352,.129],[.049,-.492,.109]]),.007,fabric)
+    cord(gknee,goldTrim,seam([[.093,.06,.07],[.064,.002,.104],[0,-.072,.132]]),.005,metal)
+    lock(gknee,navyYoke,seam([[.073,-.099,.115],[.045,-.201,.129],[.031,-.36,.112],[.022,-.511,.094]]),.023,leather)
+    lock(va,voidEdge,seam([[.061,.069,.134],[.074,-.124,.124],[.038,-.24,.132],[.052,-.369,.084]]),.013,7)
     const grasp=hands(wrist,s,20,skinTone,navyDeep)
     const vh=buildVoidHandOverlay(grasp)
     goldGroups.push(...vh.goldList);voidGroups.push(...vh.voidList)
@@ -278,7 +298,7 @@ export function sentryRig(parent,wristPose){
       L.flex(t,power,isVoid&&right?1:isVoid?.88:clamp(.42+.58*max(cast,guard,ult)))
     }
     const capeFn=isVoid?voidCape:goldCape
-    capeFn(t,run,hover,lean,max(power,move)+.45*entrance)
+    capeFn(t,run,hover,lean,max(power,move)+.45*entrance,skill,phase)
     if(isVoid){
       const attack=max(cast,guard,ult)
       for(const fn of backTendrils)fn(t,attack,phase)

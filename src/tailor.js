@@ -1,3 +1,5 @@
+import {fitJoints,bendShader} from './heroes/joints.js'
+import {finishFor,surfaceDetail} from './heroes/finishes.js'
 // Geometry and material tools for the articulated cast. All coordinates are joint local.
 import * as T from 'three'
 export const pi=Math.PI,tau=pi*2,sides=[-1,1],v=(...a)=>new T.Vector3(...a)
@@ -9,18 +11,26 @@ const grain=new Uint8Array(256*256*4)
 let seed=19472
 for(let i=0;i<grain.length;i++){seed=seed*16807%2147483647;grain[i]=seed%256}
 const grainTex=new T.DataTexture(grain,256,256);grainTex.wrapS=grainTex.wrapT=T.RepeatWrapping;grainTex.minFilter=T.LinearMipMapLinearFilter;grainTex.magFilter=T.LinearFilter;grainTex.generateMipmaps=true;grainTex.needsUpdate=true
-const paint=new T.ShaderMaterial({side:T.DoubleSide,uniforms:{grain:{value:grainTex}},vertexShader:`
+const paint=new T.ShaderMaterial({side:T.DoubleSide,uniforms:{grain:{value:grainTex},finish:{value:new T.Vector3()},edgeTint:{value:new T.Color(0)}},vertexShader:`
 attribute vec4 surface;
+#ifdef SOFT_JOINTS
+${bendShader}
+#endif
 varying vec4 albedo;
 varying vec3 nn,eye,coord,worldN;
 varying vec2 tex;
 void main(){
-  albedo=surface;nn=normalMatrix*normal;coord=position;tex=uv;
-  worldN=normalize(mat3(modelMatrix)*normal);
-  vec4 p=modelViewMatrix*vec4(position,1.);
+  vec3 point=position,axis=normal;
+  #ifdef SOFT_JOINTS
+   deform(point,axis);
+  #endif
+  albedo=surface;nn=normalMatrix*axis;coord=point;tex=uv;
+  worldN=normalize(mat3(modelMatrix)*axis);
+  vec4 p=modelViewMatrix*vec4(point,1.);
   eye=-p.xyz;gl_Position=projectionMatrix*p;
 }`,fragmentShader:`
 uniform sampler2D grain;
+uniform vec3 finish,edgeTint;
 varying vec4 albedo;
 varying vec3 nn,eye,coord,worldN;
 varying vec2 tex;
@@ -53,9 +63,9 @@ void main(){
  float nh2=max(0.,dot(N,H2));
  float bounce=max(0.,dot(N,normalize(vec3(.76,-.34,.31))));
  float backRim=pow(max(0.,dot(N,L3)),2.6)*(.35+.65*rim);
- float key=.42*max(0.,d)+.36*smoothstep(-.05,.18,d)+.22*smoothstep(.52,.78,d);
+ float key=.54*max(0.,d)+.33*smoothstep(-.19,.43,d)+.13*smoothstep(.58,.88,d);
  float fill=.22*max(0.,dot(N,L2));
- vec3 tone=vec3(.095,.108,.175)+key*vec3(1.18,1.08,.97)+fill*vec3(.52,.72,1.02)+bounce*vec3(.11,.15,.23);
+ vec3 tone=vec3(.066,.079,.137)+key*vec3(1.18,1.08,.97)+fill*vec3(.52,.72,1.02)+bounce*vec3(.11,.15,.23);
  vec3 value=base*tone;
  float graininess=(grit.r-.5)*.11+(wear-.5)*.06;
  if(style>5.5&&style<6.5){
@@ -63,17 +73,49 @@ void main(){
   float trim=band(u*8.,.055,.091)+band(u*8.,.149,.19)+band(hem*5.,.05,.095)+band(hem*5.,.135,.165);
   float pattern=abs(fract(tex.x*34.)-.5)+abs(fract(tex.y*38.)-.5);
   value*=.89+.09*smoothstep(.45,.53,pattern);
-  vec3 goldTrim=(base.b>base.r*1.5&&base.r>.14?vec3(.38,.24,.64):base.r+base.g+base.b<.08?vec3(.08,.09,.14):vec3(.92,.62,.21));
+  vec3 goldTrim=(base.b>base.r*1.5&&base.r>.14?vec3(.38,.24,.64):abs(style-5.9)<.01?vec3(.08,.09,.14):vec3(.92,.62,.21));
   value=mix(value,goldTrim*(tone+.35*pow(nh,24.)),clamp(trim,0.,1.)*.82);
   float x=abs(tex.x-.5),y=tex.y-.66;
-  if(base.g>base.r*1.16&&base.g>.12){
+  if(style>6.35){
+    vec2 p=vec2((tex.x-.5)*.93,(tex.y-.62)*2.);
+    float d=length(p),a=atan(p.y,p.x+.00001);
+    float circle=1.-smoothstep(.002,.005,min(abs(d-.167),abs(d-.132)));
+    float points=1.-smoothstep(.003,.006,abs(abs(p.x)+abs(p.y)-.101));
+    float rays=step(.97,cos(a*12.))*smoothstep(.13,.14,d)*(1.-smoothstep(.19,.2,d));
+    float hemline=1.-smoothstep(.002,.006,abs(hem-.07-.23*x));
+    value=mix(value,vec3(.62,.54,.94)*(tone+.24),clamp(circle+points+rays+hemline,0.,1.));
+  }else if(style>6.15){
+    vec2 p=vec2((tex.x-.5)*(.76+.46*(.65-tex.y)),(tex.y-.65)*2.0);
+    float r=length(p), a=atan(p.y,p.x+.00001);
+    float rays=(1.-smoothstep(.004,.01,abs(cos(8.*a))*.046+(r-.14)*.065))*smoothstep(.125,.13,r)*(1.-smoothstep(.181,.188,r));
+    float crest=1.-smoothstep(.003,.007,min(abs(r-.104),abs(r-.125)));
+    float border=1.-smoothstep(.002,.006,abs(hem-.072-.38*x));
+    float gem=1.-smoothstep(.034,.041,abs(p.x)+.58*abs(p.y));
+    value=mix(value,vec3(.97,.48,.117)*(tone+.14),clamp(crest+rays+border+gem,0.,1.));
+  }
+  if(style>6.01&&style<6.15){
+    float fold=cos(tex.x*37.7+sin(hem*5.)*.48);
+    float width=max(.002,fwidth(u));
+    float row=hem-.049-.042*x;
+    float filigree=abs(fract(hem*16.)-.5)+abs(fract(u*16.)-.5);
+    float braid=1.-smoothstep(.03,.03+width*12.,abs(filigree-.4));
+    float piping=1.-smoothstep(.002,.002+width,min(abs(u-.049),abs(row)));
+    float gold=max(piping,braid*(1.-smoothstep(.05,.068,min(u,hem))));
+    if(style>6.1){
+     float knot=abs(sin(tex.x*37.7+hem*13.)*sin(tex.x*37.7-hem*13.));
+     value+=base*.29*smoothstep(.61,.85,knot);
+    }
+    value*=.86+.12*fold;
+    value=mix(value,vec3(.81,.46,.12)*(tone+.19),gold*.86);
+  }
+  if(abs(style-6.08)<.01){
     float q=x+.68*abs(y);
     float badge=1.-smoothstep(.002,.005,abs(q-.117));
     badge+=1.-smoothstep(.002,.004,abs(length(vec2(x,y*.94))-.132));
     if(q<.116)badge+=1.-smoothstep(.002,.005,min(x,abs(x-.63*y)));
     value=mix(value,vec3(.88,.66,.26)*(tone+.3*pow(nh,28.)),clamp(badge,0.,1.)*.85);
   }
-  if(base.r+base.g+base.b<.08){
+  if(abs(style-5.9)<.01){
     value=vec3(.004,.005,.011)+vec3(.045,.04,.075)*pow(max(0.,1.-facing),3.8)+vec3(.02,.015,.035)*backRim;
   }else{
     value+=base*pow(max(0.,1.-facing),2.1)*.26+vec3(.04,.05,.07)*rim;
@@ -113,8 +155,8 @@ void main(){
  }else if(abs(style-1.)<.25){
   float wrap=smoothstep(-.48,.42,d);
   float sss=wrap*(1.-smoothstep(.04,.62,d));
-  float spec=pow(nh,32.)*.105+pow(nh,9.)*.035;
-  value=base*(vec3(.25,.195,.19)+vec3(.94,.87,.82)*mix(key,wrap,.32)+.22*fill+.16*bounce);
+  float spec=pow(nh,38.)*.064+pow(nh,9.)*.023;
+  value=base*(vec3(.204,.159,.164)+vec3(.94,.87,.82)*mix(key,wrap,.32)+.22*fill+.16*bounce);
   value+=base*vec3(.22,.064,.032)*sss+vec3(1.,.92,.86)*spec;
   graininess*=.45;
  }else if(abs(style-4.)<.25){
@@ -136,17 +178,35 @@ void main(){
  float hatch=dot(uv,vec2(54.,-35.));
  float mask=(1.-smoothstep(.18,.56,fwidth(hatch)))*(1.-smoothstep(-.04,.22,d));
  float stroke=smoothstep(.76,.94,sin(6.283*hatch+.28*(wear-.5)));
- if(style<9.5)value*=ao*(1.+graininess-.16*mask*stroke);
- if(abs(style-4.)>.25&&style<9.5&&!(style>5.5&&style<6.5&&base.r+base.g+base.b<.08)){
+ if(style<9.5)value*=ao*(1.+graininess-(abs(style-1.)<.25?0.:.044)*mask*stroke);
+ if(abs(style-4.)>.25&&style<9.5&&abs(style-5.9)>.01){
   float cold=pow(max(0.,dot(N,normalize(vec3(.92,.44,-.24)))),4.2);
   float hot=pow(max(0.,dot(N,normalize(vec3(-.91,.41,-.34)))),5.2);
   float crown=pow(max(0.,dot(N,normalize(vec3(.15,.91,-.28)))),4.6);
   value+=vec3(.14,.48,.96)*(cold*.52+rim*.18)+vec3(.97,.56,.28)*hot*.42+vec3(.45,.58,.78)*crown*.34+base*backRim*.45;
   value*=.42+.58*smoothstep(.005,.1,facing);
  }
+ ${surfaceDetail}
  gl_FragColor=vec4(value,1.);
  #include <colorspace_fragment>
 }`})
+const materials=new Map()
+export function finishHero(body,id){
+ const profile=finishFor(id)
+ if(!profile)return body
+ if(!materials.has(id)){
+  const [tint,pitch,polish,edge]=profile
+  const material=new T.ShaderMaterial({
+   side:T.DoubleSide,vertexShader:paint.vertexShader,fragmentShader:paint.fragmentShader,
+   uniforms:{grain:paint.uniforms.grain,edgeTint:{value:new T.Color(tint)},finish:{value:new T.Vector3(pitch,polish,edge)}}
+  })
+  materials.set(id,material)
+ }
+ const material=materials.get(id)
+ body.root.traverse(obj=>{if(obj.material===paint)obj.material=material})
+ fitJoints(body,material)
+ return body
+}
 export function shape(p,geo,c,x,y,z,w=1,h=1,d=1,m=fabric,rz=0,rx=0,ry=0){
  let o=new T.Object3D();o.position.set(x,y,z);o.rotation.set(rx,ry,rz);o.scale.set(w,h,d);o.userData={geo,c,m};p.add(o);return o
 }
@@ -216,25 +276,47 @@ export function bake(p){
  out.setIndex(idx);p.add(new T.Mesh(out,paint))
 }
 export function mantle(p,id,color){
- const geom=new T.PlaneGeometry(1,1,22,14),uv=geom.attributes.uv,A=geom.attributes.position
+ const special=id===4||id===5||id===10
+ const geom=new T.PlaneGeometry(1,1,id===7||id===8?40:special?32:24,id===7||id===8?28:special?22:16),uv=geom.attributes.uv,A=geom.attributes.position
  const rgb=new T.Color(color),sur=[]
  for(let j=0;j<A.count;j++){
   const u=uv.getX(j),v=1-uv.getY(j)
   const f=(.84+.15*Math.cos(41*u))*(.68+.34*v)
-  sur.push(rgb.r*f,rgb.g*f,rgb.b*f,cloak)
+  sur.push(rgb.r*f,rgb.g*f,rgb.b*f,id===7?6.25:id===8?6.4:id===5?6.12:id===10?6.08:id===4?6.04:id===20&&color===0x030306?5.9:cloak)
  }
  geom.setAttribute('surface',new T.Float32BufferAttribute(sur,4))
  const cape=new T.Mesh(geom,paint);cape.frustumCulled=false;p.add(cape)
  const pan=id===1,doc=id===5,doom=id===10,sen=id===20
- function update(time,run,fly,lean,wind=0){
+ // Compute wave propagation once per row and the cross folds once per column.
+ const {widthSegments:cols,heightSegments:rows}=geom.parameters
+ const pleat=new Float32Array(cols+1),curl=new Float32Array(cols+1)
+ const gust=new Float32Array(rows+1),drag=new Float32Array(rows+1)
+ const weight=doom?.68:doc?1.36:id===4?.89:1
+ function update(time,run,fly,lean,wind=0,slot=-1,phase=0){
+ const impulse=slot<0?0:wind*(slot===3?1.28:slot===2?.93:.61)
+ for(let j=0;j<=rows;j++){
+  const v=j/rows
+  const delay=phase-.19*v
+  gust[j]=impulse*Math.exp(-(((delay-.34)/.225)**2))*weight
+  drag[j]=Math.sin(time*(doom?3.3:4.8)-5*v)*(.042+.047*run+.085*fly)*weight
+ }
+ for(let j=0;j<=cols;j++){
+  const u=2*j/cols-1
+  pleat[j]=Math.sin(16*u+.43*Math.sin(time*2.1+u*4))
+  curl[j]=Math.sin(6*u-time*3.7)*weight
+ }
  const air=run*.52+fly*.76+wind*.28
  for(let i=0;i<A.count;i++){
   const u=2*uv.getX(i)-1,v=1-uv.getY(i),w=v*v
   const pin=Math.min(1,v*2.4),ripple=pin*((.034+.062*air)*w*Math.sin(9.5*v-time*(4.4+air*5.2)+u*2.2)+.028*Math.sin(u*6.5-time*2.8+v*3.2))
-  const width=(id===16?.173+v*.19:sen?.12+v*.2:0)+(id===12?fly*v*1.03:0)+(pan?.51:doc?.514:.49)+v*(pan?.27:doc?.58:doom?.37:sen?.46:.41)+.125*air*v
+  const width=id===8?.324+.29*v+.15*v*v+.09*air*v:id===7?.242+.61*v*v+.09*v+.11*air*v*v:(id===16?.173+v*.19:sen?.12+v*.2:0)+(id===12?fly*v*1.03:0)+(pan?.51:doc?.514:.49)+v*(pan?.27:doc?.58:doom?.37:sen?.46:.41)+.125*air*v
   const wave=.088*Math.sin(6*u+time*4.2-3.2*v)+.044*Math.cos(4.2*u-time*2.2)
-  const tip=pan?.19*(1-Math.abs(Math.sin(u*pi*3.5))):.13*u*u+.056*Math.cos(u*8)
-  A.setXYZ(i,u*width+w*(.118*Math.sin(time*2.8-v*2.1)+lean*(.68+.18*Math.sin(v*4.2-time*6.2))+.14*fly),.68-v*((pan?1.52:sen?2.18:2.11)-air*.5)+w*(tip+wave+.185*air*Math.abs(u)+.105*lean*u),-.185-.11*(1-u*u)-v*(.12+air*.88)+ripple*(.62+v)+.082*w*Math.sin(time*6.4+u*7.2))
+  const tip=id===8?.25*u*u+.047*Math.cos(u*16):id===7?.32*u*u+.044*Math.cos(u*12):pan?.19*(1-Math.abs(Math.sin(u*pi*3.5))):.13*u*u+.056*Math.cos(u*8)
+  const row=Math.floor(i/(cols+1)),col=i%(cols+1),flare=gust[row]
+  const billow=pin*(pleat[col]*(.019+.032*v)+v*drag[row])
+  const edge=w*u*u,whip=edge*curl[col]*(.046+.052*air)
+  const lift=flare*(.18*w+.36*edge)+(doc?.23:doom?.045:.085)*edge*wind
+  A.setXYZ(i,u*(width+flare*v*.25)+w*(.118*Math.sin(time*2.8-v*2.1)+lean*(.68+.18*Math.sin(v*4.2-time*6.2))+.14*fly),.68+lift+whip-v*((pan?1.52:sen?2.18:2.11)-air*.5)+w*(tip+wave+.185*air*Math.abs(u)+.105*lean*u),-.185+billow-.41*v*flare-.11*(1-u*u)-v*(.12+air*.88)+ripple*(.62+v)+.082*w*Math.sin(time*6.4+u*7.2))
  }
  A.needsUpdate=true;geom.computeVertexNormals()
  }

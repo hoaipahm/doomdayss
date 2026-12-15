@@ -295,7 +295,12 @@ function gate(){
  return p
 }
 let ac,volume,hum,sound,beat=0,beatAt=0,lastFoot=0
-function effect(name,pan=0,k=0){if(sound&&!quiet)sound.play(name,pan,k)}
+function effect(name,pan=0,k=0,contact){
+ if(!sound||quiet)return
+ const travel=['step','land','move','jump'].includes(name)
+ const dark=k===20&&travel&&(mode==='gallery'?previewVoid:voidForm)
+ sound.play(name,pan,dark?21:k,ac.currentTime,contact)
+}
 let strideClock=0,footfall=0,impactClock=10,actionAge=10,actionSpan=1,contactTime=.36
 function soundStep(){
  if(!sound||quiet)return
@@ -427,7 +432,10 @@ function obstacle(){
  enemy.root.scale.setScalar(.58);batchRigid(enemy.root)
  glow(enemy.root,0xff4500,2,1.8,.75,0,0,.5)
  let mobs={}
- for(let type of ['wisp','brute','mimic','drone'])mobs[type]=extraEnemy(scene,type)
+ for(let type of ['wisp','brute','mimic','drone']){
+  mobs[type]=extraEnemy(scene,type)
+  batchRigid(mobs[type].root)
+ }
  return {gate:gate(),wall:wall(),fiend:enemy.root,strike:trap.root,enemy,trap,mobs,bar:monsterBar(scene)}
 }
 const specials=Array.from({length:8},()=>strikePool(scene))
@@ -636,7 +644,7 @@ function animateActors(dt){
  if(reduced||onBike())turn=0
  let swing=strideClock,action=clamp(castTime*6),summon=clamp((bots-9.45)*3)
  let hoverLift=player===20?.46+.065*Math.sin(t*2.8):0
- let ay=Math.max(jumpLift,fly*3.47,player===17&&dash?1.61*Math.sin(Math.PI*dash/1.3):0,player===14&&dash?1.55*Math.sin(Math.PI*dash/1.4):0)+hoverLift+Math.sin(t*4)*fly*.1
+ let ay=Math.max(jumpLift,fly*3.47,player===1&&dash?.84*Math.sin(Math.PI*clamp(dash/1.1)):0,player===17&&dash?1.61*Math.sin(Math.PI*dash/1.3):0,player===14&&dash?1.55*Math.sin(Math.PI*dash/1.4):0)+hoverLift+Math.sin(t*4)*fly*.1
  hero.root.position.set(x,ay,0)
  const tuck=jumpLift*(1-fly)/2.22
  const progress=clamp(poseTime(actionAge/actionSpan,contactTime))
@@ -645,11 +653,11 @@ function animateActors(dt){
  altShadow.visible=player!==10;altShadow.position.x=x;altShadow.material.opacity=(player===20?.74:.95)-.49*fly;altShadow.scale.set(2-.29*fly,1.63-.17*fly,1)
  if(player===10){
  hero.root.rotation.y=turn*turn*(3-2*turn)*Math.PI-lean*.16
- hero.pose(t,swing,run,lean,fly,action,summon,lastSkill,amp)
+ hero.pose(t,swing,run,lean,fly,action,summon,lastSkill,amp,progress)
  }else{
  hero.root.position.y=ay+1.226+(player===20?0:.036*Math.sin(swing*2)*(1-fly)*(1-throttle()))
  if(player>=18){hero.charges=energy;hero.spent=recallTime>0?spentUnits:0}
- hero.run(t,swing,lean,fly,lastSkill,amp,player===6?energy:Math.floor(t*2)%5,flightTime?1-flight/flightTime:0,dash,armour,energy,rageLeft,regenLeft,progress)
+ hero.run(t,swing,lean,fly,lastSkill,amp,player===6?energy:Math.floor(t*2)%5,[4,5,7,8,14,20].includes(player)?progress:flightTime?1-flight/flightTime:0,dash,armour,energy,rageLeft,regenLeft,progress)
  hero.root.rotation.y=(1-turn*turn*(3-2*turn))*Math.PI-lean*.19
  }
  if(tuck)(hero.model||hero).tuck(tuck)
@@ -669,7 +677,7 @@ function animateActors(dt){
  }
  drawLocks(ay)
  spells.update(dt,x,ay)
- fx.animate(dt,x,ay,hero)
+ fx.animate(dt,x,ay,hero,scroll)
  fx.travel(player,hero,x,ay,0,fly,1-flight/flightTime,lean)
  fx.sustain(player,x,ay,0,fly,armour,dash)
  fx.moving(player,hero,lean,fly,dash,footfall,armour,strideClock,actionAge, lastSkill)
@@ -691,7 +699,7 @@ function animateActors(dt){
  bot.root.position.x+=(available[i]*2-bot.root.position.x)*clamp(dt*10)
  bot.root.position.set(bot.root.position.x,ay,-.85);bot.root.scale.setScalar(size*.92);field.position.set(bot.root.position.x,ay+1,-.85);field.scale.setScalar(.88);field.children[1].rotation.z=t*.61
  fx.sustain(10,bot.root.position.x,ay,-.85,fly,armour,0,.7)
- bot.pose(t,swing+i*2+.6,1,0,fly,action,summon,lastSkill,amp)
+ bot.pose(t,swing+i*2+.6,1,0,fly,action,summon,lastSkill,amp,progress)
  if(tuck)bot.model.tuck(tuck)
  if(fly)fx.travel(10,bot,bot.root.position.x,ay,-.85,fly,1-flight/flightTime,lean,i+1)
  c.position.set(bot.root.position.x,.08,-.85);c.rotation.set(-Math.PI/2,0,t*1.3)
@@ -880,6 +888,7 @@ function cast(i){
  // Recasting in midair extends the jet burn without restarting the ascent.
  const lift=flight>0?Math.min(.3125,flightTime-flight,flight):0
  flightTime=s.fly+lift;flight=s.fly;burst(x,.18,0,24,4)}
+ const contacts=[]
  let target=V(lane*2,1.27,-16)
  if(s.power){
  const raw=s.power+bonus+(botCast?2*Math.round(s.power*.35):0)
@@ -888,12 +897,13 @@ function cast(i){
  const eraseShadows=player===20&&(s.shadowErase||(i===3&&!curVoid))
  let erasedHeal=0
  const front=events.filter(e=>e.at-scroll<=59&&e.bad.length).slice(0,(s.rows||1)+extraRow)
- for(let row of front){
+ for(const [rowIndex,row] of front.entries()){
  const keep=[],types=[],lives=[]
  row.bad.forEach((b,j)=>{
  const type=row.type[j],stat=enemyStats[type],left=row.lives[j]
  const crater=type==='strike'&&(row.bossKind===3||row.bossKind===6&&row.stone===0)
  let result=type!=='strike'&&eraseShadows?0:crater&&!s.crush?left:left-Math.round(raw*(s.type===stat[2]?.91:1))
+ if(result<left)contacts.push({x:b*2,z:scroll-row.at,row:rowIndex})
  if(result>0){keep.push(b);types.push(type);lives.push(result)}
  else if(eraseShadows){
   bounty+=95
@@ -937,13 +947,13 @@ function cast(i){
  }
  actionAge=0;[actionSpan,contactTime]=castBeat(player,i,curVoid);lastSkill=i;gesture=.57;uses[i]++
  U.fxColor.value.set(spellColor);U.fxLight.value.set(target.x,Math.max(-24,target.z),i===3?1.45:1.05,i===3?.55:.85)
- fx.trigger(player,i,s.fx,spellColor,castOrigin,1+Math.max(jumpLift,fly*3.47),target)
+ fx.trigger(player,i,s.fx,spellColor,castOrigin,1+Math.max(jumpLift,fly*3.47),target,contacts,scroll)
  const caption=$('caption');caption.textContent=skillText(player,i,curVoid).name
  caption.getAnimations().forEach(v=>v.cancel())
  caption.animate([{opacity:0},{opacity:1,offset:.12},{opacity:1,offset:.59},{opacity:0}],{duration:i===3?1280:840})
  if([0,3,4,5,6,9,10].includes(player)&&['disc','hammer','slam','quake','mirror','stones','bots'].includes(s.fx))spells.trigger(i,s.fx,i===3&&player===6?0xffc646:spellColor,x,1+Math.max(jumpLift,fly*3.47),target)
  cds[i]=cdMax[i]=botCast&&i<3?1:player===17&&i===0&&rageLeft>0?1.1:s.cd
- effect('skill'+i,lane*.42,player)
+ effect('skill'+i,lane*.42,curVoid?21:player,actionSpan*contactTime)
  display()
 }
 function damage(type,boss=-1,stone=-1){
@@ -1208,7 +1218,9 @@ function display(){
 }
 function modeSet(next){
  bufferJump=0;bufferSkills.fill(0);touch=null
+ const changeResolution=(mode==='gallery')!==(next==='gallery')
  sound?.coast();mode=next;document.body.dataset.mode=next
+ if(changeResolution)resize()
  $('galleryButton').hidden=next!=='menu'&&next!=='over';$('chooser').hidden=next!=='gallery';if(next==='menu')practice=-1
  $('menu').hidden=next==='play';$('pause').hidden=next!=='play';$('abandon').hidden=!['pause','over'].includes(next)
  $('best').hidden=next==='play'||next==='gallery'
@@ -1309,7 +1321,12 @@ window.addEventListener('keydown',ev=>{
  if(k==='escape')closeGallery()
  if(k==='arrowright')pick(order[(order.indexOf(selected)+1)%order.length])
  if(k==='arrowleft')pick(order[(order.indexOf(selected)+order.length-1)%order.length])
- if(k==='r'&&viewingHeroes&&selected===20){$('formToggle').click();return}
+ const slot=['q','e','f','r','1','2','3','4'].indexOf(k)
+ if(viewingHeroes&&slot>=0&&!ev.ctrlKey&&!ev.metaKey&&!ev.altKey){
+  ev.preventDefault()
+  $('cards').children[slot%4].click()
+  return
+ }
  if(k==='enter'&&ev.target.closest('#cards')){ev.target.closest('[role=button]').click();return}
  if(k==='enter')applyGallery()
  return
@@ -1332,7 +1349,10 @@ document.querySelector('.dial').style.backgroundImage='url('+dials[0].material.m
 let aspect,portrait,horizon=.405,eye=3.05,camZ=5.29
 function resize(){
  renderCount=0;aspect=innerWidth/innerHeight;portrait=aspect<.96
- R.setPixelRatio(Math.min(devicePixelRatio,1.25,Math.sqrt((portrait?660000:1080000)/innerWidth/innerHeight))*resScale)
+ const gallery=mode==='gallery'
+ const budget=gallery?3840000:portrait?1400000:2304000
+ const density=Math.min(devicePixelRatio,2,Math.sqrt(budget/(innerWidth*innerHeight)))
+ R.setPixelRatio(density*(gallery?1:resScale))
  R.setSize(innerWidth,innerHeight);R.getDrawingBufferSize(U.view.value)
  rt.setSize(Math.min(460,Math.max(160,Math.ceil(U.view.value.x*.34))),Math.min(260,Math.max(96,Math.ceil(U.view.value.y*.34))))
  camera.fov=portrait?Math.max(65,2*Math.atan(.422/aspect)*180/Math.PI):63
@@ -1349,13 +1369,16 @@ function resize(){
  dawn.visible=false
 }
 function draw(dt){
- const impact=lastSkill===3?Math.exp(-(((actionAge-.42)/.143)**2)):lastSkill===0?.28*Math.exp(-(((actionAge-.17)/.087)**2)):0
- const bob=reduced?0:.017*Math.sin(strideClock*2)+.044*impact*Math.cos(actionAge*45)-footfall*.058+.054*Math.exp(-impactClock*11)*Math.sin(impactClock*46)
+ const heavy=player===3||player===9||player===14
+ const strikeTime=actionAge-actionSpan*contactTime
+ const weight=lastSkill===3?1:lastSkill===0?.39:lastSkill===2?.18:.09
+ const impact=weight*(heavy?1.24:1)*Math.exp(-((strikeTime/(heavy?.132:.091))**2))
+ const bob=reduced?0:.017*Math.sin(strideClock*2)+.044*impact*Math.cos(strikeTime*45)-footfall*.058+.054*Math.exp(-impactClock*11)*Math.sin(impactClock*46)
  camera.rotation.z=reduced?0:-lean*(.018+fly*.032)
  camera.zoom=reduced?1:1-.11*throttle()-.052*fly-.038*Math.min(1,dash*4)+.042*impact
  U.fxLight.value.z=Math.max(0,U.fxLight.value.z-dt*1.55)
  if(!U.fxLight.value.z&&onBike()){U.fxColor.value.set(0xff6b22);U.fxLight.value.set(x,-1.2,throttle()*1.1,.85)}
- if(mode==='play'&&sound&&!quiet&&!document.hidden)sound.motion(player,Math.min(1,speed()/16),fly,lean,Math.min(1,dash*4),jumpLift/2.22,1-flight/flightTime)
+ if(mode==='play'&&sound&&!quiet&&!document.hidden)sound.motion(player===20&&voidForm?21:player,Math.min(1,speed()/16),fly,lean,Math.min(1,dash*4),jumpLift/2.22,1-flight/flightTime)
  const sight=horizon-(reduced?.022:.073)*fly
  U.horizon.value=sight
  let close=reduced||onBike()?0:1-clamp((elapsed-.2)/.96)
@@ -1379,11 +1402,11 @@ function draw(dt){
  if(++renderCount%reflectionRate===0||renderCount<=2){
  ground.visible=false;sparks.visible=false;R.setRenderTarget(rt);R.render(scene,mirror);R.setRenderTarget(null);sparks.visible=true;ground.visible=true
  }
- const ultGlow=lastSkill===3&&actionAge<1.1?Math.sin(Math.PI*clamp(actionAge/1.1))*.18:0
+ const ultGlow=lastSkill===3&&actionAge<actionSpan?.12*impact+.045*Math.sin(Math.PI*actionAge/actionSpan):0
  const dashWarp=reduced?0:Math.max(throttle()*.65,Math.min(1,dash*2)*.42,fly*.26)
- const hitPulse=reduced||impactClock>=.35?0:1-impactClock/.35
+ const hitPulse=reduced?0:Math.max(.19*impact,1-impactClock/.35)
  postFX(scene,camera,0,0,innerWidth,innerHeight,{
-  bloom:reduced?.2:.46+ultGlow,
+  bloom:reduced?.17:.32+ultGlow,
   threshold:.76,
   exposure:1.08,
   vignette:.26,
@@ -1411,7 +1434,7 @@ function frame(now){
   const next=frameSum>1.22?Math.min(2,perfTier+1):frameSum<1.035?Math.max(0,perfTier-1):perfTier
   if(next!==perfTier){
    perfTier=next;reflectionRate=2+next
-   resScale=[1,.88,.74][next]
+   resScale=[1,.92,.84][next]
    rubble.count=[330,200,140][next]
    sparksGeo.setDrawRange(0,[1400,920,640][next])
    resize()
@@ -1527,8 +1550,7 @@ function renderCards(){
 }
 $('formToggle').onclick=()=>{
  if(selected!==20||!viewingHeroes)return
- stopCombo();previewVoid=!previewVoid;bosses[20].setForm(previewVoid)
- renderCards();previewSkill(3,false)
+ stopCombo();previewSkill(3)
 }
 function pick(i){
  if(mode!=='gallery')return
@@ -1561,17 +1583,17 @@ for(const i of order){
 for(let col of stones){
  const item=document.createElement('b');item.style.color='#'+col.toString(16).padStart(6,'0');$('gemRow').append(item)
 }
-function previewSkill(j,flipForm=true){
+function previewSkill(j){
  const curVoid=viewingHeroes&&selected===20&&previewVoid
  const s=activeKit(selected,curVoid)[j]
  previewContact=castBeat(selected,j,curVoid)[1]
  showFX.reset();previewAction=1;previewIndex=j;introTime=3;zoom=faceView=false;describeZoom()
- if(selected===20&&viewingHeroes&&j===3&&flipForm){
+ if(selected===20&&viewingHeroes&&j===3){
   previewVoid=!previewVoid;bosses[20].setForm(previewVoid);renderCards()
  }
  Array.from($('cards').children).forEach((el,i)=>el.classList.toggle('playing',i===j))
  showFX.trigger(selected,j,s.fx,formColor(selected,curVoid),0,0,new T.Vector3(-.31,.14,-.78))
- audioInit();effect('skill'+j,0,selected)
+ audioInit();effect('skill'+j,0,curVoid?21:selected,1.91*previewContact)
 }
 function renderGallery(dt){
  if(demoTime>=0){
@@ -1580,7 +1602,7 @@ function renderGallery(dt){
   if(prev<1.23&&demoTime>=1.23)effect('move',-.53,selected)
   if(prev<1.76&&demoTime>=1.76)previewSkill(2)
   if(prev<3.71&&demoTime>=3.71){
-   if(kits[selected].skills[2].fly||selected===14||selected===17)effect('land',0,selected)
+   if(kits[selected].skills[2].fly||selected===1||selected===14||selected===17)effect('land',0,selected)
    previewSkill(3)
   }
   if(demoTime>=5.69)stopCombo()
@@ -1603,7 +1625,7 @@ function renderGallery(dt){
  let b=bosses[selected],box=$('stage').getBoundingClientRect()
  b.root.rotation.y=spin+.124*Math.sin(studioTime*.77)+turn+(demoTime<0||reduced?0:.46*Math.sin(demoTime*1.12)+.31*dodge)
  const phase=poseTime(1-previewAction,previewContact),amount=previewAction>0?Math.min(1,phase*6,previewAction*3.4):0
- const lift=previewIndex===2&&(kits[selected].skills[2].fly||selected===14||selected===17)?Math.sin(Math.PI*phase):0
+ const lift=previewIndex===2&&(kits[selected].skills[2].fly||selected===1||selected===14||selected===17)?Math.sin(Math.PI*phase):0
  const up=lift*(selected===3?.77:.62)+enter*([2,5,7,8,10,16,20].includes(selected)?.114:selected===3?-.08:0)+(selected===20?.16:0)
  const framing=(sprint?0:1-portraitMix)*(1-amount)
  b.root.position.y=(selected===10?-1.21:.12)+up
@@ -1622,7 +1644,7 @@ function renderGallery(dt){
   b.root.position.y+=.036*Math.sin(pace*2)
  }else if(selected===10){
  b.root.rotation.y+=Math.PI
- if(previewIndex>=0)b.pose(studioTime,0,0,0,lift,amount,previewIndex===3?amount:0,previewIndex,amount)
+ if(previewIndex>=0)b.pose(studioTime,0,0,0,lift,amount,previewIndex===3?amount:0,previewIndex,amount,phase)
  else b.model.reveal(studioTime,.08,enter,portraitMix)
  b.shadow.visible=false
  }else if(previewIndex>=0&&previewAction>0)b.demo(studioTime,previewIndex,amount,lift,phase)
@@ -1631,8 +1653,9 @@ function renderGallery(dt){
  if(selected===11&&previewIndex===2)b.bike.fit()
  else if(previewIndex>=0)perform(b,selected,studioTime,0,0,lift,phase,0,0,previewIndex,phase,reduced,true)
  if(sound&&!quiet){
-  if(sprint)sound.motion(selected,.81,0,dodge,0,0)
-  else if(previewIndex===2)sound.motion(selected,.63,kits[selected].skills[2].fly?lift:0,0,kits[selected].skills[2].fly?0:amount,0,phase)
+  const voice=selected===20&&previewVoid?21:selected
+  if(sprint)sound.motion(voice,.81,0,dodge,0,0)
+  else if(previewIndex===2)sound.motion(voice,.63,kits[selected].skills[2].fly?lift:0,0,kits[selected].skills[2].fly?0:amount,0,phase)
   else sound.coast()
  }
  for(let j=0;j<2;j++){
@@ -1666,7 +1689,7 @@ function renderGallery(dt){
  halo.rotation.z=studioTime*.07+turn*.5;halo.material.opacity=.29+enter*.17;podium.rotation.z=-studioTime*.19
  studioCam.aspect=box.width/box.height
  focusMix+=(Number(zoom)-focusMix)*(reduced?1:1-Math.exp(-dt*12))
- const dist=1.31*lift+(previewIndex===3?.53*amount:0)+Math.max(selected>=11?[7.5,6.65,8.21,6.93,7.36,7.25,7.16,7.62,6.95,7.25][selected-11]:selected===4?7.67:6.6,selected>=11?(selected===13?7.93:selected===11?7.35:6.65)/studioCam.aspect:0,(selected===5?6.35:5.25)/studioCam.aspect)
+ const dist=1.31*lift+(previewIndex===3?.53*amount:0)+Math.max(selected>=11?[7.5,6.65,8.21,6.93,7.36,7.25,7.16,7.62,6.95,7.25][selected-11]:selected===4?7.67:selected===7?7.13:6.6,selected>=11?(selected===13?7.93:selected===11?7.35:6.65)/studioCam.aspect:0,(selected===5?6.35:5.25)/studioCam.aspect)
  studioCam.position.set(0,.26+.55*focusMix,dist+(Math.max(3.55,(selected===5?5.46:selected===3?5.25:4.26)/studioCam.aspect)-dist)*focusMix)
  const targetY=.668*focusMix+.29*lift
  ;(b.model||b).head.getWorldPosition(focal)
@@ -1676,12 +1699,14 @@ function renderGallery(dt){
  studioCam.position.z+=(focal.z+Math.max(selected===17?1.96:selected===18?2.23:selected===20?1.65:1.51,1.34/studioCam.aspect)-studioCam.position.z)*portraitMix
  studioCam.position.y+=(focal.y+.047-studioCam.position.y)*portraitMix
  studioCam.position.y-=(.48+.29*charge)*(1-focusMix)*(1-portraitMix)
- studioCam.position.z+=(.38*kick-.49*charge-.12*framing)*(1-focusMix)*(1-portraitMix)
+ const throwRoom=previewIndex===0?(selected===0?1.88:selected===4?1.36:0):previewIndex===3&&selected===10?1.3:0
+ studioCam.position.z+=(throwRoom*amount*Math.sin(Math.PI*phase)+.38*kick-.49*charge-.12*framing)*(1-focusMix)*(1-portraitMix)
  illuminate(studioTime,studioCam.aspect,formColor(selected,selected===20&&previewVoid),enter+kick+.4*amount,b.root.rotation.y)
  studioCam.lookAt(focal.x*portraitMix,targetY+(focal.y-targetY)*portraitMix,0);studioCam.updateProjectionMatrix()
  R.setViewport(0,0,innerWidth,innerHeight);R.setClearColor(0x010906);R.clear()
  postFX(studio,studioCam,box.x,innerHeight-box.bottom,box.width,box.height,{
-  bloom:reduced?.18:.42,
+  supersample:true,
+  bloom:reduced?.12:.23,
   threshold:.78,
   exposure:1.05,
   vignette:.2,
@@ -1753,5 +1778,15 @@ $('stage').onpointermove=e=>{if(dragX!==null){spin+=(e.clientX-dragX)*.014;dragX
 $('stage').onlostpointercapture=()=>dragX=null
 
 selectHero(player);setWords();motionIcon();modeSet('menu');resize()
+// Open a read-only gallery selection without changing the saved runner.
+const galleryLink=/^#hero-(\d{1,2})(?:-([0123]))?$/.exec(location.hash)
+if(galleryLink&&Number(galleryLink[1])<=21){
+ const id=Number(galleryLink[1]),silent=quiet
+ quiet=true
+ browse(true);pick(Math.min(20,id))
+ if(id===21){previewVoid=true;bosses[20].setForm(true);renderCards()}
+ if(galleryLink[2]!==undefined)previewSkill(Number(galleryLink[2]))
+ quiet=silent
+}
 try{R.compile(scene,camera);R.compile(studio,studioCam)}catch{}
 requestAnimationFrame(frame)

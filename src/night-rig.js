@@ -97,18 +97,32 @@ function maw(h,ven){
  const mouth=[[-.146,-.017],[-.072,-.047],[0,-.051],[.072,-.047],[.146,-.017],[.118,-.112],[.074,-.181],[0,-.212],[-.074,-.181],[-.118,-.112]]
  badge(h,0x490f25,mouth,.204,fabric,2.1)
  badge(h,0x06020c,mouth.map(([x,y])=>[x*.93,y*.9-.01]),.211,fabric,2.1)
+ const jaw=ven?g(h,0,0,0,'lower-jaw'):h
+ if(ven){
+  badge(jaw,0x640e36,[[-.122,-.116],[0,-.195],[.122,-.116],[.075,-.21],[0,-.236],[-.075,-.21]],.212,wet,2.1)
+  for(const s of sides)lock(jaw,ink,mirror([[0,-.236,.214],[.073,-.206,.206],[.121,-.116,.184],[.149,-.053,.101]],s),.017,wet)
+ }
  for(let n=-8;n<=8;n++){
  let x=n*.0155,f=x*x,z=.222-f*2.05
  for(let s of sides){
  const y=s===1?-.052+f*1.74:-.201+f*6.13
  const depth=(ven?.05:.079)*(1-.37*abs(n)/8)*(1.12+.23*sin(n*4+s))
- point(h,ven?0xfff3d2:0xbfc4d2,[x,y,z],[x*.91+.005*s,y-s*depth,z+.014],.011,skin)
+ point(s<0?jaw:h,ven?0xfff3d2:0xbfc4d2,[x,y,z],[x*.91+.005*s,y-s*depth,z+.014],.011,skin)
  }}
  if(ven){
  let tongue=g(h,0,-.144,.206)
  for(const s of sides)lock(tongue,s===1?0xc72e4b:0xea5f76,[[0,0,0],[-.078,-.02,.164],[-.182,-.141,.216],[-.208,-.26,.257],[-.116,-.373,.284],[.043,-.398,.315],[.12,-.303,.36]].map(([x,y,z])=>[x+s*.018,y,z]),.047,skin,.6)
  cord(tongue,0x721339,[[0,.012,.03],[-.078,.015,.164],[-.182,-.127,.223],[-.208,-.23,.268],[-.116,-.349,.292],[.042,-.378,.326]],.006,skin)
- return (t,p)=>{tongue.rotation.y=.32*sin(4*t);tongue.rotation.x=.16*sin(t*6)-p*.32;tongue.scale.z=.88+.2*sin(4*t)+p*.65}
+ return (t,p,run,slot,phase)=>{
+  const bite=slot===3?p:0,open=bite*Math.exp(-(((phase-.19)/.12)**2))
+  const snap=bite*Math.exp(-(((phase-.416)/.087)**2))
+  jaw.position.y=-.058*open+.085*snap+.003*sin(6*t)
+  jaw.position.z=.03*open+.021*snap
+  tongue.rotation.y=.32*sin(4*t)+open*.62
+  tongue.rotation.x=.16*sin(t*6)-p*.32
+  const pull=1-.86*snap
+  tongue.scale.set(pull,pull,(.88+.2*sin(4*t)+p*.65)*pull)
+ }
  }
  const locks=[]
  for(let j=0;j<24;j++){
@@ -121,21 +135,23 @@ function maw(h,ven){
 }
 function spiderFace(h){
  const lenses=[]
- sculpt(h,red,[[-.21,.052,.066,0,.093],[-.15,.098,.113,0,.064],[-.071,.141,.144,0,.036],[.034,.151,.167,0,.015],[.132,.139,.14],[.197,.083,.097],[.219,.028,.044]],leather,26)
- for(let s of sides){
- // The web follows the dome, narrowing around the nose.
- const web=(pts)=>cord(h,0x421426,mirror(pts,s),.0028,leather)
- web([[.008,-.016,.187],[.067,.082,.16],[.101,.131,.102],[.12,.139,.027]])
- web([[.012,-.033,.186],[.092,-.098,.147],[.104,-.131,.099]])
- for(let j=0;j<3;j++){
-  const y=.058+j*.044,z=.184-j*.019
-  web([[0,y,.003+z],[.038,y+.011,z-.004],[.074,y+.006,z-.023],[.111,y+.012,z-.061]])
-  web([[0,-y,.184-j*.005],[.041,-y-.008,.179-j*.005],[.084,-y+.005,.156-j*.01],[.116,-y+.019,.132-j*.013]])
+ const dome=[[-.218,.01,.024,0,.113],[-.21,.052,.066,0,.093],[-.15,.098,.113,0,.064],[-.071,.141,.144,0,.036],[.034,.151,.167,0,.015],[.132,.139,.14,0,0],[.197,.083,.097,0,0],[.219,.028,.044,0,0]]
+ sculpt(h,red,dome,leather,48)
+ // Evaluate the same cross-sections as the underlying mask.
+ function surface(angle,y){
+  const i=dome.findIndex(row=>row[0]>=y),a=dome[i-1],b=dome[i]
+  const sample=n=>mix(a[n],b[n],(y-a[0])/(b[0]-a[0]))
+  return [(sample(1)+.0015)*sin(angle),y,sample(4)+(sample(2)+.0015)*cos(angle)]
  }
+ for(const s of sides){
+  const web=fn=>cord(h,0x270f20,Array.from({length:13},(_,i)=>fn(i/12)),.00215,leather)
+  for(const dir of sides){
+   for(const slope of [.26,1.05,1.84])web(u=>surface(s*slope*u,dir*.203*u-.006))
+   for(let j=0;j<4;j++)web(u=>surface(s*u*1.84,dir*(.044+j*.045+.011*abs(sin(u*pi*2.5)))-.006))
+  }
  const frame=g(h);lenses.push(frame)
  const eye=[[.015,-.028],[.04,.014],[.09,.052],[.151,.105],[.146,.038],[.133,-.018],[.116,-.049],[.094,-.067],[.066,-.07],[.039,-.057]]
  for(let j=0;j<3;j++)badge(frame,[0x150b18,0xd78c1f,0xdff9ff][j],mirror(eye.map(([x,y])=>[mix(x,.082,.115*j),y*(1-.137*j)]),s),.194+j*.009,j===2?light:metal,2.46)
- cord(h,0x591325,mirror([[.012,.21,.065],[.023,.159,.125],[.037,.059,.18],[.011,-.023,.184],[.041,-.175,.166]],s),.003,leather)
  }
  return (t,power)=>{
   const open=.88-.18*power+.025*sin(t*2.2)
@@ -212,7 +228,11 @@ function limb(root,torso,s,k,c,m,size){
  const leg=g(root,.161*s*size,-.227,0),knee=g(leg,0,-.617,0),foot=g(knee,0,-.529,0)
  const A=g(a),B=g(el),C=g(leg),D=g(knee)
  for(const u of [A,B,C,D])u.scale.set(size,1,size)
- oval(A,c,0,-.051,0,.16,.173,.171,m)
+ sculpt(A,c,[[-.221,.078,.096,s*.034],[-.131,.145,.154,s*.016],[-.056,.17,.176],[.027,.158,.167,-.018*s],[.087,.126,.118,-.054*s],[.124,.047,.062,-.096*s]],m,26)
+ if(ven||sp){
+  lock(A,c,mirror([[.109,.008,.077],[.102,-.105,.113],[.063,-.222,.124],[.009,-.315,.126],[.021,-.403,.093]],s),.068,m)
+  lock(A,c,mirror([[.093,-.014,-.11],[.113,-.155,-.085],[.086,-.284,-.082],[.034,-.41,-.079]],s),.058,m)
+ }
  sculpt(A,c,[[-.479,.089,.096],[-.371,.115,.127],[-.275,.129,.151,0,.021],[-.147,.124,.113],[0,.111,.138]],m)
  sculpt(B,c,[[-.436,.07,.067],[-.312,.081,.084],[-.128,.136,.136],[-.023,.115,.11],[.04,.081,.09]],m)
  sculpt(C,c,[[-.658,.089,.104],[-.533,.133,.147],[-.299,.164,.184],[-.124,.169,.163],[.065,.133,.147]],m)
@@ -453,7 +473,7 @@ export function midnightRig(parent,k,wristPose){
  if(darts)for(const [i,d] of darts.entries()){d.rotation.set(0,1.45*(i?1:-1),t*.65);d.visible=q<.3}
  if(cape)cape(t,run,fly,lean,pose+u)
  wing.forEach((o,n)=>{const s=n?1:-1;o.rotation.y=s*(.78+.153*b-.56*pose-.46*u+air*(.36*sin(t*7)-.51));o.rotation.z=s*(.083*b+.19*u+.091*pose);o.scale.x=1-.36*run+.31*air})
- face?.(t,max(pose,q,u),run)
+ face?.(t,max(pose,q,u),run,j,phase)
  for(let fn of extras)fn(t,pose,sp?u:q,sp?q:u)
  if(gr){
   const {a,el,wrist,hand}=arms[0]

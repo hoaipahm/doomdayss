@@ -16,20 +16,30 @@ export function cyclorama(scene){
  float cloud=.46*noise(flow)+.28*noise(flow*2.3)+.17*noise(flow*5.6)+.09*noise(flow*13.);
  float rays=.85*noise(vec2(z*19.,t*.05))+.45*noise(vec2(z*68.,.1));
  float fog=pow(max(0.,1.-1.36*d),2.1)*(.32+1.75*cloud*cloud);
- vec3 tint=mix(dye,vec3(.22,.28,.48),.12);
- col+=tint*fog*(.34+rays*.22+burst*.22);
+ vec3 tint=mix(dye,vec3(.16,.24,.43),.18);
+ // Backlight the upper silhouette, keeping a dark break behind bright spells.
+ vec2 key=p-vec2(-.059,.13);
+ float halo=length(key*vec2(1.,.88));
+ float edge=exp(-abs(halo-.258)*12.)*(.45+.55*cloud);
+ col+=tint*(.14*fog+.09*rays*fog+.09*burst*fog+.14*edge);
+ col+=vec3(.03,.057,.095)*smoothstep(.13,.29,halo)*exp(-3.7*d);
+ col+=mix(vec3(.14,.18,.25),tint,.62)*exp(-6.4*halo)*(.4+cloud);
  col+=vec3(.042,.056,.105)*pow(max(0.,.84-abs(z+.16)),3.8)*rays;
  float shaft=exp(-abs(z-.09)*9.5)*(.08+.12*burst)*rays*smoothstep(-.4,.35,p.y);
  col+=mix(tint,vec3(1.,.94,.82),.28)*shaft;
- float panes=fract(z*6.);
- col+=tint*(.036*smoothstep(.94,1.,panes)+.028*step(.78,panes))*(.35+cloud)*smoothstep(.12,.4,d);
+ float mist=noise(flow*2.+cloud*3.)*noise(flow*4.-t*.04);
+ col+=mix(tint,vec3(.16,.22,.34),.41)*mist*.21*smoothstep(.04,.32,d);
+ col+=mix(tint,vec3(.95,.68,.39),.4)*.09*rays*exp(-30.*abs(z+.26))*smoothstep(-.17,.44,p.y);
  vec2 ground=vec2(p.x*3.2,p.y*96.);
  float ridges=noise(ground)+.4*noise(ground*3.4);
  vec2 fp=vec2(p.x*.82,(p.y+.375)*3.4);
  float fr=length(fp);
- float ring1=exp(-abs(fr-.26)*55.)*.45+exp(-abs(fr-.17)*65.)*.3;
+ float ring1=exp(-abs(fr-.26)*106.)*.51+exp(-abs(fr-.247)*188.)*.19;
+ ring1+=.16*exp(-abs(fr-.276)*96.)*smoothstep(.74,.82,cos(atan(fp.y,fp.x+.0001)*56.+t*.23));
  vec3 floorCol=vec3(.005,.009,.018)+tint*(.018+.13*exp(-abs(p.x)*5.2)*ridges*ridges+ring1*(.45+.55*burst));
  floorCol*=.25+.75*smoothstep(.02,.15,fr);
+ floorCol+=tint*exp(-abs(p.x)*12.)*ridges*.13;
+ floorCol*=1.-.83*exp(-dot(fp*vec2(4.,15.),fp*vec2(4.,15.)));
  col=mix(floorCol,col,smoothstep(-.385,-.295,p.y));
  for(int j=0;j<2;j++){
  vec2 q=p*(j==0?15.:28.)-t*vec2(.19,.35)*float(1+j);

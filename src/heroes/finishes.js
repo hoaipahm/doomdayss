@@ -1,0 +1,62 @@
+// Per-costume textile pitch, reflectance and edge tint. The source meshes retain
+// their authored colours, UVs, skeletons and per-vertex material classifications.
+const finishes=[
+ [0xa5c7df,48,.29,.13], // woven canvas
+ [0xa576ff,59,.21,.43], // kinetic weave
+ [0x8edfff,84,.75,.14], // ceramic lacquer
+ [0x96c74f,31,.12,.05], // rough hide
+ [0xa8dfff,50,.63,.22], // hammered armour
+ [0xffad58,34,.23,.18], // brocade
+ [0xffc86d,38,.55,.25], // etched plate
+ [0xffce74,54,.59,.19], // enamel
+ [0x9cbfff,41,.25,.23], // silk
+ [0xfe803c,76,.38,.28], // forged iron
+ [0x4dffb8,51,.64,.22], // patinated plate
+ [0xff6724,33,.32,.28], // charred leather
+ [0xd3e3ff,44,.18,.14], // linen
+ [0xff355c,24,.44,.39], // black carapace
+ [0x96a8fa,29,.66,.26], // wet membrane
+ [0xffbc42,68,.4,.18], // micro mesh
+ [0xcb75ff,45,.58,.31], // magnetized plate
+ [0xffbb48,55,.26,.12], // reinforced cloth
+ [0x64ffc8,36,.37,.22], // green silk
+ [0xff3824,87,.79,.29], // machined alloy
+ [0xffd38a,39,.36,.21]  // light-reactive suit
+]
+export function finishFor(id){return finishes[id]}
+
+export const surfaceDetail=`
+ if(finish.x>0.){
+  float pitch=finish.x,polish=finish.y;
+  float visibility=1.-smoothstep(.35,1.3,max(fwidth(uv.x),fwidth(uv.y))*pitch);
+  float fleck=(grit.g-.5)*.19+(grit.b-.5)*.08;
+  float edge=pow(1.-facing,2.8);
+  float grainMask=1.-smoothstep(.003,.017,max(fwidth(uv.x),fwidth(uv.y)));
+  if(abs(style-1.)<.25){
+   // Retain warm half-tones around the nose and the jaw under a cold rim.
+   value+=base*vec3(.081,.023,.014)*(1.-key)*facing;
+   value*=1.+.26*fleck*grainMask;
+  }else if(abs(style-5.)<.25){
+   float lock=pow(max(0.,1.-abs(N.y-.42)),7.);
+   value+=base*(lock*.21+fleck*.34)*grainMask;
+  }else if(abs(style-2.)<.25||abs(style-8.)<.25){
+   float scratch=sin((uv.y+uv.x*.18)*pitch*5.+grit.b*2.8);
+   float reflected=pow(nh,112.)+.46*pow(nh2,65.);
+   value*=.85+.16*polish+visibility*(.048*scratch+.33*fleck);
+   value+=mix(base,vec3(.96,.96,1.),.42)*reflected*.48*polish;
+   value+=edgeTint*edge*finish.z*.58;
+  }else if(style<.25||abs(style-3.)<.25||abs(style-9.)<.25){
+   vec2 thread=uv*pitch;
+   float twill=sin((thread.x+thread.y)*3.14159)*cos((thread.x-thread.y)*5.44);
+   float stitch=smoothstep(.77,.96,cos(thread.x*3.14159)*cos(thread.y*5.44));
+   value*=.96+visibility*(.084*twill+.18*stitch)+fleck*.35*grainMask;
+   value+=edgeTint*(edge*.53+pow(nh,24.)*.21)*finish.z;
+  }else if(abs(style-7.)<.25||abs(style-10.)<.25){
+   float membrane=sin(uv.x*36.+sin(uv.y*27.)*3.+grit.b);
+   value+=edgeTint*(.39+.21*membrane)*edge*finish.z;
+   value+=vec3(.12,.13,.16)*pow(nh,104.)*polish;
+  }else if(abs(style-4.)<.25){
+   value=mix(value,base*1.77,.24);
+  }
+ }
+`

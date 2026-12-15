@@ -152,11 +152,11 @@ export function radiance(scene,studio=false){
  function finish(){detail.finish();
  geo.setDrawRange(0,cursor/6);buffer.clearUpdateRanges();if(cursor)buffer.addUpdateRange(0,cursor);buffer.needsUpdate=true;return cursor/36
  }
- function trigger(id,i,key,c,x,y,target){
+ function trigger(id,i,key,c,x,y,target,contacts=[],road=0){
  const [span,contact]=castBeat(id,i,id===20&&['voidHand','tendrils','shadowRift','solarDawn'].includes(key))
  const life=studio?1.91:span
  if(spells.length>=8)spells.shift()
- spells.push({id,i,key,c,x,y,target:target.clone(),life,age:0,clock:0,contact})
+ spells.push({id,i,key,c,x,y,target:target.clone(),contacts,road,life,age:0,clock:0,contact})
  }
  function impact(x,y,z,c,strong=false){
  if(impacts.length>=14)impacts.shift()
@@ -524,7 +524,7 @@ export function radiance(scene,studio=false){
  sparks(X,Y,Z+.23,(.48+2.6*r)*(ult?1.56:1),c,o,r,ult?42:24,.67)
  }
  }
- function animate(dt,px,py,rig=null){
+ function animate(dt,px,py,rig=null,road=0){
  source=rig;detail.bind(rig,dt)
  const base=intensity
  intensity=base*(studio?.47:1)/Math.pow(max(1,spells.length),.65)
@@ -532,8 +532,8 @@ export function radiance(scene,studio=false){
  const s=spells[j];s.clock+=dt;s.age=s.life*poseTime(s.clock/s.life,s.contact)
  if(s.age>=s.life)spells.splice(j,1);else {
    const strength=1/Math.pow(max(1,spells.length),.46)
-   detail.skill(s,px,py,strength)
-   intensity=base*(studio?.32:.57)*strength*(s.i===3?.77:1)
+   detail.skill(s,px,py,strength,road)
+   intensity=base*(s.id===10?(studio?.32:.57):(studio?.21:.41))*strength*(s.i===3?.77:1)
    paint(s,px,py)
   }
  }
@@ -903,7 +903,7 @@ export function radiance(scene,studio=false){
  }
  break
  case 7:
- spark(P,alt,1.19,.9)
+ spark(P,alt,.52,.39)
  for(let j=0;j<18;j++){
  const v=tau*j/18+a*.37,d=1.21+.21*sin(j*7.21+a*1.53)
  sprite(14,d*cos(v),.41+d*sin(v),-.43,.095,.51+.46*entry,j%3?c:alt,base,v-pi/2)

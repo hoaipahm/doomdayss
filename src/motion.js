@@ -1,3 +1,4 @@
+import {castPose} from './heroes/cast-pose.js'
 // Dynamics are visual only. Contact, invulnerability and lane tests stay on the simulation clock.
 const {sin,cos,PI,abs,min,max}=Math
 const cap=t=>min(1,max(0,t)),beat=(t,mid,width)=>Math.exp(-(((t-mid)/width)**2))
@@ -137,4 +138,5 @@ export function perform(body,k,t,cycle,bank,air,phase,jump,land,slot,f,calm,stag
   }
   if(move&&!air){a.rotation.x+=.38*s*combo;leg.rotation.x-=.34*s*combo}
  }
+ if(active)castPose(body.model||body,k,slot,f,scale)
 }

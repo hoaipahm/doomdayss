@@ -1,3 +1,4 @@
+import {castDetails} from './effects/cast-details.js'
 // World-space ribbons, solid facets and glints. A single premultiplied pass
 // keeps black ink, coloured glass and additive cores in submission order.
 import * as T from 'three'
@@ -172,6 +173,16 @@ export function nova(scene,studio,colors,accents,stones){
   for(let i=0;i<2;i++){
    const L=model.arms[i],s=L.s,hand=joint(L.center),foot=joint(L.foot,0,-.137,0),key=unit*32+i*8
    const wind=studio?-.77:1.72
+   if(id===20&&!quiet){
+    const dark=model.getVoid?.(),edge=dark?0x9756f6:0xffb029
+    stream(key,foot,s,wind*1.65,.16,dark?0x0c0617:gold,.95,1.51)
+    stream(key+1,hand,s,wind*1.31,.075,edge,.84,.9)
+    for(let j=0;j<3;j++){
+     const u=frac(t*1.88+j/3)
+     const at=add(foot,s*(.21+u*.36),-.18-.86*u,wind*u*1.4)
+     line(at,add(at,s*.07,-.29,wind*.32),.059,edge,pulse(u))
+    }
+   }
    if(id===19){
     const end=add(foot,s*.23-lean*.26,-1.8*scale,wind*.91)
     path(11,u=>mid(foot,end,u),.223,0xff092a,1.03,2)
@@ -216,7 +227,7 @@ export function nova(scene,studio,colors,accents,stones){
    if(id===7||id===12||id===13){
     const sun=id===7,lunar=id===12
     let tip=add(root,s*(lunar?1.14:1.53),lunar?.28:.68+.24*sin(t*6),.09)
-    if(model.wings?.[i])tip=sun?joint(model.wings[i].children[2],0,1.15,0):joint(model.wings[i],s*1.57,.89,0)
+    if(model.wings?.[i])tip=sun?joint(model.wings[i],s*.54,1.27,0):joint(model.wings[i],s*1.57,.89,0)
     if(lunar)tip=hand
     const edge=sun?0xffc13e:lunar?0xc2f6ff:0xff183e
     stream(key,tip,s,wind*1.18,.149,edge,1,.7*scale)
@@ -608,143 +619,81 @@ export function nova(scene,studio,colors,accents,stones){
  // predictable preview endpoint when the player is looking at the front.
  // Follow the casting hand during anticipation, then move the motif to the hit.
  // All strokes share the existing dynamic buffers and depth ordering.
- function signatureCast(id,i,key,p,ground,aim,hand,f,k,a,c,alt){
-  if(quiet||k<.03)return
-  const attack=i===0,guard=i===1,move=i===2,ult=i===3
-  const u=ease((f-.13)*1.65),size=(ult?1.36:guard?.72:move?.89:1)*k
-  const center=guard?p:move?ground:studio?add(p,0,-.18,-.66):mid(p,aim,u)
-  const count=low?4:8
-  for(const side of sides){
-   const palm=hand(side>0?1:0),spin=side*a
-   const root=guard?palm:move?add(ground,.44*side,.14):center
-   const tip=pol(root,size,spin,.66,.42)
-   switch(id){
-    case 0: // Painted shield arcs converge on the star.
-     arc(root,size,spin,side*2.23,.066,red,k,move?.25:.95)
-     arc(root,size*.87,spin,side*2.23,.035,white,k,move?.25:.95)
-     if(guard||ult)crest(root,.33*size,5,spin,white,k)
-     break
-    case 1: // Kinetic plates contract on block, expand on discharge.
-     if(attack)break
-     for(let j=0;j<count;j++){
-      const b=side*(j+.5)*P/count,d=(guard?1-u:u)*.88+.37
-      const v=pol(center,d,b,move?.24:.84,.33)
-      tri(v,pol(center,d+.19*k,b-.16,.75),pol(center,d+.19*k,b+.16,.75),0x914bff,k*.68)
-     }
-     break
-    case 2: { // Repulsor pulse rings perpendicular to thrust.
-     const src=ult&&rig?joint(rig.torso,0,.37,.24):palm
-     if(attack&&side<0)break
-     for(let j=0;j<3;j++){
-      const q=frac(f*1.8+j/3),v=move?add(root,0,-q*.4,q*1.36):guard?mid(src,p,q):mid(src,aim,q)
-      arc(v,(.13+.27*q)*(ult?1.7:1),spin+j,4.7,.039,blue,pulse(q),move?.3:1)
-     }
-     break
-    }
-    case 3: // Gamma compression and ground debris.
-     for(let j=0;j<count;j++){
-      const q=frac(j*.31+f),v=add(guard?p:ground,side*(.48+q*size),guard?q*1.64:1.15*pulse(q)*size,j*.14-.6)
-      shard(v,.16*pulse(q),spin+j,guard?green:0x778748,k,.63)
-     }
-     break
-    case 4:
-     bolt(add(root,side*.74,ult?2.8:.86,-.22),move?tip:root,.12,move?spectrum[side+3]:blue,k,side,8)
-     break
-    case 5:
-     for(let j=0;j<3;j++)arc(root,size*(.61+.13*j),spin+j*2.09,1.68,.042,move?gold:0xff9534,k,.84,side*.36)
-     break
-    case 6:
-     for(let j=0;j<5;j++)glint(pol(root,size,spin+j*D/5,.62,side*.65),.19*k,stones[j],k)
-     break
-    case 7:
-     for(let j=0;j<count;j++){
-      const b=side*(j+.5)*P/count
-      tri(pol(root,size,b-.11),pol(root,size,b+.11),pol(root,size*(1.28+.2*sin(a+j)),b),j%2?fire:gold,.74*k)
-     }
-     break
-    case 8:
-     path(18,v=>pol(root,size*(1-v*.8),spin+side*v*D,.74,v*.63),.055,alt,k,2)
-     glint(tip,.28*k,c,k)
-     break
-    case 9:
-     for(let j=0;j<4;j++){
-      const v=add(root,side*(.37+j*.23),.24*pulse(f-j*.07),j*.18)
-      shard(v,.44*size,.2*side,0x9aabc2,k,.63)
-      line(v,add(v,0,.44*size),.052,fire,k)
-     }
-     break
-    case 11:
-     for(let j=0;j<count;j++){
-      const v=pol(root,size,spin+j*P/count,.5,.54)
-      line(v,add(v,.14*sin(j+a),.49*size),.109,fire,k)
-     }
-     break
-    case 12:
-     arc(root,size,spin,2.58,.14,white,k)
-     arc(root,size*.86,spin+.21,2.15,.035,blue,k)
-     break
-    case 13:
-     path(15,v=>add(root,side*size*v,.72*size*sin(v*5+a),-.36*v),.124,night,k,2)
-     path(15,v=>add(root,side*size*v,.72*size*sin(v*5+a)+.046,-.36*v),.033,red,k,2)
-     break
-    case 14:
-     for(let j=0;j<3;j++){
-      const strand=v=>add(root,side*v*size,.35*sin(a+j+v*6)*v,v*.65)
-      path(13,strand,.14,night,k,2)
-      glint(strand(1),.12*k,white,k)
-     }
-     break
-    case 15:
-     if(guard)for(let j=0;j<4;j++){
-      const v=add(p,side*(.32+j*.13),1.07-j*.087)
-      line(v,add(v,side*.105,.25*k),.035,gold,k)
-     }
-     else if(!ult)path(14,v=>add(mid(palm,aim,v),.079*side*sin(18*v),.36*pulse(v)*(1-u)),.038,white,k)
-     break
-    case 16:
-     arc(root,size,spin,4.8,.051,c,k,.35,side*.84)
-     shard(tip,.27*k,spin,0xb6d4ec,k,.46)
-     break
-    case 17:
-     if(guard)break
-     for(let j=-1;j<=1;j++){
-      const v=add(root,side*(j*.117-.52),.65,-.07)
-      line(v,add(v,side*1.04*u,-1.38*u,.15),.051*k,white,k)
-     }
-     break
-    case 18:
-     for(let j=0;j<3;j++)shard(pol(root,size,spin+j*.37,.91,.23),.34*k,spin+j*.37,gold,k,.23,0x113a31)
-     break
-    case 19:
-     for(let j=0;j<3;j++){
-      const b=side*P+j*P/3
-      line(pol(root,size,b),pol(root,size,b+.83),.049,red,k)
-     }
-     break
-    case 20: {
-     const dark=['voidShift','voidHand','tendrils','shadowRift'].includes(key)
-     const v=add(root,side*.38,.47)
-     arc(v,size,spin,4.65,dark?.17:.065,dark?night:gold,k,.96,side*.32)
-     if(dark)arc(v,size*1.07,spin,4.65,.035,0xa777ff,k,.96,side*.32)
-     else glint(tip,.42*k,white,k)
-     break
-    }
-   }
-  }
+ const accentsForCast=castDetails({add,mid,pol,path,line,loop,arc,glint,tri,shard,cell,crest,bolt,seal})
+ function skill(s,x,y,strength,road=0){
+  const previous=power
+  renderCast(s,x,y,strength,road)
+  power=previous
  }
- function skill(s,x,y,strength){
+ function renderCast(s,x,y,strength,road){
   const {id,i,c,target}=s,f=cl(s.age/s.life),k=pulse(f),a=f*D
   const o=cl(f*12)*cl((1-f)*3.6)
   if(o<.008)return
   power=strength*o*(studio?.91:.93)
   const alt=accents[id],p=[x,y+1.16,0],ground=[x,studio?-1.37:.072,0]
-  const aim=studio?add(p,1.08*cos(.67+a*.41),-.37+.8*sin(a*.76),.84):[target.x,target.y,target.z+.13]
+  const aim=!studio?[target.x,target.y,target.z+.13]:id===10?
+   add(p,1.08*cos(.67+a*.41),-.37+.8*sin(a*.76),.84):
+   add(p,([4,11,13,16].includes(id)?-1:1)*(.86+.14*sin(a*.5)),-.35+.23*sin(a*.76),.58)
   const centre=studio?add(p,0,.055,-.61):aim
   const altCentre=studio?add(p,0,-.15,.91):aim
   const hand=(j)=>rig?.arms?joint(rig.arms[j].center):add(p,j?-.73:.73,.1,0)
   const h=hand([4,11,13,16].includes(id)?0:1),ult=i===3
   const zoom=studio?1:min(2.19,1+abs(aim[2])*.067)
-  if(id!==10)signatureCast(id,i,s.key,p,ground,aim,hand,f,k,a,c,alt)
+  {
+   const foot=side=>rig?.arms?joint(rig.arms[side>0?1:0].foot,0,-.1):add(ground,.21*side)
+   const chest=rig?joint(rig.torso,0,.43,.247):p
+   const head=rig?joint(rig.head,0,0,.17):add(p,0,.84)
+   const hammer=id===4&&rig?.hammer?.visible?joint(rig.hammer,0,.4):null
+   accentsForCast(s,p,ground,aim,hand,foot,chest,head,f,road,low,quiet,studio,hammer)
+   power*=studio?.73:.82
+  }
+  if(id===7){
+   // Keep the centre of the pose readable during charging and recovery.
+   if(i===0){
+    const end=mid(h,aim,ease(f*1.79))
+    for(const side of sides)path(22,u=>add(mid(h,end,u),.105*side*sin(u*D+a)*pulse(u),.105*side*cos(u*D+a)*pulse(u),0),.024,gold,k,1)
+   }else if(i===1){
+    for(const side of sides){
+     const palm=hand(side>0?1:0)
+     path(22,u=>add(mid(palm,p,u),side*.21*pulse(u),.32*pulse(u),.15),.048,gold,k,1)
+     for(let j=0;j<7;j++){
+      const v=frac(f+j/7),q=add(p,side*(.52+.42*sin(P*v)),1.94*v-.98,-.26+.28*cos(v*D))
+      shard(q,.14*pulse(v),P*.5+side*.32,gold,k,.39,fire)
+     }
+    }
+   }else if(i===2){
+    for(const side of sides)for(let j=0;j<6;j++){
+     const v=frac(f*1.26+j/6),q=add(p,side*(.66+v*.82),.53-v*1.84,-.32)
+     shard(q,.21*pulse(v),side*.68+P/2,white,k,.16,gold)
+    }
+   }
+  }
+  if(id===8){
+   const violet=0xb185ff,ice=0x87eaff
+   if(i===0){
+    const tip=mid(h,aim,ease(f*2))
+    for(const side of sides)path(18,u=>add(mid(h,tip,u),side*.14*sin(a+u*D)*pulse(u),side*.14*cos(a+u*D)*pulse(u),0),.034,ice,k,1)
+    glint(tip,.48*k,white)
+   }else if(i===1){
+    for(let j=0;j<6;j++){
+     const b=j*D/6+a*.31
+     arc(p,.91+.19*k,b,.86,.042,violet,k,1.16,.3)
+     shard(pol(p,.94+.19*k,b,1.16,.3),.137,b,ice,k)
+    }
+   }else if(i===2){
+    for(const side of sides)for(let j=0;j<3;j++){
+     const start=hand(side>0?1:0)
+     path(24,u=>add(start,side*(.22*j+.43*sin(u*P)),.22*cos(u*D+a+j)-u*.44,(studio?-.98:3.4)*u),.072-j*.019,j===1?ice:violet,k,1)
+    }
+   }else{
+    for(let j=0;j<3;j++){
+     const center=add(centre,(j-1)*(studio?.78:1.7),.68+.14*cos(j*P),0)
+     const v=cl((f-j*.06)*1.48)
+     arc(center,.42+.29*v,-a+j,D*.82,.044,ice,pulse(v),.43,.53)
+     glint(pol(center,.42+.29*v,-a+j,.43,.53),.34,white,pulse(v))
+    }
+   }
+  }
   // Illusions use split trajectories. Each additional blade comes from a double.
   if(id===18){
    const jade=0x29fa78,sun=0xffe38a
@@ -1230,7 +1179,7 @@ export function nova(scene,studio,colors,accents,stones){
     loop(place,(studio?1.9:3.4)*ease(f),.11,id===3?0x76ff4a:fire,.9)
     for(let j=0;j<16;j++){
      let b=j*D/16,r=(studio?1.58:2.55)*(.55+.47*release),q=pol(place,r,b,0,1)
-     const u=cl(f*1.54-(j%4)*.091),height=pulse(u)*(id===3?1.12:1.42)
+     const u=cl(f*1.54-(j%4)*.091),height=pulse(u)*(id===3?(studio&&sin(b)>0?.29:1.05):1.42)
      let e=add(q,.34*cos(b),height*(1.22+.94*frac(.32*j)),.28*sin(b))
      if(u>0&&u<1){
       tri(q,add(q,.30,0,.18),e,id===3?0x58663e:0x763b25,.88)
@@ -1319,6 +1268,11 @@ export function nova(scene,studio,colors,accents,stones){
      line(q,e,.18,gold,1.31)
      shard(pol(impact,r*1.21,b),(.16+.39*frac(7.63*j))*r,b,alt,.94,.22,fire)
     }
+    for(let j=0;j<6;j++){
+     const angle=j*D/6-a*.42
+     arc(impact,r*1.18,angle,.72,.032,fire,k)
+     glint(pol(impact,r*1.18,angle),.25,gold,k)
+    }
     arc(impact,r*1.089,a*2,3.52,.084,fire,1)
     glint(pol(impact,r,a),1.16,white)
    }
@@ -1402,7 +1356,9 @@ export function nova(scene,studio,colors,accents,stones){
    }
    if(id===14){
     for(let j of sides){
-     const jaw=u=>add(altCentre,u*1.48*size,j*(1.39-.91*pulse(f)-.31*u*u)*size,.05)
+     const clampBite=Math.exp(-(((f-.42)/.14)**2))
+     const center=studio?add(p,0,-.63,.7):altCentre
+     const jaw=u=>add(center,u*1.22*size,j*(.86-.57*clampBite-.13*u*u)*size,.05)
      for(let m=-9;m<=9;m++){
       const u=m/10,v=jaw(u),w=jaw(u+.1),tip=add(mid(v,w,.5),-.063*u,-j*(.21+.24*frac(.71*m))*size,.12)
       tri(v,w,tip,0xd6e5f3,.88);line(v,tip,.041,white,1)

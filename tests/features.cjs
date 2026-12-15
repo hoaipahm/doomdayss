@@ -14,6 +14,22 @@ function tick(sec,auto=false){
 }
 function db(){return JSON.parse(localStorage.getItem('cf.chronicle.1'))}
 window.test={
+ contacts(){
+  const trigger=fx.trigger
+  let args
+  fx.trigger=(...values)=>{args=values;trigger(...values)}
+  try{
+   for(const id of [2,10]){
+    go(id)
+    events.splice(0,events.length,...[10,22,34].map(at=>({at:scroll+at,safe:0,bad:[-1,1],type:['gate','wall'],lives:[999,999]})))
+    cast(id===2?3:0)
+    test(args[0]===id&&args[8]===scroll,'cast origin')
+    const hits=args[7]
+    test(hits.length===(id===2?6:2),'contact count')
+    hits.forEach(({x,z,row},i)=>test(x===(i%2?2:-2)&&row===(i>>1)&&z===-10-row*12,'contact location'))
+   }
+  }finally{fx.trigger=trigger}
+ },
  effects(){
  const counts=[]
  for(let p=0;p<21;p++){
@@ -21,7 +37,8 @@ window.test={
  for(let j=0;j<4;j++){
  fx.reset();spells.reset();cast(j);test(uses[j]===1,'cast failed '+p+'/'+j)
  for(let k=0;k<4;k++){
- fx.begin(t,false,false);fx.animate(.14,x,0,hero)
+ // Sample within the actual lifetime, including short casts such as Panther Q.
+ fx.begin(t,false,false);fx.animate(actionSpan/5,x,0,hero,scroll)
  let count=fx.finish()
  test((count>0||fx.stats().vertices>0)&&fx.stats().finite&&!fx.stats().overflow&&count<2200,'effect failed '+p+'/'+j)
  const mesh=scene.children.find(o=>o.renderOrder===8&&o.geometry?.attributes.tint)
@@ -74,7 +91,7 @@ window.test={
 const code=require('esbuild').buildSync({stdin:{contents:src,resolveDir:process.cwd()+'/src'},bundle:true,write:false,minify:true}).outputFiles[0].text
 const game=fs.readFileSync('Crownfall-Nexus.html','utf8')
 const path=process.cwd()+'/features.html'
-fs.writeFileSync(path,game.slice(0,game.indexOf('<script>'))+'<script>'+code.replace('SKYDATA',fs.readFileSync('sky.jpg').toString('base64'))+'</script></body></html>')
+fs.writeFileSync(path,game.slice(0,game.indexOf('<script>'))+'<script>'+code.replace('SKYDATA',fs.readFileSync('assets/sky.jpg').toString('base64'))+'</script></body></html>')
 ;(async()=>{
  const b=await chromium.launch({executablePath:process.env.CHROME||chromium.executablePath(),args:['--no-sandbox','--enable-unsafe-swiftshader','--use-angle=swiftshader']})
  const p=await b.newPage({viewport:{width:1152,height:680}})
@@ -83,6 +100,7 @@ fs.writeFileSync(path,game.slice(0,game.indexOf('<script>'))+'<script>'+code.rep
  p.on('console',e=>{if(e.type()==='error')errors.push(e.text().slice(0,500))})
  async function snap(name){await p.waitForTimeout(265);await p.screenshot({path:name+'.jpg',quality:94})}
  await p.goto('file://'+path)
+ await p.evaluate(()=>test.contacts())
  let counts=await p.evaluate(()=>test.effects());assert.equal(counts.length,84)
  console.log('effects',counts.length,Math.min(...counts),Math.max(...counts))
  console.log('history',await p.evaluate(()=>test.history()))

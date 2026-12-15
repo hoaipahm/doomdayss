@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {g,shape,skin,light,hair,oval,lock,white} from './tailor.js'
+import {g,shape,skin,light,hair,oval,lock,white,leather} from './tailor.js'
 
 const {sin,cos,PI,exp,abs,sqrt,max,min}=Math
 const bell=x=>exp(-x*x)
@@ -28,7 +28,18 @@ function grid(parent,columns,rows,sample,material){
  shape(parent,geo,white,0,0,0,1,1,1,material)
 }
 
+// Tessellate across the temples so the mask wraps close to the eye sockets.
+export function visorPanel(h,side,color){
+ grid(h,36,14,(u,v)=>{
+  const x=.154*u
+  const lower=-.035-.019*bell(x/.018)-.006*bell((x-.112)/.023)+.036*u**9
+  const y=blend(lower,.11-.052*u**3,v)
+  const z=.172-.005*u-.098*u**5+.008*bell(x/.022)-.021*v**4
+  return [x*side,y,z,color,.85+.15*v]
+ },leather)
+}
 export function anatomy(h,id,profile,base,ink,roots){
+ const regent=id===7
  const cap=id===0,hulk=id===3,doc=id===5,titan=id===6,loki=id===18,sun=id===20
  const [chin,tip,jaw,bone,temple,fore]=profile
  const eyeX=hulk?.071:titan?.073:cap?.064:loki?.058:.061
@@ -36,9 +47,9 @@ export function anatomy(h,id,profile,base,ink,roots){
  const span=hulk?.033:titan?.035:cap?.033:.031
  const wide=hulk||titan
  const mouthY=hulk?-.112:titan?-.104:doc?-.111:-.102
- const mouthW=wide?.081:loki?.055:.058
- const noseW=hulk?.034:titan?.031:doc?.019:.022
- const mouth=(x,s)=>mouthY-(titan?.008:.01)*x*x+(loki?.009*s:0)*x*x+.0016*bell((x-.25)/.19)
+ const mouthW=regent?.052:wide?.081:loki?.055:.058
+ const noseW=regent?.025:hulk?.034:titan?.031:doc?.019:.022
+ const mouth=(x,s)=>mouthY-(regent?.003:titan?.008:.01)*x*x+(loki?.009*s:0)*x*x+.0016*bell((x-.25)/.19)
  const jawline=[[chin,tip,.143],[chin+.011,tip+.018,.155],[chin+.036,(tip+jaw)*.56,.162],
   [chin+.061,jaw*.96,.16],[-.106,jaw,.16],[-.062,blend(jaw,bone,.65),.161],
   [-.022,bone,.163],[.024,temple,.16],[.088,temple,.162],[.136,fore,.149],
@@ -65,51 +76,93 @@ export function anatomy(h,id,profile,base,ink,roots){
   const groove=titan?bell((y+.19)/.053)*bell(u/.116)*(.5+.5*cos(u*292))**2:0
   const relief=-.009*groove+.016*cheek-.01*socket+(wide?.022:.014)*brow-.009*hollow+
     (doc?.039:.031)*ridge+.032*tip+.016*wing+.009*chinMass+.006*lipMass-
-    .003*fold+.006*bell(u/.064)*bell((y+.094)/.027)
-  const shade=1-.48*groove-.4*socket-.19*hollow-.12*fold-.35*bell((y+.063)/.006)*bell(nx*.67)
+    (regent?.001:.003)*fold+.006*bell(u/.064)*bell((y+.094)/.027)
+  const shade=1-.48*groove-.4*socket-.19*hollow-(regent?.04:.12)*fold-.35*bell((y+.063)/.006)*bell(nx*.67)
     -.24*bell((dy+.021)/.008)*bell(lip*1.44)-.18*bell(dy/.01)*bell(lip)+.09*cheek
   return [d*plane+relief*plane,shade]
  }
  const depth=(x,y)=>surface(x,y,...contour(y))[0]
  // Concentrate samples around the eyes, nose and mouth, away from the hair.
- grid(h,64,68,(u,v)=>{
+ const flesh=new T.Color(base),lipTint=new T.Color(titan?0x602a61:hulk?0x354922:0x9a483e)
+ const shadow=new T.Color(titan?0x56225d:hulk?0x374721:0x853c32)
+ const stubble=new T.Color(doc?0x301d25:id===4?0x422116:0x573834)
+ grid(h,regent||id===4?104:80,regent||id===4?106:84,(u,v)=>{
   const y=v<.18?blend(chin,-.136,v/.18):v<.84?blend(-.136,.076,(v-.18)/.66):blend(.076,.221,(v-.84)/.16)
   const [w,d]=contour(y),theta=(u-.5)*PI
   const x=w*(theta*.52+sin(theta)*.48)/(.52*PI*.5+.48)
   const [z,shade]=surface(x,y,w,d)
-  return [x,y,z,base,shade]
+  if(regent){
+   const lip=Math.abs(x)/mouthW,dy=y-mouth(lip,Math.sign(x))
+   const lips=bell(dy/.011)*bell(lip**2)
+   const chin=clamp((-y-.134+Math.abs(x)*.26)/.049)
+   const sideburn=clamp((Math.abs(x)+.62*(-y)-.134)/.038)*clamp((-y+.04)/.08)
+   const beard=max(chin,sideburn)*(.76+.036*sin(x*1209+y*796)*cos(x*386-y*511))
+   const tint=new T.Color(base).lerp(new T.Color(0x883732),lips*.82).lerp(new T.Color(0x231a21),beard)
+   return [x,y,z+.0005*lips,tint,shade]
+  }
+  const a=abs(x),lip=a/mouthW,dy=y-mouth(lip,Math.sign(x))
+  const arch=bell((a-eyeX)/.047)*bell((y-eyeY+.013)/.022)
+  const cheek=bell((a-.093)/.045)*bell((y+.048)/.029)
+  const tint=flesh.clone().lerp(shadow,.37*arch+.15*cheek)
+  const lips=bell(dy/.012)*bell(lip**2)
+  if(!hulk)tint.lerp(lipTint,.72*lips)
+  if(cap||doc||id===4){
+   const beard=clamp((-y-.118+a*.24)/.071)*clamp((z-.034)/.074)
+   const whiskers=cos(547*x+115*y+1.24*sin(138*x-37*y))
+   const length=id===4?clamp((-y-.124+a*.43+.004*whiskers)/.026):beard
+   tint.lerp(stubble,length*(cap?.29:doc?.55:.99)*(.944+.055*whiskers))
+   if(id===4&&length>0)return [x,y,z+length*(.006+.00083*whiskers),tint,shade*(.94+.053*whiskers)]
+  }
+  const crease=wide||doc?bell((y-.091+.011*cos(x*31))/.003)*bell(a/.097):0
+  return [x,y,z-.0014*crease,tint,shade*(1-.22*crease)]
  },skin)
  grid(h,20,18,(u,v)=>{
   const y=blend(chin,.221,v),[w,d]=contour(y)
   return [w*cos(PI*u),y,-d*sin(PI*u),base,.86]
  },skin)
  const slots=h.userData.eyes=[]
- const iris=loki?0x46ab80:doc?0x538d91:hulk?0xbacb43:titan?0x65b4ec:0x41789f
+ const iris=regent?0xe69532:loki?0x46ab80:doc?0x538d91:hulk?0xbacb43:titan?0x65b4ec:0x41789f
  for(const side of [-1,1]){
   const x=side*eyeX
   const pivot=g(h,x,eyeY,0,'eyelids')
   slots.push(pivot)
-  const slope=hulk?.011:titan?.009:loki?.005:sun?.007:.006
-  const aperture=wide?.009:cap?.01:.011
+  const slope=regent?.003:hulk?.011:titan?.009:loki?.005:sun?.007:.006
+  const aperture=regent?.009:wide?.0084:cap?.009:.0096
   // Clip the iris to the upper lid. Its centre sits under the brow at rest.
-  grid(pivot,32,12,(u,v)=>{
+  grid(pivot,54,22,(u,v)=>{
    const r=2*u-1,lens=(max(0,1-r*r))**.74
    const X=r*span,Y=r*side*slope+(v*2-1)*aperture*lens
    const radius=Math.hypot(X+.002*side,Y-.002)
-   const rim=v>.89||v<.075||abs(r)>.93
+   const rim=v>.88||v<.066||abs(r)>.95
    const tone=rim?ink:sun?radius<.008?0xfffbc2:0xffb72b:
     radius<.0068?0x080d18:radius<.0115?iris:radius<.0134?0x192432:wide?0xe7d8ae:0xf4e8dc
-   return [X,Y,(cap?.174:.16)+.008*lens-.005*r*side,tone,.64+.41*(1-v)]
+   if(regent){
+    const eyeTone=rim?ink:radius<.005?0x180f13:radius<.0098?iris:radius<.0118?0x45231c:0xeee1ca
+    return [X,Y,.154+.01*lens-.006*r*side,eyeTone,.52+.38*(1-v)]
+   }
+   const rays=radius<.0115&&radius>.0068?.13*cos(19*Math.atan2(Y-.002,X+.002*side)):0
+   const z=cap?.174+.006*lens-.004*r*side:depth(x+X,eyeY+Y)+.0025+.011*lens
+   const glint=Math.hypot(X+.0035,Y-.0032)<.0019
+   return [X,Y,z,glint?white:tone,glint?2.1:.42+.52*(1-v)+rays]
   },sun?light:skin)
-  oval(pivot,white,-.004,.004,cap?.185:.171,.0026,.0024,.001,light)
+  if(regent)oval(pivot,white,-.004,.004,.165,.0026,.0024,.001,light)
   const trace=(tint,points,size,kind=skin)=>lock(h,tint,points.map(([u,y,z])=>[side*u,y,z??depth(u,y)+.002]),size,kind)
   if(!cap){
    const lift=loki&&side>0?.016:doc&&side<0?.011:0
    trace(titan?0x51264c:roots,[[.015,eyeY+.012],[.042,eyeY+.018+lift*.44],[eyeX+.025,eyeY+.033+lift],[eyeX+.058,eyeY+.024+lift]],wide?.011:doc?.009:.007,hair)
-   trace(ink,[[eyeX-span,eyeY-slope,.165],[eyeX-.007,eyeY+aperture,.169],[eyeX+.014,eyeY+aperture+.004,.165],[eyeX+span+.006,eyeY+slope+.001,.152]],.0027)
+   if(!regent){
+    for(const sign of [-1,1]){
+     const lid=Array.from({length:13},(_,j)=>{
+      const r=j/6-1,u=eyeX+r*span,lens=(max(0,1-r*r))**.74
+      const y=eyeY+r*slope+sign*aperture*lens
+      return [side*u,y,depth(u,y)+.0025+.011*lens]
+     })
+     lock(h,sign>0?roots:ink,lid,sign>0?.0025:.00125,hair)
+    }
+   }else trace(ink,[[eyeX-span,eyeY-slope,.165],[eyeX-.007,eyeY+aperture,.169],[eyeX+.014,eyeY+aperture+.004,.165],[eyeX+span+.006,eyeY+slope+.001,.152]],.0027)
    trace(wide?ink:roots,[[eyeX-.022,eyeY-.016],[eyeX+.012,eyeY-.018],[eyeX+.04,eyeY-.009]],wide?.0021:.0011)
   }
-  if(cap||hulk||doc)oval(h,base,temple*side,-.019,-.014,.022,.046,.026,skin)
+  if(cap||hulk||doc||regent)oval(h,base,temple*side,-.019,-.014,.022,.046,.026,skin)
   trace(ink,[[noseW*.41,-.06],[noseW*.76,-.057],[noseW*1.02,-.058]],.003)
   if(hulk){
    trace(0x21330f,[[.044,-.059],[.068,-.085],[.091,-.127]],.0034)
@@ -117,7 +170,8 @@ export function anatomy(h,id,profile,base,ink,roots){
   }
   if(!hulk){
    const points=[0,.19,.52,.83,1].map(q=>[q*mouthW,mouth(q,side)])
-   trace(ink,points,titan?.004:.0026)
+   if(regent)trace(0x54221f,points.map(([x,y])=>[x,y,depth(x,y)+.0016]),.002,hair)
+   else trace(ink,points,titan?.004:.0026)
    if(hulk||doc)trace(ink,[[.046,-.063],[.069,-.094],[.078,-.127]],.0019)
   }
  }

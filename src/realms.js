@@ -82,6 +82,21 @@ export function realms(scene,skyMat,hemi,rubble,sparks,dials,U,bridgeLights=[],b
      inst(arc,u===1?0xffcf59:0xff662b,k,4.85+u*.78,z,1.08-u*.16,1.08-u*.16,1,0,1.57)
      inst(cube,0xff562b,k+s*(u-1)*.36,1.4,z+.76,.09,7.4,.07)
     }
+    // Ribbed furnace jackets and recessed banks of vents.
+    for(let tier=0;tier<4;tier++){
+     const y=.04+1.28*tier
+     inst(cube,0x191923,k,y,z,1.82,.24,1.76)
+     inst(cube,0x885037,k,y+.13,z,1.76,.055,1.71)
+     for(let n=0;n<4;n++){
+      inst(cube,0x19151d,k-s*.748,y+.28+n*.211,z,.12,.167,1.16,0,.18)
+      inst(cube,n%2?0xb63e17:0xf88334,k-s*.791,y+.34+n*.211,z,.047,.054,1.04)
+     }
+    }
+    for(const side of [-1,1]){
+     inst(cube,0x392c31,k-s*1.12,.54,z+side*.67,.35,4.6,.43,-s*.36)
+     inst(cyl,0x825434,k+s*.75,2,z+side*.73,.142,6.5,.142)
+     inst(cone,0x211923,k+s*1.86,2.42,z+side*.89,.62,h*.69,.59,s*.19)
+    }
     inst(gem,0xffcc6b,k,5.65,z,.4,1.38,.4)
    }
    if(i===3){
@@ -201,6 +216,12 @@ export function extraEnemy(scene,type){
  if(type==='drone'){
   m(core,gem,dark,0,0,0,.72,.46,.62)
   m(core,orb,glow,0,0,.39,.21,.16,.18)
+  for(let j=0;j<8;j++){
+   const a=j*tau/8
+   m(core,cube,dark,.29*Math.sin(a),.29*Math.cos(a),.37,.109,.134,.148,-a)
+  }
+  m(core,orb,dark,0,0,.548,.097,.081,.043)
+  m(core,orb,white,0,0,.586,.036)
   m(core,arc,white,0,0,.36,.24).rotation.x=.15
   for(let s of [-1,1]){
    m(core,cube,light,s*.59,.12,0,.64,.09,.19,s*.46)
@@ -213,6 +234,12 @@ export function extraEnemy(scene,type){
   m(core,gem,light,0,.76,0,.4,.46,.42)
   m(core,cube,white,0,.73,.34,.38,.075,.05)
   for(let s of [-1,1]){
+   for(let j=0;j<3;j++){
+    m(core,cube,dark,s*.302,.318-j*.242,.428,.48,.179,.105,s*.27)
+    m(core,cone,light,s*(.49+.112*j),.639-.076*j,-.027,.098,.372,.094,-s*(.33+.19*j))
+    m(core,gem,dark,s*(.531+j*.126),-.576,.307,.078,.194,.095,s*.12)
+   }
+   m(core,cube,dark,s*.178,.812,.327,.37,.091,.117,s*.21)
    m(core,gem,light,s*.64,.38,0,.38,.36,.36,s*.3)
    m(core,cube,dark,s*.66,-.17,.12,.44,.74,.52)
    m(core,cube,glow,s*.66,-.34,.12,.46,.075,.55)
@@ -226,12 +253,20 @@ export function extraEnemy(scene,type){
   m(core,arc,white,0,0,0,.64)
   m(core,arc,glow,0,0,0,.82).rotation.x=1.04
   m(core,arc,glow,0,0,0,.82).rotation.y=1.04
+  for(let j=0;j<7;j++){
+   const a=j*tau/7
+   m(core,gem,dark,.46*Math.sin(a),.46*Math.cos(a),.105,.113,.29,.123,-a)
+   m(core,gem,light,.51*Math.sin(a),.51*Math.cos(a),.204,.044,.154,.03,-a)
+  }
   m(core,orb,dark,0,0,.34,.19);m(core,orb,white,0,0,.5,.085)
  }
  if(type==='mimic'){
   m(core,orb,dark,0,0,0,.61,.42,.53)
   m(core,arc,glow,0,.08,0,.58).rotation.x=1.57
   for(let s of [-1,1]){
+   m(core,gem,light,s*.256,.219,.401,.246,.068,.084,s*.45)
+   m(core,cone,dark,s*.347,.36,.09,.15,.423,.14,-s*.55)
+   for(let j=0;j<3;j++)m(core,gem,light,s*(.238+.079*j),-.096,.454-.051*j,.045,.082,.058,s*.26)
    m(core,orb,glow,s*.21,.08,.47,.098)
    for(let j=0;j<3;j++){
     m(core,cube,light,s*.58,.07,j*.28-.4,.65,.09,.09,s*.68)

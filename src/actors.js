@@ -25,6 +25,11 @@ export function fiend(parent,large=false,kind=0){
  m(p,box,hot,.088*s,.56,.235,.124,.032,.032).rotation.z=.32*s
  m(p,cone,body,.18*s,.81,0,.076,.42,.095).rotation.z=-.47*s
  m(p,gem,gold,.37*s,.44,0,.22,.13,.22).rotation.z=-.35*s
+ for(let j=0;j<3;j++){
+  m(p,gem,iron,s*(.208-j*.024),.178-j*.144,.28,.172,.062,.078).rotation.z=s*.33
+  m(p,cone,body,s*(.306+.078*j),.564-j*.062,-.096,.074,.286,.064).rotation.z=-s*(.36+j*.17)
+ }
+ m(p,gem,gold,s*.119,.622,.198,.118,.035,.045).rotation.z=.33*s
  let arm=group(p,.47*s,.25,0);arms.push(arm)
  orb(arm,body,0,0,0,.223,.241,.224)
  orb(arm,black,0,-.335,0,.135,.344,.132)

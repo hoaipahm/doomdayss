@@ -1,5 +1,5 @@
 import {crop,temples,thunder} from './coiffure.js'
-import {anatomy} from './anatomy.js'
+import {anatomy,visorPanel} from './anatomy.js'
 // Portraits for the five exposed faces. Build the cheek, orbital rim, mouth and
 // distinctive profiles separately so the silhouettes read even in side light.
 import {g,pi,sides,sculpt,patch,lock,cord,oval,cube,jewel,disk,ring,band,black,onyx,gold,bronze,silver,steel,white,crimson,sky,metal,skin,light,hair,leather,fabric} from './tailor.js'
@@ -20,7 +20,7 @@ export function portrait(h,k,body,base){
  const ink=titan?0x321832:hulk?0x101909:0x381f21
  const skinColor=doc?0xd78e70:thor?0xd88b5c:base
 
- h.scale.set(...(titan?[1.17,1.1,1.12]:hulk?[1.25,1.05,1.13]:doc?[1,1.045,1]:thor?[1.05,1.03,1.04]:sentry?[1.03,1.04,1.02]:[1.02,1.02,1]))
+ h.scale.set(...(titan?[1.17,1.1,1.12]:hulk?[1.34,1.16,1.21]:doc?[1,1.045,1]:thor?[1.05,1.03,1.04]:sentry?[1.03,1.04,1.02]:[1.02,1.02,1]))
  anatomy(h,k,profiles[k],skinColor,ink,roots)
  for(const s of sides){
  const path=pts=>pts.map(([x,y,z])=>[s*x,y,z])
@@ -29,9 +29,9 @@ export function portrait(h,k,body,base){
  const cut=(color,pts,z,d=.007,m=skin)=>patch(h,color,pts.map(([x,y])=>[x*s,y]),z,d,m,.0007)
  if(cap){
  // Short blue mask with side wings, cheek cutouts and chin strap.
- cut(body,[[0,.113],[.088,.105],[.146,.064],[.141,-.018],[.116,-.044],[.066,-.035],[.013,-.039],[0,-.061]],.153,.014,leather)
+ visorPanel(h,s,body)
  stroke(0x081729,[[.144,.033,.054],[.136,-.092,.092],[.084,-.171,.148],[0,-.19,.166]],.016,leather)
- stroke(steel,[[.14,.038,.072],[.123,-.024,.144],[.079,-.035,.164],[.029,-.031,.166]],.003,metal)
+ stroke(steel,[[.14,.038,.096],[.123,-.024,.142],[.079,-.035,.169],[.029,-.032,.174]],.0024,metal)
  stroke(white,[[.039,.074,.187],[.01,.162,.164],[0,.171,.161]],.009,metal)
  cut(white,[[.128,.064],[.198,.108],[.158,.021],[.138,.011]],.054,.022,metal)
  cut(silver,[[.134,.027],[.187,.062],[.161,.011],[.144,-.015]],.055,.019,metal)
@@ -49,7 +49,7 @@ export function portrait(h,k,body,base){
  sculpt(h,body,[[.032,.158,.174],[.065,.159,.175],[.132,.151,.17],[.197,.118,.136],[.227,.059,.093],[.231,.018,.033]],leather,24,.84)
  patch(h,body,[[-.027,.089],[.027,.089],[.012,-.002],[0,-.017],[-.012,-.002]],.166,.018,leather,.002)
  for(let s of sides){
- cord(h,0x0f2440,[[s*.144,.005,.14],[s*.121,.043,.158],[s*.056,.048,.165],[s*.017,.023,.181]],.006,leather)
+ cord(h,0x0f2440,[[s*.144,.005,.091],[s*.121,.043,.139],[s*.056,.048,.171],[s*.017,.023,.181]],.006,leather)
  cord(h,0x456794,[[.037*s,.063,.169],[.091*s,.084,.146],[.143*s,.079,.08]],.004,leather)
  }
  cube(h,white,0,.108,.183,.054,.011,.01,metal)
@@ -83,7 +83,7 @@ export function crest(h,k,body){
  for(let n=0;n<3;n++)jewel(h,n===1?lit:trim,s*(.027+n*.018),-.096+n*.013,.17,.006,.021,.004,n===1?light:metal,-s*.55)
  cut(0x261e45,[[0,.189],[.134,.101],[.121,-.084],[0,-.226]],.141)
  cut(0xa882ed,[[.024,.003],[.128,.036],[.055,-.016]],.168,.008,light)
- for(let i=0;i<3;i++)cord(h,i===0?lit:trim,[[s*(.15-i*.016),.087,.151],[s*(.117-i*.016),-.033,.17],[s*(.034+i*.016),-.193,.149]],.004,i?metal:light)
+ for(let i=0;i<3;i++)cord(h,i===0?lit:trim,[[s*(.15-i*.016),.087,.162],[s*(.117-i*.016),-.033,.171],[s*(.028+i*.016),-.19+i*.024,.163]],.0035,i?metal:light)
  jewel(h,trim,s*.176,.126,.104,.035,.155,.029,metal,-s*.29)
  }else{
  cut(0x8396a9,[[.003,.173],[.124,.145],[.167,.089],[.051,.052]],.168,.009)
@@ -91,9 +91,15 @@ export function crest(h,k,body){
  for(let j=0;j<3;j++)cube(h,j===1?lit:bronze,s*(.034+j*.024),.107,.189,.01,.038-j*.005,.008,j===1?light:metal,-s*.42)
  cut(steel,[[0,.203],[.151,.169],[.191,.101],[.177,.048],[0,.032]],.121,.045)
  cut(0x302e33,[[0,-.039],[.17,-.007],[.142,-.167],[.089,-.221],[0,-.219]],.135,.036)
- cube(h,body,s*.165,-.029,.023,.09,.261,.19,metal,-s*.091)
+ cut(body,[[.102,.079],[.185,.098],[.209,.032],[.181,-.118],[.112,-.186],[.099,-.082]],.008,.125)
+ cut(0x101725,[[0,.04],[.158,.048],[.134,-.015],[0,-.027]],.17,.006)
+ cut(lit,[[0,.018],[.137,.031],[.11,.008],[0,-.002]],.18,.004,light)
+ cut(0xffdc85,[[0,.014],[.112,.024],[.089,.015],[0,.008]],.186,.003,light)
+ cut(steel,[[.094,-.049],[.166,-.018],[.135,-.157],[.081,-.208]],.174,.009)
+ cord(h,bronze,[[s*.164,-.024,.187],[s*.132,-.15,.187],[s*.083,-.208,.187]],.004)
+ for(const y of [-.057,-.128])disk(h,bronze,s*(y<-.1?.117:.14),y,.184,.007,.007)
  for(let j=0;j<3;j++)cube(h,j===0?lit:bronze,s*(.017+.032*j),-.121,.178,.014,.111,.012,j===0?light:metal,-s*.13)
- for(let j=0;j<3;j++)cube(h,bronze,s*.183,.032+j*.059,.132,.072,.023,.06,metal)
+ for(let j=0;j<3;j++)cut(bronze,[[.147,.036-j*.031],[.206,.061-j*.031],[.198,.043-j*.031],[.166,.027-j*.031]],.136,.009)
  }
  }
  if(sun){
@@ -104,7 +110,7 @@ export function crest(h,k,body){
  for(let j=0;j<2;j++)ring(h,j?gold:lit,0,.097,.172,.029+j*.016,.004,j?metal:light)
  jewel(h,lit,0,.097,.174,.011,.027,.01,light)
  }else{
- cube(h,lit,0,.011,.179,.283,.023,.012,light)
- for(let j=-1;j<=1;j++)cube(h,steel,.077*j,.166,.026,.05,.139,.31,metal)
+ patch(h,0x313d50,[[-.046,.192],[0,.229],[.046,.192],[.019,.087],[0,.055],[-.019,.087]],.166,.025)
+ jewel(h,bronze,0,.149,.193,.017,.051,.009,metal)
  }
 }
