@@ -14,7 +14,7 @@ import {pressure} from './pressure.js'
 import {champion, data, route, bossOrder, stones, strikePool, batchRigid} from './legends.js'
 import {createSound} from './sound.mjs'
 import {doom,fiend} from './actors.js'
-import {createVoidFX} from './sentry.js'
+import {createVoidFX,createVoidSpirits} from './sentry.js'
 import * as T from 'three'
 const $=id=>document.getElementById(id), tau=Math.PI*2, clamp=(v,l=0,h=1)=>Math.max(l,Math.min(h,v))
 let seed=41
@@ -558,7 +558,7 @@ function launch(b,y,z,isBoss=false,source=0){
  burst(2*b,y,z,30,6)
 }
 const players=[]
-const spells=spellFX(scene),fx=radiance(scene),voidFX=createVoidFX(scene)
+const spells=spellFX(scene),fx=radiance(scene),voidFX=createVoidFX(scene),spirits=createVoidSpirits(scene)
 const altShadow=mesh(scene,plane,flat(0x000000,{map:glowTex,transparent:true,opacity:.95,depthWrite:false}),0,.025,0)
 altShadow.scale.set(2,1.63,1);altShadow.rotation.x=-Math.PI/2
 const cloneFields=clones.map(()=>force.clone())
@@ -651,6 +651,8 @@ function animateActors(dt){
  const progress=clamp(poseTime(actionAge/actionSpan,contactTime))
  const amp=player!==10?Math.min(1,progress*6,(1-progress)*3.4):Math.max(Math.sin(Math.PI*.5*clamp(gesture*4))*clamp((.61-gesture)*9),lastSkill===3?.87*clamp(actionAge*5)*clamp((1.22-actionAge)*2.2):0)
  hero.root.rotation.z=reduced?0:(onBike()?-.17*lean*throttle():Math.sin(grace*26)*.13*grace)+lean*Math.max(fly,player===20?.55:0)*(player===10?-.21:.21)
+ if(player===20)voidFX.follow(x,ay)
+ spirits(player===20&&voidForm,dt,x,ay,reduced)
  altShadow.visible=player!==10;altShadow.position.x=x;altShadow.material.opacity=(player===20?.74:.95)-.49*fly;altShadow.scale.set(2-.29*fly,1.63-.17*fly,1)
  if(player===10){
  hero.root.rotation.y=turn*turn*(3-2*turn)*Math.PI-lean*.16
@@ -1451,7 +1453,7 @@ function frame(now){
 window.addEventListener('resize',()=>{resize();if(mode==='pause')draw(0)})
 // Practice is isolated from the endless leaderboard and uses the same combat simulation.
 let selected=0,spin=0,dragX=null,studioTime=0
-const studio=new T.Scene(),showFX=radiance(studio,true),studioCam=new T.PerspectiveCamera(33,1,.03,36)
+const studio=new T.Scene(),previewSpirits=createVoidSpirits(studio,true),showFX=radiance(studio,true),studioCam=new T.PerspectiveCamera(33,1,.03,36)
 let zoom=false,focusMix=0,faceView=false,portraitMix=0,introTime=0
 const focal=new T.Vector3()
 // A gallery-only timeline. No combat timers, resources or leaderboard writes.
@@ -1693,6 +1695,7 @@ function renderGallery(dt){
  fitCape(bot)
  showFX.finish()
  halo.rotation.z=studioTime*.07+turn*.5;halo.material.opacity=.29+enter*.17;podium.rotation.z=-studioTime*.19
+ previewSpirits(selected===20&&previewVoid,dt,0,-1.15+up,reduced)
  studioCam.aspect=box.width/box.height
  focusMix+=(Number(zoom)-focusMix)*(reduced?1:1-Math.exp(-dt*12))
  const dist=1.31*lift+(previewIndex===3?.53*amount:0)+Math.max(selected>=11?[7.5,6.65,8.21,6.93,7.36,7.25,7.16,7.62,6.95,7.25][selected-11]:selected===4?7.67:selected===7?7.13:6.6,selected>=11?(selected===13?7.93:selected===11?7.35:6.65)/studioCam.aspect:0,(selected===5?6.35:5.25)/studioCam.aspect)

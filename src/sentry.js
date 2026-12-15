@@ -322,6 +322,57 @@ export function sentryRig(parent,wristPose){
   }
 }
 
+// One shared texture and one instanced draw for the orbiting spirits.
+let spiritMap
+function spiritTexture(){
+  if(spiritMap)return spiritMap
+  const canvas=document.createElement('canvas')
+  canvas.width=256;canvas.height=512
+  const ctx=canvas.getContext('2d')
+  const shroud=new Path2D('M128 23 Q175 33 182 109 Q191 155 228 176 Q198 185 209 269 Q190 252 178 226 Q201 322 142 366 Q104 402 173 491 Q45 426 98 324 Q57 363 43 397 Q89 283 66 211 L26 268 Q38 180 77 146 Q79 51 128 23Z')
+  ctx.shadowColor='#7047ee';ctx.shadowBlur=23
+  ctx.fillStyle='#080419';ctx.fill(shroud)
+  ctx.shadowBlur=0;ctx.lineWidth=5;ctx.strokeStyle='#7755bd';ctx.stroke(shroud)
+  ctx.fillStyle='#010107'
+  ctx.fill(new Path2D('M128 57 Q191 108 131 176 Q63 116 128 57Z'))
+  ctx.fillStyle='#50347e'
+  ctx.fill(new Path2D('M76 171 Q173 224 118 340 Q145 249 76 171 M182 162 Q173 188 143 211 Q178 197 182 162'))
+  ctx.fillStyle='#fff3aa';ctx.shadowColor='#ff9328';ctx.shadowBlur=12
+  ctx.fill(new Path2D('M98 105 L123 116 Q106 128 98 105 M158 105 L133 116 Q150 128 158 105'))
+  spiritMap=new T.CanvasTexture(canvas);spiritMap.colorSpace=T.SRGBColorSpace
+  return spiritMap
+}
+
+export function createVoidSpirits(scene,studio=false){
+  const material=new T.MeshBasicMaterial({map:spiritTexture(),transparent:true,depthWrite:false})
+  const ghosts=new T.InstancedMesh(new T.PlaneGeometry(),material,5)
+  ghosts.visible=false;ghosts.frustumCulled=false;scene.add(ghosts)
+  ghosts.name='Void spirits'
+  const pose=new T.Object3D()
+  let age=0
+  return function surround(active,dt,x,y,reduced){
+    ghosts.visible=active
+    if(!active){age=0;return}
+    age+=dt
+    const pulse=reduced?0:sin(pi*clamp(age/1.65))
+    const size=(reduced?1:clamp(age*4))*((studio?.88:1.08)+.62*pulse)
+    const radius=studio?1.16+.39*pulse:1.54+.43*pulse
+    material.opacity=reduced?.48:.72+.25*pulse
+    ghosts.position.set(x,y,0)
+    for(let i=0;i<ghosts.count;i++){
+      const a=tau*i/ghosts.count+(reduced?0:age*.72+1.1*clamp(age/1.65))
+      const side=cos(a),depth=sin(a)
+      // Lower the near arc so the face and casting hands stay clear.
+      pose.position.set(side*radius,1.19-.64*depth+.18*sin(3*a),(studio?.76:1.04)*depth)
+      pose.rotation.z=-side*.23+.11*cos(2*a)
+      const h=size*(1-.24*depth)
+      pose.scale.set(.52*h,h,1);pose.updateMatrix()
+      ghosts.setMatrixAt(i,pose.matrix)
+    }
+    ghosts.instanceMatrix.needsUpdate=true
+  }
+}
+
 // Normal-blended Void Ink Tendrils & Sunlight Cast-Shadow Silhouette Decals (real black ink shadows on road)
 export function createVoidFX(scene){
   const root=new T.Group()
@@ -408,7 +459,7 @@ export function createVoidFX(scene){
   function transform(x,y,toVoid){
     dimPulse=toVoid?1:.35
     voidSphere.position.set(x,y+1.1,0)
-    voidSphere.visible=true;voidSphereMat.opacity=toVoid?.95:.65
+    voidSphere.visible=true;voidSphereMat.opacity=0
     voidSphere.scale.setScalar(.25)
     voidSphere.userData.age=0;voidSphere.userData.toVoid=toVoid
     if(toVoid)touchBurst(x,y+1.1,x,1.2,-14,3)
@@ -443,11 +494,15 @@ export function createVoidFX(scene){
       const a=(voidSphere.userData.age+=dt)/0.65
       if(a>=1)voidSphere.visible=false
       else{
-        const sz=voidSphere.userData.toVoid?.2+a*5.2:4.5*(1-a)+.2
+        const sz=voidSphere.userData.toVoid?.2+a*2.1:2.1*(1-a)+.2
         voidSphere.scale.setScalar(sz)
-        voidSphereMat.opacity=(voidSphere.userData.toVoid?.94:.75)*sin(pi*a)
+        voidSphereMat.opacity=(voidSphere.userData.toVoid?.58:.45)*sin(pi*a)
       }
     }
+  }
+
+  function follow(x,y){
+    if(voidSphere.visible)voidSphere.position.set(x,y+1.1,0)
   }
 
   function reset(){
@@ -456,5 +511,5 @@ export function createVoidFX(scene){
     for(const v of tendrils)v.mesh.visible=false
   }
 
-  return {eraseShadow,touchBurst,transform,step,reset,getDim:()=>dimPulse}
+  return {eraseShadow,touchBurst,transform,follow,step,reset,getDim:()=>dimPulse}
 }
