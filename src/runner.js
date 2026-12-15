@@ -181,20 +181,22 @@ const tex=canvasMap(1024,(c,w)=>{
  for(let j=0;j<12;j++)runePath(c,j,512,42+j*85,3.7)
 })
 tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.colorSpace=T.NoColorSpace
-const U={trailHue:{value:new T.Color()},trailX:{value:0},lichen:{value:surface(true)},tint:{value:new T.Color()},mist:{value:new T.Color()},accent:{value:new T.Color(0x58ffa8)},fxColor:{value:new T.Color(0x58ffa8)},fxLight:{value:new T.Vector4(0,-100,0,1)},realm:{value:0},grain:{value:tex},mirrorTex:{value:rt.texture},view:{value:new T.Vector2()},shift:{value:0},horizon:{value:.605},lights:{value:Array.from({length:4},()=>new T.Vector3(0,-100,0))},power:{value:0}}
+const U={trailHue:{value:new T.Color()},trailX:{value:0},lichen:{value:surface(true)},tint:{value:new T.Color()},mist:{value:new T.Color()},accent:{value:new T.Color(0x58ffa8)},fxColor:{value:new T.Color(0x58ffa8)},fxLight:{value:new T.Vector4(0,-100,0,1)},realm:{value:0},grain:{value:tex},mirrorTex:{value:rt.texture},view:{value:new T.Vector2()},shift:{value:0},mirrorVP:{value:new T.Matrix4()},lights:{value:Array.from({length:4},()=>new T.Vector3(0,-100,0))},power:{value:0}}
 const ground=mesh(scene,new T.PlaneGeometry(7.45,86),new T.ShaderMaterial({uniforms:U,vertexShader:`
+uniform mat4 mirrorVP;
+varying vec4 reflected;
 varying vec3 world;
-void main(){vec4 p=modelMatrix*vec4(position,1.);world=p.xyz;gl_Position=projectionMatrix*viewMatrix*p;}`,fragmentShader:`
+void main(){vec4 p=modelMatrix*vec4(position,1.);world=p.xyz;reflected=mirrorVP*p;gl_Position=projectionMatrix*viewMatrix*p;}`,fragmentShader:`
 uniform sampler2D grain,mirrorTex,lichen;
-uniform vec2 view;uniform vec3 tint,mist,accent,fxColor;
+varying vec4 reflected;uniform vec3 tint,mist,accent,fxColor;
 uniform vec4 fxLight;
-uniform float shift,horizon,power,trailX,realm;uniform vec3 trailHue;
+uniform float shift,power,trailX,realm;uniform vec3 trailHue;
 uniform vec3 lights[4];
 varying vec3 world;
 void main(){
  vec2 p=vec2(world.x,world.z-shift);
- vec2 uv=gl_FragCoord.xy/view;
- uv.y=2.*(1.-horizon)-uv.y;
+ // Project into the camera that actually captured the cached reflection.
+ vec2 uv=.5+.5*reflected.xy/max(.001,reflected.w);
  float x=abs(p.x);
  vec2 cell=vec2(p.x+.5,p.y*.71);
  cell.y+=floor(cell.x)*.5;
@@ -229,9 +231,11 @@ void main(){
  c*=.28+.72*seam;
  c+=tint*(1.-smoothstep(.004,.009,abs(edge-.012)))*.16;
  c+=tint*.38*(.5+stone)*inlay;
- float laneLine=1.-smoothstep(.003,.017,abs(a-.097));
+ // Conserve the brightness of narrow stripes as they become subpixel.
+ float width=max(.007,.5*fwidth(p.x));
+ float laneLine=smoothstep(-width,width,.01-abs(a-.097))*min(1.,.017/width);
  c+=mix(accent,tint,.45)*(.28+mineral.r*.24)*laneLine*(realm>4.5?1.5*pulseFlow:pulseFlow);
- float outerRail=1.-smoothstep(.003,.024,abs(x-3.11));
+ float outerRail=smoothstep(-width,width,.0135-abs(x-3.11))*min(1.,.0205/width);
  c+=mix(vec3(.25,.18,.08),accent,realm>4.5?.9:.55)*outerRail*.75;
  if(realm>4.5){
   float grid=max(1.-smoothstep(.003,.025,abs(fract(p.x*1.5)-.5)),1.-smoothstep(.003,.025,abs(fract(p.y*.25)-.5)));
@@ -302,7 +306,7 @@ function effect(name,pan=0,k=0,contact){
  const dark=k===20&&travel&&(mode==='gallery'?previewVoid:voidForm)
  sound.play(name,pan,dark?21:k,ac.currentTime,contact)
 }
-let strideClock=0,footfall=0,impactClock=10,actionAge=10,actionSpan=1,contactTime=.36
+let followX=0,strideClock=0,footfall=0,impactClock=10,actionAge=10,actionSpan=1,contactTime=.36
 function soundStep(){
  if(!sound||quiet)return
  if(elapsed>=beatAt){
@@ -1127,6 +1131,8 @@ function update(dt){
  if(Math.floor(scroll/180)+1>level){level++;if(warden<0&&!trial()){message(L('Chặng ','Stage ')+level,1.1);bell(146)}}
  lean+=(clamp((lane*2-x)*2,-1,1)-lean)*Math.min(1,dt*11)
  x+=clamp(lane*2-x,-dt*9.5,dt*9.5)
+ // Smooth only the camera. Collision and input still use the exact lane position.
+ followX+=(x-followX)*(1-Math.exp(-18*dt))
  for(let j=0;j<4;j++)cds[j]=Math.max(0,cds[j]-dt)
  grace=Math.max(0,grace-dt);armour=Math.max(0,armour-dt);if(!armour)barrier=0;bots=bots>dt+.000001?bots-dt:0;if(flight>0&&flight<=dt){footfall=1;if(player!==20)effect('land',0,player);fx.impact(x,.15,0,formColor(player,voidForm),player===3);if(player===3){effect('stomp');burst(x,.23,0,32,4)}};flight=Math.max(0,flight-dt)
  castTime=Math.max(0,castTime-dt);hit=Math.max(0,hit-dt)
@@ -1257,7 +1263,7 @@ function start(){
  if(mode!=='pause'){
  for(const name of ['feedback','dealt','caption']){$(name).getAnimations().forEach(a=>a.cancel());$(name).textContent=''}
  strideClock=footfall=0;impactClock=actionAge=10;renderCount=0;newEntry();peak=checkpoint=0;uses.fill(0);newBest=false
- jumpLift=jumpLeft=elapsed=scroll=lane=x=score=streak=bounty=charge=grace=armour=bots=flight=fly=castTime=lean=hit=bossNum=kills=index=nextSafe=0
+ jumpLift=jumpLeft=elapsed=scroll=lane=followX=x=score=streak=bounty=charge=grace=armour=bots=flight=fly=castTime=lean=hit=bossNum=kills=index=nextSafe=0
  difficulty=pressure(1)
  warden=-1;nextBoss=trial()?16:bossOrder(0);bossTimer=0;practiceEnd=0;won=false
  imageTime=freezeTime=recallTime=spentUnits=0
@@ -1379,21 +1385,18 @@ function draw(dt){
  const strikeTime=actionAge-actionSpan*contactTime
  const weight=lastSkill===3?1:lastSkill===0?.39:lastSkill===2?.18:.09
  const impact=weight*(heavy?1.24:1)*Math.exp(-((strikeTime/(heavy?.132:.091))**2))
- const bob=reduced?0:.017*Math.sin(strideClock*2)+.044*impact*Math.cos(strikeTime*45)-footfall*.058+.054*Math.exp(-impactClock*11)*Math.sin(impactClock*46)
- camera.rotation.z=reduced?0:-lean*(.018+fly*.032)
+ const bob=reduced?0:.044*impact*Math.cos(strikeTime*45)-footfall*.058+.054*Math.exp(-impactClock*11)*Math.sin(impactClock*46)
  camera.zoom=reduced?1:1-.11*throttle()-.052*fly-.038*Math.min(1,dash*4)+.042*impact
  U.fxLight.value.z=Math.max(0,U.fxLight.value.z-dt*1.55)
  if(!U.fxLight.value.z&&onBike()){U.fxColor.value.set(0xff6b22);U.fxLight.value.set(x,-1.2,throttle()*1.1,.85)}
  if(mode==='play'&&sound&&!quiet&&!document.hidden)sound.motion(player===20&&voidForm?21:player,Math.min(1,speed()/16),fly,lean,Math.min(1,dash*4),jumpLift/2.22,1-flight/flightTime)
  const sight=horizon-(reduced?.022:.073)*fly
- U.horizon.value=sight
  let close=reduced||onBike()?0:1-clamp((elapsed-.2)/.96)
  close=close*close*(3-2*close)
  const focus=portrait?1.52:1.76
- camera.position.set(x*(portrait?.69:.35)+fly*(reduced?0:portrait?.29:1.12),
+ camera.position.set(followX*(portrait?.69:.35)+fly*(reduced?0:portrait?.29:1.12),
  eye+bob+Math.max(jumpLift*(reduced?.16:.37),fly*(reduced?3.56:3.78))+(1.96-eye)*close*(1-fly),camZ+(reduced?0:.27*throttle())+(focus-camZ)*close*(1-fly)+fly*(reduced?.42:1.07))
  camera.setViewOffset(innerWidth,innerHeight,0,(.5-sight)*innerHeight,innerWidth,innerHeight)
- mirror.copy(camera);mirror.position.y=-camera.position.y
  bridge.position.z=scroll%8;biome.scroll(scroll)
  arch.visible=warden<0;arch.position.z=0;archPortal.rotation.z=t*.35
  tm.value=t;U.shift.value=scroll;U.trailX.value=x;U.power.value=armour?.44:fly
@@ -1406,7 +1409,10 @@ function draw(dt){
  fx.begin(t,reduced,resScale<.8||innerWidth<490);showObjects();animateActors(dt);fx.finish()
  for(const child of scene.children)if(child.visible)child.updateMatrixWorld()
  if(++renderCount%reflectionRate===0||renderCount<=2){
- ground.visible=false;sparks.visible=false;R.setRenderTarget(rt);R.render(scene,mirror);R.setRenderTarget(null);sparks.visible=true;ground.visible=true
+  mirror.copy(camera);mirror.position.y=-camera.position.y
+  ground.visible=false;sparks.visible=false;R.setRenderTarget(rt);R.render(scene,mirror)
+  U.mirrorVP.value.multiplyMatrices(mirror.projectionMatrix,mirror.matrixWorldInverse)
+  R.setRenderTarget(null);sparks.visible=true;ground.visible=true
  }
  const ultGlow=lastSkill===3&&actionAge<actionSpan?.12*impact+.045*Math.sin(Math.PI*actionAge/actionSpan):0
  const dashWarp=reduced?0:Math.max(throttle()*.65,Math.min(1,dash*2)*.42,fly*.26)
