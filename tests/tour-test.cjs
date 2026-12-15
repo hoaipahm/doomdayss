@@ -1,6 +1,6 @@
 // Exercise the real simulation without exposing debug controls in the game.
 const fs=require('fs'),{chromium}=require('playwright')
-const src=fs.readFileSync('runner.js','utf8').trim().replace(/requestAnimationFrame\(frame\)$/,'')+`
+const src=fs.readFileSync('src/runner.js','utf8').trim().replace(/requestAnimationFrame\(frame\)$/,'')+`
 const assert=(value,msg)=>{if(!value)throw Error(msg)}
 function beginTest(k,b=-1){
  modeSet('menu');quiet=true;selectHero(k);practice=b;start()
@@ -71,9 +71,9 @@ window.action=(k,i,voidMode=false)=>{
  return R.domElement.toDataURL('image/jpeg',.92).split(',')[1]
 }
 `
-const code=require('esbuild').buildSync({stdin:{contents:src,resolveDir:process.cwd()},bundle:true,write:false,minify:true}).outputFiles[0].text
+const code=require('esbuild').buildSync({stdin:{contents:src,resolveDir:process.cwd()+'/src'},bundle:true,write:false,minify:true}).outputFiles[0].text
 const html=fs.readFileSync('Crownfall-Nexus.html','utf8'),path=process.cwd()+'/tour-check.html'
-fs.writeFileSync(path,html.slice(0,html.indexOf('<script>'))+'<script>'+code.replace('SKYDATA',fs.readFileSync('sky.jpg').toString('base64'))+'</script></body></html>')
+fs.writeFileSync(path,html.slice(0,html.indexOf('<script>'))+'<script>'+code.replace('SKYDATA',fs.readFileSync('assets/sky.jpg').toString('base64'))+'</script></body></html>')
 ;(async()=>{
  const b=await chromium.launch({executablePath:process.env.CHROME||chromium.executablePath(),args:['--enable-unsafe-swiftshader','--use-angle=swiftshader']})
  try{

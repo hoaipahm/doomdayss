@@ -1,13 +1,13 @@
 // Selected motion clips and an offline mix using the same synthesis bank.
 const fs=require('fs'),{chromium}=require('playwright'),{execFileSync}=require('child_process')
-const ids=[[18,1],[18,0],[18,2],[18,3],[19,0],[19,1],[19,2],[19,3]],fps=20,n=38
-const src=fs.readFileSync('runner.js','utf8').trim().replace(/requestAnimationFrame\(frame\)$/,'')+`
+const ids=[[11,2,0,46],[11,2,1,59]],fps=20,n=38
+const src=fs.readFileSync('src/runner.js','utf8').trim().replace(/requestAnimationFrame\(frame\)$/,'')+`
 const canvas=document.createElement('canvas')
 canvas.width=576;canvas.height=960
 const ctx=canvas.getContext('2d')
 quiet=true
 window.reel=([k,j,game],i,fps)=>{
- const q=i/38
+ const q=i/(game===1&&k===2?80:38)
  if(i===0){
  if(game){
  if(mode==='gallery')closeGallery()
@@ -24,7 +24,7 @@ window.reel=([k,j,game],i,fps)=>{
  for(let l=0;l<3;l++){if(i<12||i>=48)lane=events[0].safe;t+=1/60;update(1/60);particleStep(1/60)}
  draw(1/fps)
  }else{
- if(i===2)$('cards').children[j].click()
+ if(i===5)$('cards').children[j].click()
  spin=.26-.38*q
  renderGallery(1/fps)
  }
@@ -41,7 +41,7 @@ window.reel=([k,j,game],i,fps)=>{
  ctx.font='bold 34px Cinzel';ctx.letterSpacing='1.6px'
  ctx.fillStyle='#fff3d9';ctx.fillText(kits[k].name.toUpperCase(),288,804,528)
  ctx.fillStyle=hex;ctx.font='bold 21px Manrope';ctx.letterSpacing='2px'
- ctx.fillText('QEFR'[j]+'  /  '+kits[k].skills[j].name.toUpperCase(),288,874,527)
+ ctx.fillText(game?(onBike()?'4.5×   /   IMMUNE    '+dash.toFixed(1)+' s':'GHOST RIDER   /   RUN'):'F   /   HELL CYCLE',288,874,527)
  if(i<2){ctx.fillStyle='rgba(255,238,193,'+(.175-i*.09)+')';ctx.fillRect(0,0,576,960)}
  return canvas.toDataURL('image/jpeg',.947).split(',')[1]
 }
@@ -49,11 +49,11 @@ window.music=async ids=>{
  const ctx=new OfflineAudioContext(2,1600*ids.reduce((v,r)=>v+(r[3]||38),0),32000),bank=createSound(ctx)
  let start=0
  ids.forEach(([k,j,game,n=38],i)=>{
-  let launch=game?.6:.1
-  bank.play('skill'+j,0,k,start+launch)
+  let launch=game?.6:.25
+  bank.play('skill2',0,k,start+launch)
   for(let u=0;u<n;u++){
    const f=(u/20-launch)/1.8
-   if(j===2)bank.motion(k,.68,k===19&&f>=0&&f<1?1:0,0,k===18&&f>=0&&f<1?1:0,0,clamp(f),start+u/20)
+   bank.motion(k,.82,0,0,f>=0&&f<1?1:0,0,clamp(f),start+u/20)
   }
   start+=n/20
   bank.coast(start)
@@ -65,9 +65,9 @@ window.music=async ids=>{
  return btoa(s)
 }
 `
-const code=require('esbuild').buildSync({stdin:{contents:src,resolveDir:process.cwd()},bundle:true,write:false,minify:true}).outputFiles[0].text
-const game=fs.readFileSync('Crownfall-Nexus.html','utf8'),path=process.cwd()+'/nexus-render.html'
-fs.writeFileSync(path,game.slice(0,game.indexOf('<script>'))+'<script>'+code.replace('SKYDATA',fs.readFileSync('sky.jpg').toString('base64'))+'</script></body></html>')
+const code=require('esbuild').buildSync({stdin:{contents:src,resolveDir:process.cwd()+'/src'},bundle:true,write:false,minify:true}).outputFiles[0].text
+const game=fs.readFileSync('Crownfall-Nexus.html','utf8'),path=process.cwd()+'/bike-render.html'
+fs.writeFileSync(path,game.slice(0,game.indexOf('<script>'))+'<script>'+code.replace('SKYDATA',fs.readFileSync('assets/sky.jpg').toString('base64'))+'</script></body></html>')
 ;(async()=>{
 const b=await chromium.launch({executablePath:process.env.CHROME||chromium.executablePath(),args:['--no-sandbox','--enable-unsafe-swiftshader','--use-angle=swiftshader']})
 const p=await b.newPage({viewport:{width:576,height:960}})
@@ -86,5 +86,5 @@ for(const id of ids){
  console.log(id,frame,new Date().toISOString())
 }
 await b.close();fs.rmSync(path)
-execFileSync('ffmpeg',['-v','error','-y','-framerate',String(fps),'-i','reel/%d.jpg','-f','s16le','-ar','32000','-ac','2','-i','reel/track.pcm','-af','afade=t=out:st=14.85:d=0.35','-c:v','libx264','-threads','5','-pix_fmt','yuv420p','-crf','17','-c:a','aac','-movflags','+faststart','Nexus-FX.mp4'])
+execFileSync('ffmpeg',['-v','error','-y','-framerate',String(fps),'-i','reel/%d.jpg','-f','s16le','-ar','32000','-ac','2','-i','reel/track.pcm','-af','afade=t=out:st=4.90:d=0.35','-c:v','libx264','-threads','5','-pix_fmt','yuv420p','-crf','17','-c:a','aac','-movflags','+faststart','Hell-Cycle.mp4'])
 })().catch(e=>{console.error(e.message.slice(0,450));process.exit(1)})

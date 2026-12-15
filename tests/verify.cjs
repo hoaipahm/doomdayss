@@ -1,6 +1,6 @@
 // Build an isolated deterministic test page. No debug hooks in the distributed game.
 const fs=require('fs'),{chromium}=require('playwright')
-let src=fs.readFileSync('runner.js','utf8').trim().replace(/requestAnimationFrame\(frame\)$/,'')+`
+let src=fs.readFileSync('src/runner.js','utf8').trim().replace(/requestAnimationFrame\(frame\)$/,'')+`
 function check(v,m){if(!v)throw Error(m+' player '+player+' vs '+practice+' t '+elapsed)}
 function begin(p,b=-1){
  modeSet('menu');selectHero(p);practice=b;quiet=true;start()
@@ -212,9 +212,9 @@ window.sim={
  }
 }
 `
-const code=require('esbuild').buildSync({stdin:{contents:src,resolveDir:process.cwd()},write:false,bundle:true,minify:true}).outputFiles[0].text
+const code=require('esbuild').buildSync({stdin:{contents:src,resolveDir:process.cwd()+'/src'},write:false,bundle:true,minify:true}).outputFiles[0].text
 const html=fs.readFileSync('Crownfall-Nexus.html','utf8')
-fs.writeFileSync('check.html',html.slice(0,html.indexOf('<script>'))+'<script>'+code.replace('SKYDATA',fs.readFileSync('sky.jpg').toString('base64'))+'</script></body></html>')
+fs.writeFileSync('check.html',html.slice(0,html.indexOf('<script>'))+'<script>'+code.replace('SKYDATA',fs.readFileSync('assets/sky.jpg').toString('base64'))+'</script></body></html>')
 ;(async()=>{
 const b=await chromium.launch({executablePath:process.env.CHROME||chromium.executablePath(),args:['--no-sandbox','--enable-unsafe-swiftshader','--use-angle=swiftshader']})
 const p=await b.newPage({viewport:{width:1152,height:648}})

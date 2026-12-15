@@ -1,6 +1,6 @@
 // Run deterministic combat and log checks in a separate temporary bundle.
 const fs=require('fs'),{chromium}=require('playwright'),assert=require('node:assert/strict')
-const src=fs.readFileSync('runner.js','utf8').trim().replace(/requestAnimationFrame\(frame\)$/,'')+`
+const src=fs.readFileSync('src/runner.js','utf8').trim().replace(/requestAnimationFrame\(frame\)$/,'')+`
 function test(val,msg){if(!val)throw Error(msg)}
 function go(p,b=-1){
  modeSet('menu');quiet=true;selectHero(p);practice=b;start()
@@ -71,7 +71,7 @@ window.test={
  }
 }
 `
-const code=require('esbuild').buildSync({stdin:{contents:src,resolveDir:process.cwd()},bundle:true,write:false,minify:true}).outputFiles[0].text
+const code=require('esbuild').buildSync({stdin:{contents:src,resolveDir:process.cwd()+'/src'},bundle:true,write:false,minify:true}).outputFiles[0].text
 const game=fs.readFileSync('Crownfall-Nexus.html','utf8')
 const path=process.cwd()+'/features.html'
 fs.writeFileSync(path,game.slice(0,game.indexOf('<script>'))+'<script>'+code.replace('SKYDATA',fs.readFileSync('sky.jpg').toString('base64'))+'</script></body></html>')

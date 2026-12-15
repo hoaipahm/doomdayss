@@ -1,7 +1,7 @@
 // Export the live gallery viewport and each character's entrance sound.
 const fs=require('fs'),{chromium}=require('playwright'),{execFileSync}=require('child_process')
 const ids=Array.from({length:80},(_,i)=>[Math.floor(i/4),i%4]),fps=20,n=1
-const src=fs.readFileSync('runner.js','utf8').trim().replace(/requestAnimationFrame\(frame\)$/,'')+`
+const src=fs.readFileSync('src/runner.js','utf8').trim().replace(/requestAnimationFrame\(frame\)$/,'')+`
 const canvas=document.createElement('canvas')
 canvas.width=576;canvas.height=960
 const ctx=canvas.getContext('2d')
@@ -55,9 +55,9 @@ window.music=async ids=>{
  return btoa(s)
 }
 `
-const code=require('esbuild').buildSync({stdin:{contents:src,resolveDir:process.cwd()},bundle:true,write:false,minify:true}).outputFiles[0].text
+const code=require('esbuild').buildSync({stdin:{contents:src,resolveDir:process.cwd()+'/src'},bundle:true,write:false,minify:true}).outputFiles[0].text
 const game=fs.readFileSync('Crownfall-Nexus.html','utf8'),path=process.cwd()+'/sample-check.html'
-fs.writeFileSync(path,game.slice(0,game.indexOf('<script>'))+'<script>'+code.replace('SKYDATA',fs.readFileSync('sky.jpg').toString('base64'))+'</script></body></html>')
+fs.writeFileSync(path,game.slice(0,game.indexOf('<script>'))+'<script>'+code.replace('SKYDATA',fs.readFileSync('assets/sky.jpg').toString('base64'))+'</script></body></html>')
 ;(async()=>{
 const b=await chromium.launch({executablePath:process.env.CHROME||chromium.executablePath(),args:['--no-sandbox','--enable-unsafe-swiftshader','--use-angle=swiftshader']})
 const p=await b.newPage({viewport:{width:432,height:720}})

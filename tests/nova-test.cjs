@@ -1,5 +1,5 @@
 const fs=require('fs'),{chromium}=require('playwright')
-let code=fs.readFileSync('runner.js','utf8').trim().replace(/requestAnimationFrame\(frame\)$/,'')+`
+let code=fs.readFileSync('src/runner.js','utf8').trim().replace(/requestAnimationFrame\(frame\)$/,'')+`
 let high=0,evaluations=0,airborne=[2,3,4,7,10,12,13,15,16,19,20]
 function ensure(v,s){if(!v)throw Error(s)}
 function checkBatch(k,i,live=false){
@@ -57,9 +57,9 @@ window.airScene=(k,skill)=>{
  return R.domElement.toDataURL('image/jpeg',.95).split(',')[1]
 }
 `
-const js=require('esbuild').buildSync({stdin:{contents:code,resolveDir:process.cwd()},bundle:true,write:false,minify:true}).outputFiles[0].text
+const js=require('esbuild').buildSync({stdin:{contents:code,resolveDir:process.cwd()+'/src'},bundle:true,write:false,minify:true}).outputFiles[0].text
 const page=process.cwd()+'/nova-check.html'
-fs.writeFileSync(page,fs.readFileSync('Crownfall-Nexus.html','utf8').split('<script>')[0]+'<script>'+js.replace('SKYDATA',fs.readFileSync('sky.jpg').toString('base64'))+'</script></body></html>')
+fs.writeFileSync(page,fs.readFileSync('Crownfall-Nexus.html','utf8').split('<script>')[0]+'<script>'+js.replace('SKYDATA',fs.readFileSync('assets/sky.jpg').toString('base64'))+'</script></body></html>')
 ;(async()=>{
 const b=await chromium.launch({executablePath:process.env.CHROME||chromium.executablePath(),args:['--no-sandbox','--enable-unsafe-swiftshader','--use-angle=swiftshader']})
 try{

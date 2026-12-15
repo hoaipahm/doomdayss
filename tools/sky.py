@@ -38,4 +38,4 @@ rgb=n.stack([lum**2*.24+lum*.09,lum*.88,lum*.54+lum**2*.073],axis=2)
 rgb=n.nan_to_num(rgb)
 out=sat(rgb*.90)
 out=out*255
-Image.fromarray(out.astype('uint8')).save("sky.jpg",quality=94)
+Image.fromarray(out.astype('uint8')).save("assets/sky.jpg",quality=94)

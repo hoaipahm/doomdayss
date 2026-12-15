@@ -1,5 +1,5 @@
 const T=require('three'),assert=require('node:assert/strict')
-const code=require('esbuild').buildSync({entryPoints:['cast.js'],bundle:true,write:false,external:['three'],platform:'node'}).outputFiles[0].text
+const code=require('esbuild').buildSync({entryPoints:['src/cast.js'],bundle:true,write:false,external:['three'],platform:'node'}).outputFiles[0].text
 const mod={exports:{}}
 new Function('require','module','exports',code)(require,mod,mod.exports)
 const v=(x=0,y=0,z=0)=>new T.Vector3(x,y,z)

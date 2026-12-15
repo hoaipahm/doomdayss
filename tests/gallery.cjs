@@ -1,6 +1,6 @@
 // Exercise the selection UI at exact animation times, including a narrow phone.
 const fs=require('fs'),{chromium}=require('playwright'),assert=require('node:assert/strict')
-const src=fs.readFileSync('runner.js','utf8').trim().replace(/requestAnimationFrame\(frame\)$/,'')+`
+const src=fs.readFileSync('src/runner.js','utf8').trim().replace(/requestAnimationFrame\(frame\)$/,'')+`
 window.rotateStage=()=>{spin=Math.PI}
 window.checkStage=(dt,age)=>{
  if(age!=null)studioTime=introTime=age
@@ -22,9 +22,9 @@ window.checkStage=(dt,age)=>{
  return {id:selected,spin,bad,n:g.drawRange.count/6,inside,age:introTime,zoom:portraitMix,y:head.y}
 }
 `
-const code=require('esbuild').buildSync({stdin:{contents:src,resolveDir:process.cwd()},bundle:true,write:false,minify:true}).outputFiles[0].text
+const code=require('esbuild').buildSync({stdin:{contents:src,resolveDir:process.cwd()+'/src'},bundle:true,write:false,minify:true}).outputFiles[0].text
 const path=process.cwd()+'/gallery-check.html'
-fs.writeFileSync(path,fs.readFileSync('Crownfall-Nexus.html','utf8').split('<script>')[0]+'<script>'+code.replace('SKYDATA',fs.readFileSync('sky.jpg').toString('base64'))+'</script></body></html>')
+fs.writeFileSync(path,fs.readFileSync('Crownfall-Nexus.html','utf8').split('<script>')[0]+'<script>'+code.replace('SKYDATA',fs.readFileSync('assets/sky.jpg').toString('base64'))+'</script></body></html>')
 ;(async()=>{
  const b=await chromium.launch({executablePath:process.env.CHROME||chromium.executablePath(),args:['--no-sandbox','--enable-unsafe-swiftshader','--use-angle=swiftshader']})
  const p=await b.newPage({viewport:{width:390,height:844},hasTouch:true})

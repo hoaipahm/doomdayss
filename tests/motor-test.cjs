@@ -3,7 +3,7 @@ const fs=require('fs'),{chromium}=require('playwright'),assert=require('node:ass
  const b=await chromium.launch({executablePath:process.env.CHROME||chromium.executablePath(),args:['--no-sandbox']})
  try{
  const p=await b.newPage()
- await p.addScriptTag({content:fs.readFileSync('sound.mjs','utf8').replace('export function','function')})
+ await p.addScriptTag({content:fs.readFileSync('src/sound.mjs','utf8').replace('export function','function')})
  const result=await p.evaluate(async()=>{
  const hz=32000,ctx=new OfflineAudioContext(2,5*hz*20,hz),bank=createSound(ctx)
  for(let k=0;k<20;k++){

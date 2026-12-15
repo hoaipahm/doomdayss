@@ -1,6 +1,6 @@
 // Deterministic gallery playback with real poses and effects. Skip GPU work on intermediate frames.
 const fs=require('fs'),{chromium}=require('playwright')
-const src=fs.readFileSync('runner.js','utf8').trim().replace(/requestAnimationFrame\(frame\)$/,'')+`
+const src=fs.readFileSync('src/runner.js','utf8').trim().replace(/requestAnimationFrame\(frame\)$/,'')+`
 window.checkCombo=()=>{
  const render=R.render;R.render=()=>{}
  const ok=(v,m)=>{if(!v)throw Error(m+' '+selected+' '+demoTime)}
@@ -27,9 +27,9 @@ window.checkCombo=()=>{
 }
 window.pulseStep=dt=>renderGallery(dt)
 `
-const code=require('esbuild').buildSync({stdin:{contents:src,resolveDir:process.cwd()},write:false,bundle:true,minify:true}).outputFiles[0].text
+const code=require('esbuild').buildSync({stdin:{contents:src,resolveDir:process.cwd()+'/src'},write:false,bundle:true,minify:true}).outputFiles[0].text
 const dst=process.cwd()+'/preview-test.html'
-fs.writeFileSync(dst,fs.readFileSync('Crownfall-Nexus.html','utf8').split('<script>')[0]+'<script>'+code.replace('SKYDATA',fs.readFileSync('sky.jpg').toString('base64'))+'</script></body></html>')
+fs.writeFileSync(dst,fs.readFileSync('Crownfall-Nexus.html','utf8').split('<script>')[0]+'<script>'+code.replace('SKYDATA',fs.readFileSync('assets/sky.jpg').toString('base64'))+'</script></body></html>')
 ;(async()=>{
 const b=await chromium.launch({executablePath:process.env.CHROME||chromium.executablePath(),args:['--no-sandbox','--enable-unsafe-swiftshader','--use-angle=swiftshader']})
 try{
