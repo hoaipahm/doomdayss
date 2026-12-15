@@ -6,7 +6,7 @@ try {en=localStorage.cfLanguage==='en'}catch{}
 export const L=(vi,eng)=>en?eng:vi
 export const language=()=>L('vi','en')
 export function flip(){en=!en;try{localStorage.cfLanguage=language()}catch{}}
-export const zone=i=>L(['Thành Ngọc Bích','Vương Miện Băng','Lò Lửa Mặt Trời','Khe Nứt Tinh Tú','Rừng Ngập','Đô Thị Neon'][i],worlds[i][0])
+export const zone=i=>L(['Thành Ngọc Bích','Vương Miện Băng','Lò Lửa Mặt Trời','Khe Nứt Tinh Tú','Rừng Ngập','Đô Thị Neon','Đèo Hồng Diệp','Vườn Biển Sâu','Đài Thiên Văn Sa Mạc','Xưởng Tàu Mặt Trăng'][i],worlds[i][0])
 export const category=i=>L(classes[i],['Physical','Arcane','Energy','Cosmic'][i])
 const roles=['Vanguard','Assassin','Artillery','Brawler','Thunder god','Sorcerer','Cosmic titan','Sun herald','Arcanist','Juggernaut','Tech sorcerer']
 const passive=[

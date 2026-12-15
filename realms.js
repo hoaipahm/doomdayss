@@ -26,7 +26,7 @@ export function realms(scene,skyMat,hemi,rubble,sparks,dials,U,bridgeLights=[],b
  graded+=skyTint*band*.18;
  diffuseColor.rgb=mix(diffuseColor.rgb,graded,grade);`)
  }
- const lanternHues=[0x58ffa8,0x7ce8ff,0xff8b2e,0xd57eff,0xc6ff58,0xff48b8]
+ const lanternHues=[0x58ffa8,0x7ce8ff,0xff8b2e,0xd57eff,0xc6ff58,0xff48b8,0xff7842,0x4dffeb,0xffda68,0x99bfff]
  const towerStyles=[
   // Jade Citadel: neo-Gothic emerald spires & buttresses
   [0x152520,0x273f36,0x49ff9e],
@@ -42,9 +42,9 @@ export function realms(scene,skyMat,hemi,rubble,sparks,dials,U,bridgeLights=[],b
   [0x0c132d,0x1d2b57,0x4ef0ff]
  ]
  let deco=[],obj=new T.Object3D(),scratch=new T.Color()
- for(let i=0;i<6;i++){
+ for(let i=0;i<worlds.length;i++){
   let layer=group(scene),parts=new Map();deco.push(layer)
-  const [darkCol,midCol,glowCol]=towerStyles[i]
+  const [darkCol,midCol,glowCol]=towerStyles[i]||[worlds[i][3],worlds[i][4],lanternHues[i]]
   function inst(geo,c,x,y,z,w,h,d,a=0,b=0,ry=0){
    if(!parts.has(geo))parts.set(geo,[])
    obj.position.set(x,y,z);obj.scale.set(w,h,d);obj.rotation.set(b,ry,a);obj.updateMatrix()
@@ -119,6 +119,52 @@ export function realms(scene,skyMat,hemi,rubble,sparks,dials,U,bridgeLights=[],b
      inst(cube,0x141b3d,s*8.2,13.6,z,4.8,.24,.55)
      inst(cube,j%2?0x58e8ff:0xff4ec6,s*8.2,13.44,z+.25,4.8,.08,.08)
      inst(arc,j%2?0x58e8ff:0xff4ec6,k*1.12,h*.6+3.2,z,.75,.75,1,.2*s,1.1)
+    }
+   }
+   if(i===6){
+    // Vermilion gates and maple boughs above the gorge.
+    inst(cone,darkCol,s*far,0,z,5,h*2.6,5)
+    inst(cube,0xc03120,k,3,z,.46,8,.46)
+    inst(cube,0x231420,k,1,z,.57,2,.57)
+    inst(cube,midCol,k,6.8,z,4.3,.35,.69,s*.07)
+    inst(cube,0xf6471f,k,6.1,z,3.5,.2,.36)
+    inst(gem,glowCol,k-s*.9,5.42,z,.29,.58,.29)
+    inst(cone,0x452222,k+s*2.5,2,z-2,.46,9,.47,-s*.15)
+    for(let u=0;u<6;u++){
+     const dy=h*.39+u*.58,dx=s*(1.8+1.41*Math.sin(u*4+j))
+     inst(cone,0x532623,k+(dx+s*2.5)*.5,dy-.64,z-2,.13,3,.14,s*(2.5-dx*s)*.44)
+     inst(foliage,[0xfb6624,0x941335,0xc93420][u%3],k+dx,dy,z-2+Math.cos(u),1.56,.79,1.62,u*.47)
+    }
+   }
+   if(i===7){
+    // Coral fans and jellyfish bells.
+    inst(orb,midCol,k,-1,z,2.2,2,2.1)
+    for(let u=-3;u<=3;u++){
+     let x=k+u*.42,y=2+Math.cos(u)*.64
+     inst(cone,u%2?0xc24176:0xff8965,x,y*.48,z,.22,y+.8,.28,-u*.16)
+     inst(gem,glowCol,x+u*.18,y,z,.12,.26,.12)
+     inst(cone,0x43aec9,k+s*2+u*.19,h+1.4,z-3,.047,2+.7*Math.cos(u),.05,u*.07)
+    }
+    inst(orb,0x34c7ce,k+s*2,h+2.5,z-3,1.42,.86,1.42)
+    inst(arc,glowCol,k+s*2,h+2.35,z-3,1.4,1.4,1,0,1.57)
+   }
+   if(i===8){
+    inst(cone,0xd48337,far*s,0,z,6,h*1.7,6,0,0,.78)
+    inst(cube,darkCol,k,1,z,1.5,5,1.5)
+    inst(cone,0xe29945,k,4,z,1.06,1,1,0,0,.78)
+    inst(gem,glowCol,k,6.7,z,.36,.36,.36)
+    for(let u=0;u<3;u++)inst(arc,glowCol,k,6.7,z,1.75,1.75,1,u*.92,.45,u*.77)
+   }
+   if(i===9){
+    inst(cube,darkCol,s*far,2,z,3,h*2,4)
+    inst(cube,midCol,s*8,4,z,1,12,1)
+    for(let u=0;u<4;u++){
+     inst(cube,0x8996b8,s*7.3,u*2,z,2,.38,2)
+     inst(gem,u%2?0xff7839:glowCol,s*6.25,u*2,z,.12,.12,.55)
+    }
+    if(s===1){
+     inst(arc,glowCol,0,1,z,5.9,7,1)
+     inst(arc,0x333852,0,1,z-.41,6.2,7.3,2)
     }
    }
   }

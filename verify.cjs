@@ -201,7 +201,7 @@ window.sim={
  step(1,true);if(warden>=0)found.add(warden);terrains.add(currentWorld)
  for(let e of events)for(let type of e.type)types.add(type)
  }
- check(found.size===20&&terrains.size===6&&types.size===8&&kills>=20,'endless')
+ check(found.size===20&&terrains.size===worlds.length&&types.size===8&&kills>=20,'endless')
  return {cooldowns:36,passives:9,counts,wins,fail,times,kills,meters:Math.round(scroll),terrains:terrains.size,enemies:[...types]}
  },
  shot(h,b,seconds,moves,world){
