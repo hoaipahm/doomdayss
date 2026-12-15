@@ -435,27 +435,31 @@ body[data-mode=play] #language{display:none}
  #lens svg{width:14px;height:14px}
 }
 @media(max-height:530px){#lens{left:2%;gap:3px}#lens button{font-size:10px;padding:4px 7px}}
-#chooser #list{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:4px}
-#chooser #list button{width:100%;max-width:none;min-width:0;height:clamp(29px,4.4vh,43px);position:relative}
+#chooser #list{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+#chooser #list button{width:100%;max-width:none;min-width:0;height:clamp(24px,3.6vh,36px);position:relative}
 #list button:nth-child(-n+2)::after{content:"";width:4px;height:4px;position:absolute;right:3px;top:3px;border-radius:50%;background:#ffbd68}
-@media(max-height:590px) and (orientation:landscape){#chooser #list{gap:2px}#chooser #list button{height:25px}}
+@media(max-height:590px) and (orientation:landscape){#chooser #list{gap:2px}#chooser #list button{height:21px}}
 @media(max-aspect-ratio:1/1) {
- #chooser.heroes #roster{padding-block:9px;max-height:65.5vh}
+ #chooser.heroes #roster{padding-block:9px;max-height:67vh}
  #chooser.heroes #cards{margin:3px 0 6px}
  #chooser.heroes #cards>div{padding-block:4px}
- #chooser.heroes #list button{height:clamp(30px,4vh,40px)}
+ #chooser.heroes #list button{height:clamp(24px,3.3vh,33px)}
  #chooser.heroes #trial{margin-top:6px;padding:7px 25px}
  #chooser.heroes #passive{margin:4px 0;padding-bottom:4px}
  #chooser.heroes #previewHint{margin:3px 0}
 }
+#formToggle{display:inline-flex;align-items:center;gap:6px;margin:4px auto 2px;padding:4px 12px;border:1px solid color-mix(in srgb,var(--hue) 65%,#9e824c);background:#0c1317;color:var(--hue);font:600 11px Manrope;letter-spacing:.06em;cursor:pointer;border-radius:2px}
+#formToggle[hidden]{display:none}
+#formToggle:hover,#formToggle[aria-pressed=true]{background:color-mix(in srgb,var(--hue) 16%,#07090e);color:#fff2c6}
 #lens #demoCombo{border-color:#dcb478bc;color:#ffe2a3}
 #lens #demoCombo[aria-pressed=true]{background:#f2cd8c;color:#16110c}
 #demoCombo[aria-pressed=true] svg{stroke:currentColor}
 @media(max-width:350px),(max-height:480px){#lens{gap:3px}#lens button{padding-inline:5px}}
 @media(orientation:landscape) and (max-width:830px){#lens button{padding-inline:5px;font-size:10px}#lens{gap:3px;left:2%}}
-#chooser #list button{padding-inline:0;font-size:clamp(10px,1.5vh,13px)}
+#chooser #list button{padding-inline:0;font-size:clamp(10px,1.4vh,12.5px)}
 #chooser #list button[data-i="18"]{color:#a4ffbc}
 #chooser #list button[data-i="19"]{color:#ff9c9f}
+#chooser #list button[data-i="20"]{color:#ffd866}
 #chooser #list button.picked{color:var(--hue)}
 </style></head>
 <body data-mode="menu">
@@ -492,7 +496,7 @@ body[data-mode=play] #language{display:none}
 <div id="stage"></div><div id="lens"><button id="inspect" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="9" cy="9" r="7"/><path d="M14 14l8 8M5 9h8"/><path d="M9 5v8"/></svg><span></span></button><button id="portrait" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 8V3h5m8 0h5v5M3 16v5h5m8 0h5v-5M5 20q7-10 14 0"/><circle cx="12" cy="9" r="4"/></svg><span></span></button><button id="replay"><svg viewBox="0 0 24 24"><path d="M3 10a9 9 0 1 1 2 8M3 4v6h6M10 8l6 4-6 4z"/></svg></button><button id="demoCombo" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="m3 5 9 7-9 7zM13 5l9 7-9 7"/></svg><span>Combo</span></button></div>
 <div id="roster"><div id="practiceHdr">Đấu tập với boss</div>
 <div id="bossLabel"><button id="prev" aria-label="Previous boss">‹</button><h2 id="bossTitle"></h2><button id="next" aria-label="Next boss">›</button></div>
-<div id="bossDist"></div><div id="passive" hidden></div><div id="previewHint"></div><div id="cards" hidden></div><div id="bossSkill"></div><p id="bossNote"></p>
+<div id="bossDist"></div><div id="passive" hidden></div><div id="previewHint"></div><button id="formToggle" hidden aria-pressed="false"></button><div id="cards" hidden></div><div id="bossSkill"></div><p id="bossNote"></p>
 <div id="list"></div><button id="trial">Fight boss</button>
 </div></section>
 <div id="history" hidden><div class="scrollBox" role="dialog" aria-modal="true" aria-label="Chronicle"><div id="book"></div><button id="hideBook" aria-label="Đóng">×</button></div></div>

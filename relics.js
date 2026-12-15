@@ -57,7 +57,7 @@ function seal(p,runeColor){
 export function hands(wrist,s,k,flesh,glove){
  const hand=g(wrist,0,0,0,'hand'),titan=k===6&&s===1,doc=k===5,doom=k===10
  const grip=k===4&&s===-1,claw=k===1,im=k===2
- const bare=k===18||doc||k===3||k===4
+ const bare=k===18||doc||k===3||k===4||k===20
  const c=bare?flesh:glove,m=k===16||k===17?leather:k===14?7:k===11||k===15?leather:bare?skin:im||k===6||k>=7?metal:leather
  const open=k>=18||k===16||doc||claw||im||k===8||doom&&s===1
  const fingers=[],stones=[],palm=g(hand),crease=bare?(k===3?0x395c25:0xab5939):black
@@ -127,7 +127,7 @@ export function hands(wrist,s,k,flesh,glove){
  const spread=open?pose:0
  for(let j=0;j<4;j++){
  const {finger,mid,tip}=fingers[j]
- const gesture=doc?(s>0?[.045,.06,.79,.19]:[.08,.066,.48,.76])[j]:claw?.33:im?.035:doom?[.15,.21,.31,.4][j]:.16
+ const gesture=doc?(s>0?[.045,.06,.79,.19]:[.08,.066,.48,.76])[j]:k===20?[.02,.01,.02,.04][j]:claw?.33:im?.035:doom?[.15,.21,.31,.4][j]:.16
  const bend=grip?.87:1-spread+spread*gesture
  const wave=spread*.047*Math.sin(t*2.8+s*1.38+j*.73)
  finger.rotation.z=s*spread*([.2,.061,-.105,-.288][j])*(.78+.27*power)

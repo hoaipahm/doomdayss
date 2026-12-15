@@ -8,19 +8,20 @@ const profiles={
  3:[-.235,.108,.176,.177,.16,.135,.68],
  4:[-.215,.072,.132,.155,.146,.146,.82],
  5:[-.227,.042,.108,.136,.142,.14,.96],
- 6:[-.255,.106,.17,.158,.166,.144,.67]
+ 6:[-.255,.106,.17,.158,.166,.144,.67],
+ 20:[-.206,.042,.104,.137,.141,.135,.74]
 }
 export function portrait(h,k,body,base){
- const cap=k===0,hulk=k===3,thor=k===4,doc=k===5,titan=k===6
+ const cap=k===0,hulk=k===3,thor=k===4,doc=k===5,titan=k===6,sentry=k===20
  const [chin,tip,jaw,bone,temple,fore,square]=profiles[k]
  const dark=hulk?0x26481f:titan?0x52295d:doc?0x844436:0x914735
  const mid=hulk?0x528532:titan?0x8c4a96:doc?0xbb755b:0xc77b56
  const lit=hulk?0x76aa43:titan?0xba73c3:doc?0xe8a884:0xf3ab74
- const roots=thor?0x814324:hulk?0x0e1c14:titan?0x412142:0x16141a
+ const roots=thor?0x814324:sentry?0x8f5b12:hulk?0x0e1c14:titan?0x412142:0x16141a
  const ink=titan?0x321832:hulk?0x101909:0x381f21
  const skinColor=doc?0xd78e70:thor?0xd88b5c:base
  const slots=h.userData.eyes=[]
- h.scale.set(...(titan?[1.17,1.1,1.12]:hulk?[1.25,1.05,1.13]:doc?[1,1.045,1]:thor?[1.05,1.03,1.04]:[1.02,1.02,1]))
+ h.scale.set(...(titan?[1.17,1.1,1.12]:hulk?[1.25,1.05,1.13]:doc?[1,1.045,1]:thor?[1.05,1.03,1.04]:sentry?[1.03,1.04,1.02]:[1.02,1.02,1]))
  sculpt(h,skinColor,[[chin,tip,.066,0,.077],[chin+.019,tip+.023,.092,0,.063],[chin+.065,jaw,.121,0,.034],[-.086,jaw,.133,0,.025],[-.026,bone,.153,0,.013],[.016,temple,.148,0,.006],[.068,temple,.161,0,.001],[.133,fore,.153],[.178,.114,.138],[.21,.072,.099],[.22,.04,.058]],skin,26,square)
  const ridge=doc?.023:hulk?.043:titan?.036:.03,projection=doc?.225:titan?.196:hulk?.205:.211
  // Connected bridge and nostril wings.
@@ -34,32 +35,28 @@ export function portrait(h,k,body,base){
  const browZ=hulk?.187:.172
  const y=hulk?.003:titan?.008:doc?.013:.011
  if(!titan){
- oval(h,mid,temple*s,-.02,-.002,.027,.055,.032,skin)
- oval(h,dark,(temple+.008)*s,-.019,.016,.011,.03,.015,skin)
+ oval(h,skinColor,temple*s,-.02,-.002,.024,.048,.028,skin)
  }
- oval(h,mid,s*ridge*.8,-.055,projection-.034,.014,.012,.014,skin)
- oval(h,ink,s*ridge*.68,-.061,projection-.023,.009,.004,.003,skin)
- stroke(mid,[[ridge*.94,-.056,projection-.046],[ridge*1.33,-.042,.166],[.042,-.015,.157]],.0035)
+ oval(h,mid,s*ridge*.8,-.055,projection-.034,.012,.010,.012,skin)
+ oval(h,ink,s*ridge*.68,-.061,projection-.023,.007,.0035,.003,skin)
+ stroke(mid,[[ridge*.94,-.056,projection-.046],[ridge*1.33,-.042,.166],[.042,-.015,.157]],.0024)
  if(!cap){
- // Oblique malar planes, a hollow below the cheek and a nasolabial crease.
- line(skinColor,[[.031,-.027,.15],[bone*.64,-.037,.139],[bone*.86,-.019,.093]],doc?.027:.031)
- line(mid,[[bone*.87,-.045,.101],[bone*.66,-.066,.125],[jaw*.72,-.097,.118]],doc?.012:.008)
- line(lit,[[.046,-.027,.164],[.086,-.021,.159],[bone*.78,-.01,.135]],.003)
- line(dark,[[ridge*1.13,-.059,.17],[.071,-.078,.155],[jaw*.68,-.123,.131]],hulk||titan?.004:.0028)
+ line(skinColor,[[.031,-.027,.15],[bone*.64,-.037,.139],[bone*.86,-.019,.093]],doc?.024:.028)
+ line(lit,[[.046,-.027,.164],[.086,-.021,.159],[bone*.78,-.01,.135]],.0032)
+ line(mid,[[ridge*1.12,-.06,.168],[.068,-.078,.154]],hulk||titan?.0028:.0016)
  }
- // Different orbital inclinations, sclera openings and irises.
  const eye=g(h,0,y,0,'eyelids');slots.push(eye)
  const w=titan?.115:hulk?.114:doc?.096:.104,sl=hulk?.021:titan?.016:doc?.012:thor?.011:.008
  const ep=(col,pts,z,kind=skin)=>patch(eye,col,pts.map(([x,Y])=>[s*x,Y]),z,.003,kind,.00045)
- ep(ink,[[.017,.009],[.041,.02],[w-.014,sl+.018],[w+.009,sl+.008],[w-.019,sl-.014],[.058,-.016],[.029,-.011]],.167)
- ep(thor?0xb5faff:hulk?0xdfefac:0xf7e6d9,[[.027,.003],[.063,.011],[w-.025,sl+.01],[w-.002,sl+.005],[w-.023,sl-.006],[.052,-.009],[.033,-.006]],.171,thor?light:skin)
- if(!thor){
- const x=(w*.599)*s,R=hulk?.012:doc?.0105:.011
+ ep(ink,[[.024,.008],[.045,.017],[w-.018,sl+.015],[w+.004,sl+.006],[w-.02,sl-.009],[.054,-.011],[.032,-.007]],.167)
+ ep(thor?0xb5faff:sentry?0xffe885:hulk?0xdfefac:0xf7e6d9,[[.028,.003],[.063,.011],[w-.024,sl+.011],[w-.004,sl+.005],[w-.022,sl-.006],[.052,-.008],[.034,-.005]],.171,thor||sentry?light:skin)
+ if(!thor&&!sentry){
+ const x=(w*.599)*s,R=hulk?.0125:doc?.011:.0118
  oval(eye,ink,x,.003,.176,R+.001,R+.001,.003,skin)
- oval(eye,k===18?0x69fca9:titan?0x54c5fc:hulk?0xc8f538:doc?0x488882:0x4a90b1,x,.003,.179,R*.84,R*.91,.002,titan||hulk?light:skin)
+ oval(eye,k===18?0x69fca9:titan?0x54c5fc:hulk?0xc8f538:doc?0x488882:0x4a90b1,x,.003,.179,R*.86,R*.92,.002,titan||hulk?light:skin)
  oval(eye,black,x,.004,.181,R*.49,R*.71,.002,skin)
  oval(eye,white,x-.002,.008,.184,.0025,.0024,.001,light)
- }else line(sky,[[.027,.017,.18],[.062,.02,.179],[.103,.031,.173]],.005,light)
+ }else if(sentry){line(0xffef9e,[[.027,.015,.181],[.062,.019,.181],[.099,.028,.175]],.006,light)}else line(sky,[[.027,.017,.18],[.062,.02,.179],[.103,.031,.173]],.005,light)
  if(!cap){
  const rise=doc?(s===1?.037:.024):hulk?.014:thor?.024:.018
  line(hulk?0x476d29:mid,[[.009,y+.022,browZ-.015],[.063,y+rise+.007,browZ-.018],[w,y+rise+.013,.133],[temple*.88,y+.021,.086]],hulk?.033:.022)
@@ -119,11 +116,11 @@ export function portrait(h,k,body,base){
  return
  }
  if(hulk){
- patch(h,ink,[[-.1,-.128],[-.083,-.091],[-.043,-.085],[.021,-.083],[.082,-.092],[.101,-.122],[.067,-.153],[-.055,-.158]],.154,.019,skin,.003)
- for(let j=-4;j<=4;j++){
- const x=j*.019,z=.18-.009*(j/4)**2
- cube(h,0xffebc8,x,-.098-.011*(j/4)**2,z,.018,.021,.009,skin,-j*.049)
- cube(h,0xd2ccad,x*.86,-.144+.009*(j/4)**2,z,.016,.014,.008,skin,j*.036)
+ patch(h,ink,[[-.085,-.126],[-.068,-.098],[0,-.092],[.068,-.098],[.085,-.126],[.058,-.146],[0,-.15],[-.058,-.146]],.154,.017,skin,.003)
+ for(let j=-3;j<=3;j++){
+ const x=j*.019,z=.176-.008*(j/3)**2
+ cube(h,0xfff2d8,x,-.106-.009*(j/3)**2,z,.018,.017,.008,skin,-j*.04)
+ cube(h,0xd9d2b6,x*.88,-.136+.008*(j/3)**2,z,.016,.012,.007,skin,j*.03)
  }
  sculpt(h,base,[[-.229,.079,.048,0,.104],[-.197,.109,.046,0,.129],[-.155,.059,.022,0,.139]],skin,18,.69)
  sculpt(h,roots,[[.092,.162,.153],[.152,.182,.176],[.192,.151,.154],[.213,.085,.102]],hair,19)
@@ -160,7 +157,7 @@ export function portrait(h,k,body,base){
  lock(h,0xf6cb78,[[0,.176,.154],[-.092,.183,.169],[-.112,.113,.169],[-.127,.041,.151],[-.103,.009,.128]],.019,hair)
  return
  }
- if(k===18)return
+ if(k===18||k===20)return
  // Strange's narrow goatee, pointed temples, white streaks and swept forelock.
  sculpt(h,0x11131c,[[.087,.137,.15],[.148,.163,.167],[.222,.131,.16],[.249,.059,.129]],hair)
  for(let s of sides){

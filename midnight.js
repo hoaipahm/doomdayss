@@ -80,4 +80,21 @@ night.push({
  power('Molecular Repair','Rebuild',7.4,0,2,'rebuild','Tái cấu trúc','Sửa chữa','Tạo 26 khiên trong 3 giây. Thu hồi toàn bộ drone để hồi 11 HP mỗi chiếc.','Gain 26 shield for 3s. Recall all drones for 11 HP each.',{guard:26,time:3}),
  power('Gravitic Flight','Lift',6.1,19,2,'grav','Bay phản trọng lực','Cất cánh','Bay 2,6 giây, tạo 1 drone. Sét vẫn đánh trúng.','Fly for 2.6s and build one drone. Lightning still hits.',{fly:2.6}),
  power('Ultron Imperative','Swarm',11.8,86,2,'swarm','Mệnh lệnh Ultron','Bầy máy','Quét ba hàng bằng pháo hội tụ. Tiêu hao drone, cộng 15 sát thương mỗi chiếc.','Converge on three rows. Spend drones for 15 damage each.',{rows:3,crush:true})]
+},{
+ name:'Sentry',role:'Hộ vệ Hoàng Kim',en:'Golden Guardian',hp:165,world:2,color:0xffc83b,accent:0x366cff,res:2,boss:390,at:11520,
+ trait:['Triệu Mặt Trời','Bay vĩnh viễn. Dạng Thần giảm 35% sát thương nhận từ quái & boss. R chuyển dạng (12s) mở khóa 4 chiêu The Void (tổng 8 chiêu).','Million Exploding Suns','Always airborne. Sentry reduces damage from mobs and bosses by 35%. R transforms (12s) into The Void with alternate skills.'],
+ voidTrait:['Thực Thể Hắc Ám','Bay vĩnh viễn. Chiêu giơ tay của The Void gây sát thương bóng đêm, ép quái và vật cản thành vệt bóng dưới nắng rồi biến mất (+3 HP).','Living Void','Always airborne. The Void extends its hand to erase mobs and obstacles into ground shadows (+3 HP) and sear bosses with darkness.'],
+ attack:['Void Eclipse','Nhật Thực Hư Vô','Tránh tia mặt trời chói lòa và làn sóng bóng đêm nuốt chửng hai làn.','Avoid blinding solar flares and twin lanes of Void darkness.'],
+ skills:[
+  power('Solar Beam','Solar',2.3,42,2,'solarBeam','Tia Mặt Trời','Mặt trời','Phóng tia năng lượng triệu mặt trời xuyên hai hàng.','Project blazing solar beams through two rows.',{rows:2}),
+  power('Molecular Reconstruction','Rebuild',5.5,0,2,'reconstruct','Tái Tạo Phân Tử','Phân tử','Tái cấu trúc phân tử: hồi 18 HP và tạo 45 khiên trong 3,5 giây.','Rebuild molecules to restore 18 HP and gain 45 shield for 3.5s.',{heal:18,guard:45,time:3.5}),
+  power('Hypersonic Flight','Flight',4.8,28,2,'supersonic','Phi Thân Ánh Sáng','Siêu thanh','Lao vút siêu thanh trên không trong 2,3 giây, thổi bay hàng đầu.','Soar at hypersonic speed for 2.3s and blast the front row.',{fly:2.3}),
+  power('Unleash the Void','The Void',12,92,3,'voidShift','Giải Phóng The Void','Hóa Quỷ','Hóa thân thành The Void (hồi ngay Q/E/F). Phá ba hàng, ép tan quái và vật cản thành bóng đen.','Transform into The Void, reset Q/E/F and shatter three rows into shadows.',{rows:3,crush:true,transform:true})
+ ],
+ voidSkills:[
+  power('Void Touch','Void Hand',2.1,52,3,'voidHand','Bàn Tay Hư Vô','Bóng đêm','Giơ bàn tay xòe 5 ngón: boss nhận sát thương hắc ám, quái thường & vật cản biến thành vệt bóng rồi tan biến.','Extend an open hand to sear bosses with darkness and turn three rows of mobs and obstacles into ground shadows.',{rows:3,crush:true,shadowErase:true}),
+  power('Infini-Tendrils','Tendrils',5,38,3,'tendrils','Xúc Tu Hư Vô','Xúc tu','Quất xúc tu bóng đêm xuyên hai hàng, ép tan vật cản thành vệt bóng và tạo 34 khiên trong 3 giây.','Whip Void tendrils across two rows to turn hazards into shadows and gain 34 shield for 3s.',{rows:2,guard:34,time:3,crush:true,shadowErase:true}),
+  power('Shadow Rift','Rift',4.5,32,3,'shadowRift','Khe Nứt Bóng Tối','Khe nứt','Lao vào khe nứt hắc ám 2 giây, làm chậm 1,8 giây và nuốt chửng hai hàng thành bóng.','Tear a shadow rift through the sky for 2s, slow time for 1.8s and erase two rows.',{rows:2,fly:2,slow:1.8,crush:true,shadowErase:true}),
+  power('Dawn of a Million Suns','Sentry',12,88,2,'solarDawn','Hoàng Kim Thần Lực','Hóa Thần','Trở lại dạng Thần Ánh Sáng (hồi ngay Q/E/F), phục hồi 26 HP và quét sạch ba hàng bằng bùng nổ mặt trời.','Revert to Golden Sentry, reset Q/E/F, heal 26 HP and unleash a three-row supernova.',{rows:3,crush:true,heal:26,transform:true})
+ ]
 })

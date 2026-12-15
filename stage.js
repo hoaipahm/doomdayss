@@ -54,13 +54,13 @@ const gestures=[
  [.31,-.49,-.07,-.08],[-.42,-.74,.76,.59],[.65,-.53,-.35,.52],
  [-.61,-.65,.42,.46],[.47,-.69,.31,.42],[-.66,.37,.49,-.27],
  [-.61,.49,-.26,.55],[-.58,.51,.25,.54],[-.6,-.66,.41,.38],
- [.76,-.84,-.42,.36],[-.5,.18,.38,-.33],[.43,-.53,-.6,-.81],[-.27,.33,.42,-.35],[.34,-.56,-.22,.24]]
+ [.76,-.84,-.42,.36],[-.5,.18,.38,-.33],[.43,-.53,-.6,-.81],[-.27,.33,.42,-.35],[.34,-.56,-.22,.24],[-.68,.28,.44,-.31]]
 const footQ=new T.Quaternion(),yawQ=footQ.clone(),ankle=new T.Vector3(),vertical=new T.Vector3(0,1,0)
 function ankleY({leg,knee,foot}){
  ankle.copy(foot.position).applyQuaternion(knee.quaternion).add(knee.position).applyQuaternion(leg.quaternion)
  return ankle.y+leg.position.y
 }
-const hovering=new Set([2,5,7,8,10,13,15,16,19])
+const hovering=new Set([2,5,7,8,10,13,15,16,19,20])
 export function stance(b,k,t,mix,accent,calm){
  const {arms,head,torso}=b.model||b
  const scale=calm?0:mix

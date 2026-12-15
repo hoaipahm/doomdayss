@@ -291,7 +291,7 @@ export function spellFX(scene){
  if(key==='bolt')root.position.y=1
  parts.forEach((o,j)=>{
  const a=j*tau/parts.length+r*4
- o.material=j%3?hot:ice;o.visible=key==="quake"||key==="stones"||key==="mirror"||key==="slam"
+ o.material=j%3?hot:ice;o.visible=key==="quake"||key==="stones"||key==="slam"
  o.position.set(Math.cos(a)*k,Math.sin(a)*k,0)
  o.rotation.set(0,0,a+1.57);o.scale.set(.05,.29,.068)
  if(wave){o.position.set(Math.cos(a)*r*2.6,k*.33,Math.sin(a)*r*2.6);o.scale.set(.089,key==='quake'?.85:.27,.087);o.rotation.z=.42*Math.sin(a)}

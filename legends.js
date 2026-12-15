@@ -17,7 +17,7 @@ export const data=[
  ['Doctor Doom','Emerald breach',0x52ff9f,0,4,23,'Tránh hai khe nứt xanh lá. Đi theo Rune để tìm làn an toàn.']
 ]
 data.push(...night.map(n=>[n.name,n.attack[0],n.color,n.at,4,27,n.attack[2]]))
-export const route=[0,1,2,3,4,5,6,7,8,9,11,12,13,14,15,16,17,18,19]
+export const route=[0,1,2,3,4,5,6,7,8,9,11,12,13,14,15,16,17,18,19,20]
 export const bossOrder=i=>Math.floor(i/route.length)*11560+data[route[i%route.length]][3]
 const sphere=new T.SphereGeometry(1,14,10),box=new T.BoxGeometry(),diamond=new T.OctahedronGeometry(),cylinder=new T.CylinderGeometry(1,1,1,14),spike=new T.ConeGeometry(1,1,7)
 const white=0xf7fcff,steel=0xb8cfdb,black=0x121320,brown=0x5c332b,red=0xd51e36,blue=0x164799,gold=0xf7b740,skin=0xf3aa80,violet=0x743bc2
@@ -92,9 +92,16 @@ export {buildHero as champion} from './cast.js'
 // Independent pools track the two strike lanes. No geometry is created mid-fight.
 export function strikePool(parent){
  const root=group(parent),sprites=[]
- for(let i=0;i<16;i++){
+ for(let i=0;i<17;i++){
  let p=group(root);sprites.push(p)
  switch(i){
+ case 16:
+  for(const s of sides){
+   poly(p,0xffc940,[[0,.75],[s*.38,.28],[s*.22,-.62],[0,-.28]],0,.08,1)
+   pipe(p,0x141724,[[s*.52,.65,.12],[s*.18,.08,.18],[s*.38,-.58,.1]],.065,.2)
+  }
+  ring(p,0xffe478,0,0,.04,.64,.026,1)
+  orb(p,white,0,0,.08,.14,.14,.14,0,0,1);break
  case 14:
  for(const s of sides){
  poly(p,0x58fb88,[[s*.69,.86],[s*.079,-.28],[s*.04,-.63],[s*.35,-.24]],0,.08,1)

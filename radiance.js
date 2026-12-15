@@ -322,6 +322,57 @@ export function radiance(scene,studio=false){
  const alt=accents[id],X=target.x,Y=target.y,Z=target.z,ult=i===3
  const x=px,y=py+1.15,z=studio?-.53:.12
  // Use the attached effects alone for armour. Reserve seals for spellcasters.
+ if(id===20){
+  const voidOn=s.key==='voidHand'||s.key==='tendrils'||s.key==='shadowRift'||s.key==='voidShift'||(studio&&source?.getVoid?.()&&s.key!=='solarDawn')
+  const tint=voidOn?0xffb538:0xffcb45,rimCol=voidOn?0x8c68ff:0xffef9c
+  const u=min(1,r*2.35),p=sin(pi*r)
+  if(source?.arms?.[0]?.hand)source.arms[0].hand.getWorldPosition(anchor)
+  else anchor.set(x-.45,y+.22,z)
+  const ax=anchor.x,ay=anchor.y,az=studio?anchor.z-.18:anchor.z
+  if(studio){
+   if(voidOn){
+    // Halo & ripples BEHIND Void's outstretched 5-finger black hand so the silhouette pops sharply
+    glow(ax-.12,ay+.05,az-.38,1.85+p*.45,0x7852d6,.48*o)
+    glow(ax-.12,ay+.05,az-.34,1.05+p*.25,0xffb347,.38*o)
+    for(let j=0;j<10;j++){
+     const b=tau*j/10+r*2.2,d1=.28+.22*r,d2=d1+.34*k
+     seg(ax+cos(b)*d1,ay+sin(b)*d1,az-.25,ax+cos(b)*d2,ay+sin(b)*d2,az-.32,.028,j%2?tint:rimCol,o*.65)
+    }
+    for(let j=0;j<12;j++){
+     const q=fract(j*.618+r),b=j*2.4+a*.9
+     sprite(14,ax+cos(b)*(.25+.65*q),ay+sin(b)*(.25+.65*q),az-.2,.045,.16,j%3?tint:rimCol,o*(1-q)*.7,b)
+    }
+   }else{
+    glow(x,y+.15,-.95,3.2+p*.8,tint,.36*o)
+    for(let j=0;j<14;j++){
+     const q=fract(j*.618+r*1.2),b=j*2.39+a
+     const d=.55+q*.95
+     sprite(14,x+cos(b)*d,y-.35+q*1.6,sin(b)*.4-.35,.045,.19,j%2?tint:rimCol,o*sin(q*pi)*.75,b*.4)
+    }
+    if(s.key==='reconstruct')for(let j=0;j<10;j++){
+     const q=fract(r+j*.1),b=j*tau/10+a*1.4
+     sprite(10,x+cos(b)*.72,y-.7+q*1.75,sin(b)*.55,.11,.11,0x7cf5ff,o*sin(q*pi)*.85)
+    }
+   }
+  }else{
+   glow(x,y,-.4,ult?4.2:2.6,tint,.44*o)
+   const tx=ax+(X-ax)*u,ty=ay+(Y-ay)*u,tz=az+(Z-az)*u
+   if(s.key==='solarBeam'||s.key==='voidHand'||s.key==='solarDawn'){
+    seg(ax,ay,az,tx,ty,tz,voidOn?.12:.18,tint,o*.85)
+    seg(ax,ay,az,tx,ty,tz,.055,rimCol,o*.95)
+   }else if(s.key==='reconstruct'){
+    for(let j=0;j<12;j++){
+     const q=fract(r+j*.33),b=a*2.6+j*2.4
+     sprite(10,x+cos(b)*.85,y-.8+q*1.85,sin(b)*.48,.13,.13,j%3?0x76f2ff:tint,o*sin(q*pi)*.82)
+    }
+   }else if(s.key==='shadowRift'||s.key==='supersonic'){
+    for(const uSide of [-1,1])seg(x+uSide*.45,y-.15,z,x+uSide*.95,y+.28,Z*.28,.09,rimCol,o*.76)
+   }
+   sparks(X,Y,Z,.65+2.0*r,tint,o,r,ult?20:12,.32)
+   glow(tx,ty,tz,ult?2.4:1.4,rimCol,o*.55)
+  }
+  return
+ }
  if(i===1&&id!==10&&id!==5)return
  if(id>=18)return
  if(id>=11)return midnightFX(s,x,y,r,o*(studio?1:id===12?.52:id===15?.65:.84))
@@ -503,6 +554,10 @@ export function radiance(scene,studio=false){
  }
  }
  if(fly>0)return
+ if(id===20){
+  if(guard)sprite(12,x,y+1.1,z,2.3,2.3,c,power*.45,time*.9)
+  return
+ }
  if(id>=18)return
  if(id>=11){
  if(id===16||id===17){
@@ -647,6 +702,34 @@ export function radiance(scene,studio=false){
   }
   intensity=prev;return
  }
+ if(id===20){
+  const voidOn=rig.getVoid?.()
+  if(voidOn){
+   for(const s of [-1,1]){
+    local(A,rig.head,s*.064,.009,.175)
+    glow(A.x,A.y,A.z,.16,0xffe46b,.62)
+   }
+   glow(R.x,R.y,R.z-.18,studio?.82:.45,0x6e4cc2,.26)
+   glow(R.x,R.y,R.z-.14,studio?.44:.24,0xffb347,.20)
+   if(studio)for(let j=0;j<42;j++){
+    const f=fract(a*.34+j*.513)
+    sprite(0,1.55*sin(j*17.3),-1.35+2.9*f,-.55+.32*cos(j*3.1),.035,.065,j%3?0xffb748:0x8c6bff,.48*sin(f*pi),j)
+   }
+  }else{
+   glow(P.x,P.y,P.z-.2,studio?1.65:1.1,0xffb830,.30)
+   local(A,rig.torso,0,-.062,.215);glow(A.x,A.y,A.z,.28,0xffe885,.42)
+   for(const s of [-1,1]){local(A,rig.head,s*.060,.012,.175);glow(A.x,A.y,A.z,.13,0xffe885,.34*glint)}
+   for(const hand of [R,L])glow(hand.x,hand.y,hand.z,.26,0xffd666,.28*base)
+   if(studio)for(let j=0;j<44;j++){
+    const f=fract(a*.44+j*.618)
+    sprite(1,1.65*sin(j*21.1),-1.48+3.15*f,-.48+.36*cos(j*2.4),.034,.14,j%3?0xffc83b:0xfff1a8,.56*sin(f*pi),-.12)
+   }else for(let j=0;j<10;j++){
+    const f=fract(a*.9+j*.618)
+    sprite(1,P.x+.45*sin(j*7.3),P.y-.4+1.1*f,P.z-.25+.2*cos(j),.028,.14,0xffd86b,.42*sin(f*pi),0)
+   }
+  }
+  intensity=prev;return
+ }
  if(id===19){
   for(const s of [-1,1]){
    local(A,rig.head,s*.064,.008,.201)
@@ -707,9 +790,9 @@ export function radiance(scene,studio=false){
  trail(R,9,.24,alt);trail(L,9,.24,c);glow(P.x,P.y,P.z,.73,ice,.36)
  for(let j=0;j<4;j++){let u=j*pi*.5+a;sprite(30,P.x+1.22*cos(u),P.y+.84*sin(u),P.z-.51,.58,.93,c,base*.56,u)}
  }else{
- if(id===15){spark(L,ice,.63);spark(P,c,.53,.59)}
+ if(id===15){spark(L,ice,.68);spark(P,c,.58,.62)}
  if(studio&&id===15){sprite(26,H.x,H.y,H.z-.12,.96,.87,c,base*.84,spin)
- seg(L.x,L.y,L.z,1.64,2.34,-.12,.044,ice,.78)}
+ for(const[sx,sy]of[[-1,1],[1,1],[-1,-1],[1,-1]])seg(H.x+sx*.32,H.y-.1+.26*sy,H.z-.18,H.x+sx*1.45,H.y+.75+.72*sy,H.z-.08,.044,ice,.78)}
  }
  }
  // Floor shockwave and rising motes are short-lived. The elemental effect persists.

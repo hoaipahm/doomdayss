@@ -55,12 +55,13 @@ export function createPostFX(renderer) {
       exposure: { value: 1.06 },
       vignette: { value: 0.24 },
       warp: { value: 0.0 },
-      hitPulse: { value: 0.0 }
+      hitPulse: { value: 0.0 },
+      darkness: { value: 0.0 }
     },
     vertexShader: `varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}`,
     fragmentShader: `
       uniform sampler2D tScene,tBloom;
-      uniform float bloomStrength,exposure,vignette,warp,hitPulse;
+      uniform float bloomStrength,exposure,vignette,warp,hitPulse,darkness;
       varying vec2 vUv;
       vec3 aces(vec3 x){return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);}
       void main(){
@@ -76,6 +77,10 @@ export function createPostFX(renderer) {
         }else{
           col=texture2D(tScene,vUv).rgb;
         }
+        if(darkness>.001){
+          float lum=dot(col,vec3(.299,.587,.114));
+          col=mix(col,col*(.24+.55*smoothstep(.55,1.35,lum)),clamp(darkness,0.,1.));
+        }
         vec3 bloom=texture2D(tBloom,vUv).rgb;
         col+=bloom*bloomStrength;
         if(warp>.01){
@@ -84,7 +89,7 @@ export function createPostFX(renderer) {
           col+=vec3(.55,.82,1.)*streak*warp*.22;
         }
         col=aces(col*exposure);
-        float vig=1.-vignette*smoothstep(.16,.78,r2*1.45);
+        float vig=1.-(vignette+darkness*.28)*smoothstep(.14,.78,r2*1.45);
         col*=vig;
         gl_FragColor=vec4(col,1.);
         #include <colorspace_fragment>
@@ -112,8 +117,7 @@ export function createPostFX(renderer) {
     const dpr = renderer.getPixelRatio()
     const pw = Math.max(1, Math.round(vw * dpr))
     const ph = Math.max(1, Math.round(vh * dpr))
-    const bloomDiv = opts.low ? 6 : 4
-    ensureSize(pw, ph, bloomDiv)
+    ensureSize(pw, ph, 4)
 
     const prevAuto = renderer.autoClear
     renderer.autoClear = true
@@ -127,25 +131,23 @@ export function createPostFX(renderer) {
     renderer.setRenderTarget(bloomA)
     renderer.render(extractScene, ortho)
 
-    const passes = opts.low ? 1 : 2
-    for (let p = 0; p < passes; p++) {
-      const spread = 1.2 + p * 1.15
-      blurMat.uniforms.tSrc.value = bloomA.texture
-      blurMat.uniforms.dir.value.set(spread / bloomA.width, 0)
-      renderer.setRenderTarget(bloomB)
-      renderer.render(blurScene, ortho)
+    const spread = opts.low ? 1.35 : 1.7
+    blurMat.uniforms.tSrc.value = bloomA.texture
+    blurMat.uniforms.dir.value.set(spread / bloomA.width, 0)
+    renderer.setRenderTarget(bloomB)
+    renderer.render(blurScene, ortho)
 
-      blurMat.uniforms.tSrc.value = bloomB.texture
-      blurMat.uniforms.dir.value.set(0, spread / bloomA.height)
-      renderer.setRenderTarget(bloomA)
-      renderer.render(blurScene, ortho)
-    }
+    blurMat.uniforms.tSrc.value = bloomB.texture
+    blurMat.uniforms.dir.value.set(0, spread / bloomA.height)
+    renderer.setRenderTarget(bloomA)
+    renderer.render(blurScene, ortho)
 
     compMat.uniforms.bloomStrength.value = opts.bloom ?? 0.44
     compMat.uniforms.exposure.value = opts.exposure ?? 1.05
     compMat.uniforms.vignette.value = opts.vignette ?? 0.24
     compMat.uniforms.warp.value = opts.warp ?? 0
     compMat.uniforms.hitPulse.value = opts.hitPulse ?? 0
+    compMat.uniforms.darkness.value = opts.darkness ?? 0
 
     renderer.setRenderTarget(null)
     renderer.autoClear = false

@@ -74,11 +74,11 @@ function maw(h,ven){
  mask(white,[[.014,-.017],[.026,.021],[.068,.09],[.13,.124],[.17,.167],[.15,.092],[.167,.103],[.139,.041],[.159,.053],[.113,.003],[.085,-.019],[.04,-.009]],.194,fabric)
  lock(h,0x61839a,mirror([[.02,.198,.094],[.061,.158,.133],[.017,.048,.181]],s),.009,wet)
  }else{
- mask(0x201727,[[.006,.012],[.037,.051],[.144,.08],[.107,-.018],[.047,-.039]],.194)
- mask(coral,[[.02,.005],[.124,.052],[.082,-.011],[.049,-.018]],.207,light)
- lock(h,c,mirror([[.001,-.003,.208],[.051,.045,.204],[.165,.103,.096]],s),.026,skin)
- point(h,c,[.146*s,.002,.144],[.073*s,-.057,.193],.03,skin)
- for(let j=0;j<4;j++)lock(h,0x646078,mirror([[.014+j*.022,.121,.151-j*.01],[.023+j*.023,.082,.176-j*.011],[.051+j*.021,.04,.174-j*.018]],s),.005,skin)
+ mask(0x160b1d,[[.018,.012],[.046,.042],[.136,.078],[.106,-.008],[.05,-.024]],.194)
+ mask(0xff183e,[[.026,.009],[.12,.052],[.086,-.004],[.052,-.012]],.207,light)
+ lock(h,c,mirror([[.001,-.002,.208],[.051,.042,.202],[.165,.098,.096]],s),.025,skin)
+ point(h,c,[.144*s,.002,.142],[.073*s,-.054,.189],.028,skin)
+ for(let j=0;j<4;j++)lock(h,0x49455d,mirror([[.014+j*.022,.118,.151-j*.01],[.023+j*.023,.08,.174-j*.011],[.051+j*.021,.038,.172-j*.018]],s),.0045,skin)
  }
  }
  if(!ven)jewel(h,0x868197,0,-.024,.204,.027,.064,.028,skin)
@@ -135,10 +135,10 @@ function torsoMesh(p,k,c,m){
  sculpt(p,c,[[-.355,.199,.13],[-.221,.31,.19],[-.061,.268,.177],[.153,.281,.185],[.348,.367,.216],[.479,.42,.25],[.57,.457,.229],[.674,.356,.17],[.756,.152,.128]],m,24,.86)
  band(p,k===12?pitch:c,.767,.121,.24,.129,m)
  for(let s of sides){
- oval(p,c,.182*s,.493,.138,.215,.139,.099,m,.13*s)
+ oval(p,c,.178*s,.493,.128,.196,.126,.082,m,.11*s)
  for(let j=0;j<3;j++){
- oval(p,c,s*.097,.308-j*.106,.167,.091,.073,.04,m,-.19*s)
- lock(p,k===12?shadow:ash,mirror([[.295,.337-j*.071,.108],[.241,.265-j*.078,.128],[.181,.188-j*.078,.155]],s),.012,m)
+ oval(p,c,s*.094,.308-j*.106,.151,.086,.066,.031,m,-.14*s)
+ lock(p,k===12?shadow:ash,mirror([[.285,.337-j*.071,.108],[.235,.265-j*.078,.128],[.175,.188-j*.078,.151]],s),.011,m)
  }
  if(k===11){
  badge(p,ash,mirror([[.181,.757],[.329,.605],[.205,.551],[.299,.46],[0,.282]],s),.267,leather,.64)
@@ -264,22 +264,22 @@ function sword(hand){
  return blade
 }
 function mech(p,n){
- const s=n===0?-1:1
- const mount=g(p,s*.214,.45,-.192)
- const mid=g(mount,0,.657,0),end=g(mid,0,.666,0)
+ const s=n%2?1:-1,upper=n<2
+ const mount=g(p,s*(upper?.214:.202),upper?.485:.315,-.192)
+ const mid=g(mount,0,.645,0),end=g(mid,0,.666,0)
  for(const u of [mount,mid]){
- oval(u,brass,0,0,0,.084,.113,.085,metal)
- band(u,bronze,.322,.041,.64)
- for(let j=0;j<10;j++)band(u,j%3?brass:silver,.102+.05*j,.047,.032)
- sculpt(u,brass,[[.487,.054,.048],[.597,.078,.063],[.671,.061,.061]],metal)
+ oval(u,brass,0,0,0,.082,.108,.082,metal)
+ band(u,bronze,.318,.04,.62)
+ for(let j=0;j<10;j++)band(u,j%3?brass:silver,.102+.048*j,.045,.031)
+ sculpt(u,brass,[[.48,.052,.046],[.588,.076,.06],[.66,.059,.058]],metal)
  }
- patch(end,brass,mirror([[0,-.076],[.078,.082],[.033,.312],[-.206,.595],[-.101,.344],[-.095,.099]],s),-.029,.066,metal,.006)
- cord(end,0xffda85,mirror([[.061,.079,.045],[.018,.279,.045],[-.191,.573,.027]],s),.008,metal)
+ patch(end,brass,mirror([[0,-.076],[.078,.082],[.033,.312],[-.206,.595],[-.101,.344],[-.095,.099]],s),-.029,.064,metal,.006)
+ cord(end,0xffda85,mirror([[.061,.079,.045],[.018,.279,.045],[-.191,.573,.027]],s),.008,light)
  return (t,e,ult,q)=>{
- const b=n===2
- mount.rotation.set(-.47+.28*ult,0,-s*((b?1.96:n===0?.47:.96)+.29*e+.1*sin(2.6*t+n)))
- mid.rotation.set(.49+1.01*ult,.29*s*ult,s*(b?.12:n===0?-.46:.32+.176*cos(2.83*t+n)-.54*ult))
- end.rotation.set(.22+1.16*ult+.3*q,0,s*(b?-1.26:n===0?2.02:1.76+.17*sin(4*t+n)-1.24*ult))
+  const spread=upper?.58:1.52,swing=sin(2.5*t+n*1.3)
+  mount.rotation.set((upper?-.48:-.26)+.32*ult+.15*q,0,-s*(spread+.24*e+.09*swing-.22*ult))
+  mid.rotation.set((upper?.52:.72)+.92*ult,(upper?.18:.32)*s*ult,s*(upper?-.42:.18)+s*(.16*cos(2.8*t+n)-.44*ult))
+  end.rotation.set(.24+1.12*ult+.28*q,0,s*(upper?1.88:1.42+.16*sin(3.8*t+n)-1.12*ult))
  }
 }
 function cycle(p,arms){
@@ -367,7 +367,7 @@ export function midnightRig(parent,k,wristPose){
  const arms=sides.map(s=>limb(root,torso,s,k,c,m,size))
  const cape=mk?mantle(torso,12,0xe8f0fe):null
  const wing=kn?wings(torso):[],blade=kn?sword(arms[0].hand):null
- const extras=ven?Array.from({length:6},(_,i)=>tendril(torso,i,false)):sp?[0,1,2].map(i=>mech(torso,i)):[]
+ const extras=ven?Array.from({length:6},(_,i)=>tendril(torso,i,false)):sp?[0,1,2,3].map(i=>mech(torso,i)):[]
  const hook=gr?g(root):null,chain=gr?tendril(hook,0,true):null,bike=gr?cycle(root,arms):null
  const darts=mk?arms.map(({hand,s})=>crescent(hand,0,-.18,.09,.164)):null
  forge(k,suit,head,arms)

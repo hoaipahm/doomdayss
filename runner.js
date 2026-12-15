@@ -11,6 +11,7 @@ import {extraEnemy,healthDrop,monsterBar,realms,spellFX} from './realms.js'
 import {champion, data, route, bossOrder, stones, strikePool, batchRigid} from './legends.js'
 import {createSound} from './sound.mjs'
 import {doom,fiend} from './actors.js'
+import {createVoidFX} from './sentry.js'
 import * as T from 'three'
 const $=id=>document.getElementById(id), tau=Math.PI*2, clamp=(v,l=0,h=1)=>Math.max(l,Math.min(h,v))
 let seed=41
@@ -166,7 +167,7 @@ for(let i=0;i<pts.length;i+=3){pts[i]=rand()*29-14.5;pts[i+1]=rand()*12;pts[i+2]
 sparksGeo.setAttribute('position',new T.BufferAttribute(pts,3))
 const sparks=add(scene,new T.Points(sparksGeo,new T.PointsMaterial({color:0x8cffb0,size:.095,transparent:true,map:glowTex,blending:T.AdditiveBlending,depthWrite:false})))
 // Mirror pass. Perturb the reflected scene in screen space with the tile grain.
-const rt=new T.WebGLRenderTarget(640,360,{type:R.extensions.has('EXT_color_buffer_float')?T.HalfFloatType:T.UnsignedByteType})
+const rt=new T.WebGLRenderTarget(420,236,{type:R.extensions.has('EXT_color_buffer_float')?T.HalfFloatType:T.UnsignedByteType})
 const tex=canvasMap(1024,(c,w)=>{
  let img=c.createImageData(w,w)
  for(let i=0;i<w*w;i++){img.data[i*4]=rand()*255;img.data[i*4+1]=rand()*255;img.data[i*4+3]=255}
@@ -298,7 +299,7 @@ function soundStep(){
  beatAt=elapsed+(warden>=0?.325:.464)-Math.min(.054,(level-1)*.004)
  }
  let foot=Math.floor((strideClock+.12)/Math.PI)
- if(foot!==lastFoot){lastFoot=foot;if(!flight&&!jumpLeft&&!dash&&player!==16&&footfall<.63)effect('step',foot%2?.19:-.19,player)}
+ if(foot!==lastFoot){lastFoot=foot;if(!flight&&!jumpLeft&&!dash&&player!==16&&player!==20&&footfall<.63)effect('step',foot%2?.19:-.19,player)}
  for(const e of events){
  if(e.signaled||e.at-scroll>speed()*.85)continue
  e.signaled=true
@@ -340,12 +341,17 @@ try{player=Number(localStorage.cfHero??10);if(!kits[player])player=10;theme=Numb
 const cdMax=[0,0,0,0]
 let imageTime=0,freezeTime=0,recallTime=0,spentUnits=0
 let rageLeft=0,regenLeft=0,regenTick=0,restTime=0
-let beamStyle='',energy=0
+let beamStyle='',energy=0,voidForm=false,previewVoid=false
 const cds=[0,0,0,0],names=data.map(d=>d[0]),colors=data.map(d=>d[2])
+const formColor=(h,v=false)=>h===20&&v?0xffaa2e:colors[h]
+const activeKit=(h,v=false)=>h===20&&v?kits[20].voidSkills:kits[h].skills
 let peak=0,checkpoint=0,uses=[0,0,0,0],newBest=false
 let bossLimit=0,practice=-1,stoneIndex=0,attackId=0,practiceEnd=0,won=false
 const trial=()=>practice>=0
-const skills=[0,1,2,3].map(i=>$('sk'+i))
+const skills=[0,1,2,3].map(i=>$('sk'+i)),skillBadges=skills.map(s=>s.querySelector('b'))
+const skillCache={prog:[-1,-1,-1,-1],badge:['','','',''],busy:[false,false,false,false],act:[false,false,false,false]}
+let lastClockTotal=-1,lastHpW='',lastHpBg='',lastBossW='',lastPulseBg='',lastLang=''
+function writeLabel(node,value){const text=String(value);if(node.textContent!==text)node.textContent=text}
 const total=()=>Math.floor(scroll)+bounty
 const multiplier=()=>Math.min(5,1+Math.floor(streak/4))
 function populate(){
@@ -469,10 +475,10 @@ const original=doom(scene,glow),clones=[doom(scene,glow,true),doom(scene,glow,tr
 for(let model of [original,...clones])batchRigid(model.root)
 const fill=add(scene,new T.PointLight(0xcdffdd,9,5),0,3,2.2)
 const rim=add(scene,new T.PointLight(0x04ff88,8,4),0,2,-1.5)
-const sizes=[1.52,1.51,1.49,1.58,1.49,1.49,1.65,1.56,1.56,1.83,1.93,1.53,1.48,1.43,1.5,1.47,1.56,1.52,1.4,1.58]
+const sizes=[1.52,1.51,1.49,1.58,1.49,1.49,1.65,1.56,1.56,1.83,1.93,1.53,1.48,1.43,1.5,1.47,1.56,1.52,1.4,1.58,1.54]
 const bosses=names.map((_,i)=>{
  const b=i===10?doom(scene,glow):champion(scene,i)
- if(i>6)batchRigid(b.root);if(i===10)b.shadow.visible=false
+ if(i>6&&i!==20)batchRigid(b.root);if(i===10)b.shadow.visible=false
  b.root.visible=false;b.root.scale.setScalar(sizes[i])
  return b
 })
@@ -513,15 +519,19 @@ function burst(x,y,z,n=24,v=4){
  }
  if(particles.length>120)particles.splice(0,particles.length-120)
 }
+const _handPos=new T.Vector3(),_srcPos=new T.Vector3(),_dirVec=new T.Vector3()
 function particleStep(dt){
- let n=0
- particles=particles.filter(p=>{
- let a=p.age+=dt
- if(a>=p.life)return false
- dummy.position.set(p.x+p.vx*a,p.y+p.vy*a-a*a*3,p.z+p.vz*a+a*1.65)
- let k=(1-a/p.life)*.038;dummy.rotation.set(a*7,n*1.5,n+a*3);dummy.scale.set(k,3.8*k,k)
- dummy.updateMatrix();boom.setMatrixAt(n++,dummy.matrix);return true
- })
+ let n=0,w=0
+ for(let i=0;i<particles.length;i++){
+  const p=particles[i],a=(p.age+=dt)
+  if(a>=p.life)continue
+  particles[w++]=p
+  let k=(1-a/p.life)*.038
+  dummy.position.set(p.x+p.vx*a,p.y+p.vy*a-a*a*3,p.z+p.vz*a+a*1.65)
+  dummy.rotation.set(a*7,n*1.5,n+a*3);dummy.scale.set(k,3.8*k,k)
+  dummy.updateMatrix();boom.setMatrixAt(n++,dummy.matrix)
+ }
+ particles.length=w
  boom.count=n;boom.instanceMatrix.needsUpdate=true
 }
 function launch(b,y,z,isBoss=false,source=0){
@@ -530,7 +540,7 @@ function launch(b,y,z,isBoss=false,source=0){
  burst(2*b,y,z,30,6)
 }
 const players=[]
-const spells=spellFX(scene),fx=radiance(scene)
+const spells=spellFX(scene),fx=radiance(scene),voidFX=createVoidFX(scene)
 const altShadow=mesh(scene,plane,flat(0x000000,{map:glowTex,transparent:true,opacity:.95,depthWrite:false}),0,.025,0)
 altShadow.scale.set(2,1.63,1);altShadow.rotation.x=-Math.PI/2
 const cloneFields=clones.map(()=>force.clone())
@@ -544,33 +554,36 @@ function displayWorld(){
  if(elapsed>3&&warden<0)message(zone(id),1.3)
  }
 }
-function selectHero(k){
- if(hero){hero.root.visible=false;if(hero.shadow)hero.shadow.visible=false}
- player=k;kit=kits[k]
- if(!players[k]){
- const model=k===10?original:champion(scene,k)
- if(k!==10&&k>=7)batchRigid(model.root)
- if(k!==10)model.root.scale.setScalar(k===3?.733:.794)
- players[k]=model
- }
- hero=players[k];hero.root.visible=true
- maxHP=health=kit.hp
- const col=colors[k],css='#'+col.toString(16).padStart(6,'0')
+function syncThemeHue(col){
+ const css='#'+col.toString(16).padStart(6,'0')
  document.body.style.setProperty('--accent',css)
  shell.uniforms.hue.value.set(col)
  pulseMaterial.color.set(col);rim.color.set(col);boom.material.color.set(col)
  shadowFX.material.color.set(col);U.trailHue.value.set(col)
- for(let o of sparksAtImpact){o.children[0].material.color.set(col);o.children[1].visible=k===5||k===10}
- refreshPowers()
+ for(let o of sparksAtImpact){o.children[0].material.color.set(col);o.children[1].visible=player===5||player===10}
+}
+function selectHero(k){
+ if(hero){hero.root.visible=false;if(hero.shadow)hero.shadow.visible=false}
+ player=k;kit=kits[k];voidForm=false
+ if(!players[k]){
+ const model=k===10?original:champion(scene,k)
+ if(k!==10&&k!==20&&k>=7)batchRigid(model.root)
+ if(k!==10)model.root.scale.setScalar(k===3?.733:.794)
+ players[k]=model
+ }
+ hero=players[k];hero.root.visible=true;hero.setForm?.(false)
+ maxHP=health=kit.hp
+ syncThemeHue(colors[k])
+ refreshPowers(false)
  currentWorld=-1;displayWorld()
  try{localStorage.cfHero=String(k)}catch{}
 }
-function refreshPowers(){
- const css='#'+colors[player].toString(16).padStart(6,'0')
+function refreshPowers(voidMode=false){
+ const css='#'+formColor(player,voidMode).toString(16).padStart(6,'0')
  $('heroPick').textContent=L('Tướng  ·  ','Heroes  ·  ')+kit.name
- $('playerName').textContent=kit.name
+ $('playerName').textContent=voidMode?'THE VOID':kit.name
  skills.forEach((btn,i)=>{
- const s=kit.skills[i],word=skillText(player,i)
+ const s=activeKit(player,voidMode)[i],word=skillText(player,i,voidMode)
  btn.querySelector('svg').outerHTML=icon(s.fx)
  btn.lastChild.textContent=word.short
  btn.style.setProperty('--hue',i===3?'#ffdc92':css)
@@ -613,17 +626,18 @@ function animateActors(dt){
  let run=clamp(elapsed*1.8-.51),turn=clamp(1.6-elapsed*1.8)
  if(reduced||onBike())turn=0
  let swing=strideClock,action=clamp(castTime*6),summon=clamp((bots-9.45)*3)
- let ay=Math.max(jumpLift,fly*3.47,player===17&&dash?1.61*Math.sin(Math.PI*dash/1.3):0,player===14&&dash?1.55*Math.sin(Math.PI*dash/1.4):0)+Math.sin(t*4)*fly*.1
+ let hoverLift=player===20?.46+.065*Math.sin(t*2.8):0
+ let ay=Math.max(jumpLift,fly*3.47,player===17&&dash?1.61*Math.sin(Math.PI*dash/1.3):0,player===14&&dash?1.55*Math.sin(Math.PI*dash/1.4):0)+hoverLift+Math.sin(t*4)*fly*.1
  hero.root.position.set(x,ay,0)
  const tuck=jumpLift*(1-fly)/2.22
  const amp=Math.max(Math.sin(Math.PI*.5*clamp(gesture*4))*clamp((.61-gesture)*9),lastSkill===3?.87*clamp(actionAge*5)*clamp((1.22-actionAge)*2.2):0)
- hero.root.rotation.z=reduced?0:(onBike()?-.17*lean*throttle():Math.sin(grace*26)*.13*grace)+lean*fly*(player===10?-.21:.21)
- altShadow.visible=player!==10;altShadow.position.x=x;altShadow.material.opacity=.95-.49*fly;altShadow.scale.set(2-.29*fly,1.63-.17*fly,1)
+ hero.root.rotation.z=reduced?0:(onBike()?-.17*lean*throttle():Math.sin(grace*26)*.13*grace)+lean*Math.max(fly,player===20?.55:0)*(player===10?-.21:.21)
+ altShadow.visible=player!==10;altShadow.position.x=x;altShadow.material.opacity=(player===20?.74:.95)-.49*fly;altShadow.scale.set(2-.29*fly,1.63-.17*fly,1)
  if(player===10){
  hero.root.rotation.y=turn*turn*(3-2*turn)*Math.PI-lean*.16
  hero.pose(t,swing,run,lean,fly,action,summon,lastSkill,amp)
  }else{
- hero.root.position.y=ay+1.226+.036*Math.sin(swing*2)*(1-fly)*(1-throttle())
+ hero.root.position.y=ay+1.226+(player===20?0:.036*Math.sin(swing*2)*(1-fly)*(1-throttle()))
  if(player>=18){hero.charges=energy;hero.spent=recallTime>0?spentUnits:0}
  hero.run(t,swing,lean,fly,lastSkill,amp,player===6?energy:Math.floor(t*2)%5,flightTime?1-flight/flightTime:0,dash,armour,energy,rageLeft,regenLeft,1-gesture/.57)
  hero.root.rotation.y=(1-turn*turn*(3-2*turn))*Math.PI-lean*.19
@@ -672,7 +686,7 @@ function animateActors(dt){
  if(fly)fx.travel(10,bot,bot.root.position.x,ay,-.85,fly,1-flight/flightTime,lean,i+1)
  c.position.set(bot.root.position.x,.08,-.85);c.rotation.set(-Math.PI/2,0,t*1.3)
  })
- const hand=hero.hand.getWorldPosition(new T.Vector3())
+ const hand=hero.hand.getWorldPosition(_handPos)
  if(player===2&&beamStyle==='ray')hand.set(x,ay+1.47,-.3)
  hand.z-=.08
  starCast.position.copy(hand);starCast.visible=castTime>0&&(player===5||player===10);starCast.rotation.z=t*7
@@ -682,12 +696,15 @@ function animateActors(dt){
  if(spark.visible){spark.position.copy(beam.target);spark.rotation.z=t*5;spark.scale.setScalar(.5+(1-castTime/.47)*.84)}
  beam.aura.visible=beam.ray.visible=beam.active&&castTime>.08&&(!beam.source||bots>0)&&['doom','magic'].includes(beamStyle)
  if(!beam.ray.visible)continue
- const from=beam.source?clones[beam.source-1].hand.getWorldPosition(new T.Vector3()):hand
- const pos=beam.target,dir=pos.clone().sub(from)
+ const from=beam.source?clones[beam.source-1].hand.getWorldPosition(_srcPos):hand
+ const pos=beam.target
+ _dirVec.copy(pos).sub(from)
+ const dlen=_dirVec.length()
+ if(dlen>.0001)_dirVec.multiplyScalar(1/dlen)
  for(let item of [beam.ray,beam.aura]){
  let radius=(item===beam.ray?.07:.31)*clamp(castTime*4)
- item.position.copy(from).lerp(pos,.5);item.scale.set(radius,dir.length(),radius)
- item.quaternion.setFromUnitVectors(V(0,1,0),dir.clone().normalize())
+ item.position.copy(from).lerp(pos,.5);item.scale.set(radius,dlen,radius)
+ item.quaternion.setFromUnitVectors(V(0,1,0),_dirVec)
  }
  }
  forceAura.visible=warden>=0
@@ -707,7 +724,7 @@ function animateActors(dt){
  forceAura.position.copy(b.root.position);forceAura.position.z-=1.15
  forceAura.material.color.set(i===6?stones[stoneIndex]:colors[i])
  if(i===10){b.root.position.y-=1.85;b.root.rotation.y+=Math.PI;b.pose(t,0,0,0,.55,f,0);b.shadow.visible=false}
- else b.pose(t,hit?.5:f,stoneIndex,true)
+ else{if(i===20)b.setForm?.(f>.42||hit>.08);b.pose(t,hit?.5:f,stoneIndex,true)}
  if(i>=11)fx.signature(i,b,f,0,f,0)
  })
  particleStep(dt)
@@ -742,6 +759,7 @@ function traitLabel(){
  case 19:return 'Drone '+energy+'/3 · '+(energy===3?L('Dự phòng','Backup'):('R +'+energy*15))
  case 16:return L('Thép ','Metal ')+energy+' / 3  ·  R +'+energy*13
  case 17:return [rageLeft>0?L('Cuồng nộ ','Rage ')+rageLeft.toFixed(1)+'s':'',regenLeft>0?L('Tái tạo ','Heal ')+regenLeft.toFixed(1)+'s':health<maxHP?restTime<3?L('Tự lành sau ','Regen in ')+(3-restTime).toFixed(1)+'s':'+2 HP/s':''].filter(Boolean).join('  ·  ')
+ case 20:return (voidForm?L('The Void · Bóng Đêm · Xóa Bóng +3 HP','The Void · Shadow Erase +3 HP'):L('Sentry · Dạng Thần · -35% Sát Thương','Sentry · Golden Form · -35% Damage Taken'))+(cds[3]>0?' · R '+Math.ceil(cds[3])+'s':'')
  case 10:return bots>0?'Doombot  ·  '+bots.toFixed(1)+L('s  ·  Hồi chiêu 1s','s  ·  1s cooldowns'):charge===5?L('Doombot sẵn sàng','Legion ready'):'Doombot  ·  '+charge+L('/5 Rune','/5 runes')
  }
 }
@@ -749,8 +767,18 @@ function cast(i){
  if(mode!=='play'||practiceEnd>0)return
  if(cds[i]>.0001){if(cds[i]<=.115)bufferSkills[i]=.116;return}
  bufferSkills[i]=0
- const castOrigin=x,s=kit.skills[i],botCast=player===10&&bots>0
- let bonus=stored,spellColor=colors[player],extraRow=0
+ const curVoid=player===20&&voidForm
+ const castOrigin=x,s=activeKit(player,curVoid)[i],botCast=player===10&&bots>0
+ let bonus=stored,spellColor=formColor(player,curVoid),extraRow=0
+ if(player===20&&s.transform){
+  voidForm=!curVoid
+  hero?.setForm?.(voidForm)
+  cds[0]=cds[1]=cds[2]=0
+  voidFX.transform(x,Math.max(jumpLift,fly*3.47),voidForm)
+  syncThemeHue(formColor(20,voidForm))
+  refreshPowers(voidForm)
+  message(voidForm?L('THE VOID THỨC TỈNH · Q/E/F HỒI NGAY','THE VOID UNLEASHED · Q/E/F READY'):L('HOÀNG KIM THẦN LỰC · Q/E/F HỒI NGAY','GOLDEN SENTRY · Q/E/F READY'),1.2)
+ }
  if(player===16){
   if(i===0)energy=Math.min(3,energy+1)
   if(i===3){bonus+=13*energy;energy=0}
@@ -841,15 +869,21 @@ function cast(i){
  const raw=s.power+bonus+(botCast?2*Math.round(s.power*.35):0)
  stored=0
  beamStyle=s.fx;castTime=.54;beams.forEach(b=>b.active=false)
+ const eraseShadows=player===20&&(s.shadowErase||(i===3&&!curVoid))
+ let erasedHeal=0
  const front=events.filter(e=>e.at-scroll<=59&&e.bad.length).slice(0,(s.rows||1)+extraRow)
  for(let row of front){
  const keep=[],types=[],lives=[]
  row.bad.forEach((b,j)=>{
  const type=row.type[j],stat=enemyStats[type],left=row.lives[j]
  const crater=type==='strike'&&(row.bossKind===3||row.bossKind===6&&row.stone===0)
- let result=crater&&!s.crush?left:left-Math.round(raw*(s.type===stat[2]?.91:1))
+ let result=type!=='strike'&&eraseShadows?0:crater&&!s.crush?left:left-Math.round(raw*(s.type===stat[2]?.91:1))
  if(result>0){keep.push(b);types.push(type);lives.push(result)}
- else {bounty+=75;fx.impact(b*2,1.1,scroll-row.at,spellColor,type==="brute")}
+ else if(eraseShadows){
+  bounty+=95
+  voidFX.eraseShadow(b*2,type,scroll-row.at)
+  if(health<maxHP){health=Math.min(maxHP,health+3);erasedHeal+=3}
+ }else {bounty+=75;fx.impact(b*2,1.1,scroll-row.at,spellColor,type==="brute")}
  if(row===front[0]){
  target=V(b*2,1.23,scroll-row.at)
  if(j===0||!botCast)launch(b,1.29,scroll-row.at)
@@ -857,6 +891,7 @@ function cast(i){
  })
  row.bad=keep;row.type=types;row.lives=lives;row.aimed=true
  }
+ if(erasedHeal>0)showText('+'+erasedHeal+' HP · Void','#ccb0ff',true)
  if(warden>=0){
  const pos=bosses[warden].root.position
  target=pos.clone()
@@ -873,6 +908,7 @@ function cast(i){
  warden=-1;effect('win')
  }
  }else if(!front.length)launch(lane,1.1,-15)
+ if(player===20&&curVoid&&!s.transform)voidFX.touchBurst(castOrigin,1.25+Math.max(jumpLift,fly*3.47),target.x,target.y,target.z,s.rows||2)
  if(botCast)for(let j=0;j<2;j++){
  let dest=target.clone()
  if(!front.length&&warden<0&&!trial())dest.x=clones[j].root.position.x
@@ -886,7 +922,7 @@ function cast(i){
  actionAge=0;actionSpan=[.61,.81,.79,1.36][i];lastSkill=i;gesture=.57;uses[i]++
  U.fxColor.value.set(spellColor);U.fxLight.value.set(target.x,Math.max(-24,target.z),i===3?1.45:1.05,i===3?.55:.85)
  fx.trigger(player,i,s.fx,spellColor,castOrigin,1+Math.max(jumpLift,fly*3.47),target)
- const caption=$('caption');caption.textContent=skillText(player,i).name
+ const caption=$('caption');caption.textContent=skillText(player,i,curVoid).name
  caption.getAnimations().forEach(v=>v.cancel())
  caption.animate([{opacity:0},{opacity:1,offset:.12},{opacity:1,offset:.59},{opacity:0}],{duration:i===3?1280:840})
  if([0,3,4,5,6,9,10].includes(player)&&['disc','hammer','slam','quake','mirror','stones','bots'].includes(s.fx))spells.trigger(i,s.fx,i===3&&player===6?0xffc646:spellColor,x,1+Math.max(jumpLift,fly*3.47),target)
@@ -907,6 +943,7 @@ function damage(type,boss=-1,stone=-1){
  let raw=enemyStats[type][1]+Math.min(18,Math.floor(level/2))
  const elem=type==='strike'?kits[boss].skills[0].type:enemyStats[type][2]
  let points=dealt(raw,elem,player)
+ if(player===20&&!voidForm)points=Math.max(1,Math.round(points*.65))
  if(barrier>0&&armour>0){
  const used=Math.min(points,barrier)
  if(player===0)energy=1
@@ -1013,7 +1050,9 @@ function update(dt){
  const trackDt=Math.max(0,dt-freezeTime)
  freezeTime=Math.max(0,freezeTime-dt);recallTime=Math.max(0,recallTime-dt)
  if(imageTime>0){imageTime=imageTime<=dt+1e-8?0:imageTime-dt;if(!imageTime&&player===18)energy=0}
- elapsed+=dt;scroll+=speed()*trackDt*(slow>0&&!riding?.57:1)
+ const paceSpeed=speed()*trackDt*(slow>0&&!riding?.57:1)
+ elapsed+=dt;scroll+=paceSpeed
+ voidFX.step(dt,paceSpeed)
  displayWorld()
  strideClock+=trackDt*cadence[player]*(9.1+.298*speed())*(slow>0?.71:1)
  footfall=Math.max(0,footfall-dt*3.42);impactClock+=dt;actionAge+=dt
@@ -1054,7 +1093,7 @@ function update(dt){
  lean+=(clamp((lane*2-x)*2,-1,1)-lean)*Math.min(1,dt*11)
  x+=clamp(lane*2-x,-dt*9.5,dt*9.5)
  for(let j=0;j<4;j++)cds[j]=Math.max(0,cds[j]-dt)
- grace=Math.max(0,grace-dt);armour=Math.max(0,armour-dt);if(!armour)barrier=0;bots=bots>dt+.000001?bots-dt:0;if(flight>0&&flight<=dt){footfall=1;effect('land',0,player);fx.impact(x,.15,0,colors[player],player===3);if(player===3){effect('stomp');burst(x,.23,0,32,4)}};flight=Math.max(0,flight-dt)
+ grace=Math.max(0,grace-dt);armour=Math.max(0,armour-dt);if(!armour)barrier=0;bots=bots>dt+.000001?bots-dt:0;if(flight>0&&flight<=dt){footfall=1;if(player!==20)effect('land',0,player);fx.impact(x,.15,0,formColor(player,voidForm),player===3);if(player===3){effect('stomp');burst(x,.23,0,32,4)}};flight=Math.max(0,flight-dt)
  castTime=Math.max(0,castTime-dt);hit=Math.max(0,hit-dt)
  fly=clamp(Math.min(flightTime-flight,flight)*3.2)
  fly=fly*fly*(3-2*fly)
@@ -1064,7 +1103,7 @@ function update(dt){
  jumpLeft=Math.max(0,jumpLeft-dt)
  const u=jumpLeft/.78
  jumpLift=8.88*u*(1-u)
- if(!jumpLeft&&!flight){footfall=1;effect('land',0,player);fx.impact(x,.1,0,colors[player])}
+ if(!jumpLeft&&!flight){footfall=1;if(player!==20)effect('land',0,player);fx.impact(x,.1,0,formColor(player,voidForm))}
  }
  if(bufferJump>0){
   if(!jumpLeft&&!flight)jump()
@@ -1103,26 +1142,28 @@ function update(dt){
  if(health<=0)endRun()
  else if(elapsed-checkpoint>=10){checkpointRun();checkpoint=elapsed}
 }
-function writeLabel(node,value){const text=String(value);if(node.textContent!==text)node.textContent=text}
 function display(){
  const shown=clock(elapsed)
  if($('elapsed').textContent!==shown)$('elapsed').textContent=shown
- writeLabel($('clock'),total().toLocaleString(language()==='vi'?'vi-VN':'en-US'))
+ const curTotal=total(),curLang=language()
+ if(curTotal!==lastClockTotal||curLang!==lastLang){lastClockTotal=curTotal;lastLang=curLang;$('clock').textContent=curTotal.toLocaleString(curLang==='vi'?'vi-VN':'en-US')}
  writeLabel($('meters'),trial()?L('ĐẤU TẬP','PRACTICE'):Math.floor(scroll)+L(' M · CHẶNG ',' M · STAGE ')+level)
  $('upcoming').hidden=trial()||warden>=0
- if(!trial()&&warden<0)$('upcoming').textContent=names[onDeck()]+' · '+Math.ceil(nextBoss-scroll)+' m'
+ if(!trial()&&warden<0)writeLabel($('upcoming'),names[onDeck()]+' · '+Math.ceil(nextBoss-scroll)+' m')
  writeLabel($('count'),score)
  writeLabel($('combo'),streak?'×'+multiplier()+'  ·  '+streak+L(' LIÊN TIẾP',' CHAIN'):'')
  writeLabel($('hpnum'),health+' / '+maxHP+(barrier?' +'+barrier:''))
- $('hpfill').style.width=health/maxHP*100+'%'
- $('hpfill').style.background=health<maxHP*.3?'#ff626c':'var(--accent)'
+ const hpW=(health/maxHP*100).toFixed(2)+'%',hpBg=health<maxHP*.3?'#ff626c':'var(--accent)'
+ if(hpW!==lastHpW){$('hpfill').style.width=lastHpW=hpW}
+ if(hpBg!==lastHpBg){$('hpfill').style.background=lastHpBg=hpBg}
  writeLabel($('trait'),traitLabel())
  writeLabel($('buff'),[flight>0?L('Bay ','Flight ')+flight.toFixed(1)+'s':'',armour>0?L('Khiên ','Guard ')+armour.toFixed(1)+'s':'',onBike()?L('×4,5 · Miễn nhiễm ','4.5× · Immune ')+dash.toFixed(1)+'s':dash>0?(player>=11?L('Né ','Evade ')+dash.toFixed(1)+'s':L('Dịch chuyển','Phase')):slow>0?L('Làm chậm','Slow time'):''].filter(Boolean).join(' · '))
- stars.children.forEach((s,i)=>s.visible=i<score%13)
+ stars.children.forEach((s,i)=>{const v=i<score%13;if(s.visible!==v)s.visible=v})
  $('boss').hidden=warden<0
  if(warden>=0){
  writeLabel($('boss').firstElementChild,names[warden]+' · '+bossLife+'/'+bossMax+' · '+Math.ceil(bossTimer)+'s')
- $('boss').lastElementChild.style.width=bossLife/bossMax*100+'%'
+ const bw=(bossLife/bossMax*100).toFixed(2)+'%'
+ if(bw!==lastBossW){$('boss').lastElementChild.style.width=lastBossW=bw}
  $('boss').style.setProperty('--boss','#'+(warden===6?stones[stoneIndex]:colors[warden]).toString(16).padStart(6,'0'))
  $('gemRow').hidden=warden!==6
  if(warden===6)[...$('gemRow').children].forEach((o,i)=>o.classList.toggle('chosen',i===stoneIndex))
@@ -1134,13 +1175,17 @@ function display(){
  const locked=legion&&(charge<5||bots>0)
  const cooldown=cds[i]>.0001
  const progress=legion?(bots?bots/10:charge/5):cooldown?1-cds[i]/cdMax[i]:1
- el.style.setProperty('--progress',100*progress+'%')
- el.classList.toggle('busy',cooldown||locked)
- el.classList.toggle('active',(player>=11?gesture>0&&lastSkill===i||active[i]>0:active[i]>0)||legion&&!locked)
- el.setAttribute('aria-disabled',String(locked||cooldown))
- el.querySelector('b').textContent=locked?(bots?Math.ceil(bots)+'s':charge+'/5'):cooldown?(cds[i]<1?(Math.ceil(cds[i]*10)/10).toFixed(1):Math.ceil(cds[i])):''
+ const pPct=(100*progress).toFixed(1)+'%'
+ if(skillCache.prog[i]!==pPct){skillCache.prog[i]=pPct;el.style.setProperty('--progress',pPct)}
+ const isBusy=cooldown||locked
+ if(skillCache.busy[i]!==isBusy){skillCache.busy[i]=isBusy;el.classList.toggle('busy',isBusy);el.setAttribute('aria-disabled',String(isBusy))}
+ const isAct=(player>=11?gesture>0&&lastSkill===i||active[i]>0:active[i]>0)||legion&&!locked
+ if(skillCache.act[i]!==isAct){skillCache.act[i]=isAct;el.classList.toggle('active',isAct)}
+ const bTxt=locked?(bots?Math.ceil(bots)+'s':charge+'/5'):cooldown?(cds[i]<1?(Math.ceil(cds[i]*10)/10).toFixed(1):Math.ceil(cds[i])):''
+ if(skillCache.badge[i]!==bTxt){skillCache.badge[i]=bTxt;skillBadges[i].textContent=bTxt}
  })
- $('pulse').style.background=grace?'radial-gradient(transparent 39%,rgba(238,70,19,'+grace*.52+'))':armour?'radial-gradient(transparent 55%,color-mix(in srgb,var(--accent) 22%, transparent))':''
+ const pBg=grace?'radial-gradient(transparent 39%,rgba(238,70,19,'+grace*.52+'))':armour?'radial-gradient(transparent 55%,color-mix(in srgb,var(--accent) 22%, transparent))':''
+ if(pBg!==lastPulseBg){lastPulseBg=pBg;$('pulse').style.background=pBg}
 }
 function modeSet(next){
  bufferJump=0;bufferSkills.fill(0);touch=null
@@ -1157,7 +1202,7 @@ function updateMenu(){
  $('best').textContent=L('Kỷ lục','Best')+' · '+best.toLocaleString(language()==='vi'?'vi-VN':'en-US')
  if(mode==='menu'){
  $('subtitle').textContent='Nexus'
- $('copy').innerHTML=L('Chạy vô hạn. Đối đầu 19 boss mỗi vòng.<br>Nhặt Rune liên tiếp để nhân điểm.','Run forever. Face 19 bosses per cycle.<br>Collect consecutive runes to multiply your score.')
+ $('copy').innerHTML=L('Chạy vô hạn. Đối đầu 20 boss mỗi vòng.<br>Nhặt Rune liên tiếp để nhân điểm.','Run forever. Face 20 bosses per cycle.<br>Collect consecutive runes to multiply your score.')
  $('label').textContent=L('Bắt đầu','Start run')
  }else if(mode==='pause'||mode==='over'){
  const paused=mode==='pause'
@@ -1178,7 +1223,7 @@ function start(){
  jumpLift=jumpLeft=elapsed=scroll=lane=x=score=streak=bounty=charge=grace=armour=bots=flight=fly=castTime=lean=hit=bossNum=kills=index=nextSafe=0
  warden=-1;nextBoss=trial()?16:bossOrder(0);bossTimer=0;practiceEnd=0;won=false
  imageTime=freezeTime=recallTime=spentUnits=0
- rageLeft=regenLeft=regenTick=restTime=0;beatAt=.47;beat=lastFoot=0;health=kit.hp;level=1;barrier=stored=gesture=dash=slow=energy=0;spells.reset();fx.reset();currentWorld=-1;displayWorld();cds.fill(0);events=[];nextRow=19;particles=[];populate()
+ rageLeft=regenLeft=regenTick=restTime=0;voidForm=false;hero?.setForm?.(false);syncThemeHue(colors[player]);refreshPowers(false);beatAt=.47;beat=lastFoot=0;health=kit.hp;level=1;barrier=stored=gesture=dash=slow=energy=0;spells.reset();fx.reset();voidFX.reset();currentWorld=-1;displayWorld();cds.fill(0);events=[];nextRow=19;particles=[];populate()
  message('',0);effect('hero',0,player)
  }
  modeSet('play');display();previous=performance.now()
@@ -1197,7 +1242,7 @@ function jump(){
  if(mode!=='play'||practiceEnd>0)return
  if(flight>0||jumpLeft>0){if(Math.max(flight,jumpLeft)<=.115)bufferJump=.116;return}
  bufferJump=0
- jumpLeft=.78;effect('jump',lane*.36,player);fx.impact(x,.06,0,colors[player])
+ jumpLeft=.78;effect('jump',lane*.36,player);fx.impact(x,.06,0,formColor(player,voidForm))
 }
 $('jump').onpointerdown=e=>{e.preventDefault();jump()}
 $('jump').onclick=e=>{if(!e.detail)jump()}
@@ -1244,6 +1289,7 @@ window.addEventListener('keydown',ev=>{
  if(k==='escape')closeGallery()
  if(k==='arrowright')pick(order[(order.indexOf(selected)+1)%order.length])
  if(k==='arrowleft')pick(order[(order.indexOf(selected)+order.length-1)%order.length])
+ if(k==='r'&&viewingHeroes&&selected===20){$('formToggle').click();return}
  if(k==='enter'&&ev.target.closest('#cards')){ev.target.closest('[role=button]').click();return}
  if(k==='enter')applyGallery()
  return
@@ -1266,9 +1312,9 @@ document.querySelector('.dial').style.backgroundImage='url('+dials[0].material.m
 let aspect,portrait,horizon=.405,eye=3.05,camZ=5.29
 function resize(){
  renderCount=0;aspect=innerWidth/innerHeight;portrait=aspect<.96
- R.setPixelRatio(Math.min(devicePixelRatio,1.5,Math.sqrt((portrait?815000:1540000)/innerWidth/innerHeight))*resScale)
+ R.setPixelRatio(Math.min(devicePixelRatio,1.25,Math.sqrt((portrait?660000:1080000)/innerWidth/innerHeight))*resScale)
  R.setSize(innerWidth,innerHeight);R.getDrawingBufferSize(U.view.value)
- rt.setSize(Math.ceil(U.view.value.x*.58),Math.ceil(U.view.value.y*.58))
+ rt.setSize(Math.min(460,Math.max(160,Math.ceil(U.view.value.x*.34))),Math.min(260,Math.max(96,Math.ceil(U.view.value.y*.34))))
  camera.fov=portrait?Math.max(65,2*Math.atan(.422/aspect)*180/Math.PI):63
  const f=2*Math.tan(camera.fov*Math.PI/360)
  camZ=portrait?Math.max(4.55,6.95/f):5.75
@@ -1310,7 +1356,7 @@ function draw(dt){
  rubble.instanceMatrix.needsUpdate=true
  fx.begin(t,reduced,resScale<.8||innerWidth<490);showObjects();animateActors(dt);fx.finish()
  if(++renderCount%reflectionRate===0||renderCount<=2){
- ground.visible=false;R.setRenderTarget(rt);R.render(scene,mirror);R.setRenderTarget(null);ground.visible=true
+ ground.visible=false;sparks.visible=false;R.setRenderTarget(rt);R.render(scene,mirror);R.setRenderTarget(null);sparks.visible=true;ground.visible=true
  }
  const ultGlow=lastSkill===3&&actionAge<1.1?Math.sin(Math.PI*clamp(actionAge/1.1))*.18:0
  const dashWarp=reduced?0:Math.max(throttle()*.65,Math.min(1,dash*2)*.42,fly*.26)
@@ -1322,26 +1368,28 @@ function draw(dt){
   vignette:.26,
   warp:dashWarp,
   hitPulse,
+  darkness:(player===20&&voidForm?.22:0)+voidFX.getDim()*.48,
   low:resScale<.8||innerWidth<490||reflectionRate>1
  })
 }
-let renderCount=0,reflectionRate=1,previous=performance.now(),frames=0,frameSum=0,resScale=1
+let renderCount=0,reflectionRate=1,previous=performance.now(),frames=0,frameSum=0,resScale=1,perfTier=0
 function frame(now){
  let dt=Math.min(.22,Math.max(0,(now-previous)*.001));previous=now
  if(mode==='gallery'&&!document.hidden&&$('history').hidden)renderGallery(dt)
  if(mode==='play'){
  t+=dt*(reduced?.23:1)
- let left=dt
- while(left>0&&mode==='play'){let step=Math.min(left,.016);update(step);left-=step}
+ if(dt<=.024)update(dt)
+ else{
+  const steps=Math.min(14,Math.ceil(dt/.0166)),step=dt/steps
+  for(let i=0;i<steps&&mode==='play';i++)update(step)
+ }
  display();draw(dt)
- // Lower the drawing resolution when the device cannot sustain the full-resolution view.
  frameSum+=dt
- if(++frames===48){
- if(frameSum>1.58){
- reflectionRate=2;rubble.count=158;sparksGeo.setDrawRange(0,820)
- if(resScale>.66){resScale*=.84;resize()}
- }else if(frameSum<1.05&&resScale<1){resScale=Math.min(1,resScale*1.08);resize()}
- frames=0;frameSum=0
+ if(++frames===60){
+  if(frameSum>2.25&&perfTier===0){
+   perfTier=1;reflectionRate=2;rubble.count=160;sparksGeo.setDrawRange(0,720)
+  }
+  frames=0;frameSum=0
  }
  }
  requestAnimationFrame(frame)
@@ -1419,38 +1467,27 @@ const studioBots=[-1,1].map(dir=>{
 const pool=glow(studio,0xffffff,4.15,.55,.52,0,-1.48,.06)
 const backdrop=glow(studio,0xffffff,5.14,5.62,.126,0,.22,-1.48)
 let viewingHeroes=true,previewAction=0,previewIndex=-1
-const order=[18,19,16,17,11,12,13,14,15,10,0,1,2,3,4,5,6,7,8,9]
+const order=[20,18,19,16,17,11,12,13,14,15,10,0,1,2,3,4,5,6,7,8,9]
 function restoreModel(){
  stopCombo()
  let root=bosses[selected].root
  scene.add(root);root.visible=false;root.scale.setScalar(sizes[selected])
  root.rotation.set(0,0,0);root.position.set(0,4,-12)
 }
-function pick(i){
- if(mode!=='gallery')return
- sound?.coast();restoreModel();selected=(i+names.length)%names.length
- audioInit();effect('hero',0,selected)
- halo.visible=podium.visible=selected===5||selected===10
- halo.material.color.set(colors[selected]).lerp(new T.Color(0xffd394),.35)
- studioRim.color.set(colors[selected]);plinth.material.color.set(colors[selected]);plinthRing.material.color.set(colors[selected])
- pool.material.color.set(colors[selected]);backdrop.material.color.set(colors[selected]);podium.material.color.copy(halo.material.color);podium.material.opacity=.27
- const model=bosses[selected].root,d=data[selected],stats=kits[selected]
- studio.add(model);model.visible=true;model.rotation.set(0,0,0);model.scale.setScalar(selected===14?.91:selected===3?.91:selected===9?.86:selected===10?1.19:1)
- model.position.set(0,selected===10?-1.21:.12,0)
- $('bossTitle').textContent=d[0]
- $('bossSkill').hidden=$('bossNote').hidden=viewingHeroes
- $('cards').hidden=$('passive').hidden=$('previewHint').hidden=!viewingHeroes
- $('previewHint').textContent=L('Chạm kỹ năng để xem hiệu ứng','Tap a skill to preview its effects')
- $('passive').innerHTML='<strong>'+talent(selected)[0]+'</strong> · '+talent(selected)[1]
- $('trial').textContent=viewingHeroes?L('Chọn tướng','Select hero'):L('Đấu ngay','Fight boss')
- $('practiceHdr').textContent=viewingHeroes?L('Chọn nhân vật','Choose a hero'):L('Đấu tập  ·  ','Practice  ·  ')+kit.name
- $('bossSkill').textContent=attack(selected);$('bossNote').textContent=hint(selected)
- $('bossDist').textContent=viewingHeroes?role(selected)+'  ·  '+stats.hp+' HP  ·  '+L('Kháng ','Resists ')+category(resist[selected]):hpBoss[selected]+' HP  ·  '+d[5]+'s  ·  '+L('Kháng ','Resists ')+category(resist[selected])
- $('chooser').style.setProperty('--hue','#'+d[2].toString(16).padStart(6,'0'))
- Array.from($('list').children).forEach(el=>el.classList.toggle('picked',+el.dataset.i===selected))
+function renderCards(){
+ const curVoid=viewingHeroes&&selected===20&&previewVoid,col=formColor(selected,curVoid),css='#'+col.toString(16).padStart(6,'0')
+ $('passive').innerHTML='<strong>'+talent(selected,curVoid)[0]+'</strong> · '+talent(selected,curVoid)[1]
+ $('chooser').style.setProperty('--hue',css)
+ studioRim.color.set(col);plinth.material.color.set(col);plinthRing.material.color.set(col)
+ pool.material.color.set(col);backdrop.material.color.set(col)
+ $('formToggle').hidden=!(viewingHeroes&&selected===20)
+ if(!$('formToggle').hidden){
+  $('formToggle').textContent=curVoid?L('Chuyển về Dạng Thần · Sentry','Switch to Golden Sentry (8 skills)'):L('Xem Dạng Quỷ · The Void','Preview The Void Form (8 skills)')
+  $('formToggle').setAttribute('aria-pressed',String(curVoid))
+ }
  $('cards').replaceChildren()
- stats.skills.forEach((s,j)=>{
- const item=document.createElement('div'),word=skillText(selected,j)
+ activeKit(selected,curVoid).forEach((s,j)=>{
+ const item=document.createElement('div'),word=skillText(selected,j,curVoid)
  item.tabIndex=0;item.setAttribute('role','button')
  item.onclick=()=>{
   stopCombo();previewSkill(j)
@@ -1459,21 +1496,52 @@ function pick(i){
  item.innerHTML='<i>'+icon(s.fx)+'</i><div><div class="skillTitle"><strong>'+['Q','E','F','R'][j]+' · '+word.title+'</strong><em>'+s.cd+'s</em></div><div class="brief">'+(s.power?'<span style="color:'+typeColors[s.type]+'">'+s.power+' '+category(s.type)+'</span> · ':'')+word.text+'</div></div>'
  $('cards').append(item)
  })
+}
+$('formToggle').onclick=()=>{
+ if(selected!==20||!viewingHeroes)return
+ stopCombo();previewVoid=!previewVoid;bosses[20].setForm(previewVoid)
+ renderCards();previewSkill(3,false)
+}
+function pick(i){
+ if(mode!=='gallery')return
+ sound?.coast();restoreModel();selected=(i+names.length)%names.length;previewVoid=false
+ bosses[selected].setForm?.(false)
+ audioInit();effect('hero',0,selected)
+ halo.visible=podium.visible=selected===5||selected===10
+ halo.material.color.set(colors[selected]).lerp(new T.Color(0xffd394),.35)
+ podium.material.color.copy(halo.material.color);podium.material.opacity=.27
+ const model=bosses[selected].root,d=data[selected],stats=kits[selected]
+ studio.add(model);model.visible=true;model.rotation.set(0,0,0);model.scale.setScalar(selected===14?.91:selected===3?.91:selected===9?.86:selected===10?1.19:1)
+ model.position.set(0,selected===10?-1.21:.12,0)
+ $('bossTitle').textContent=d[0]
+ $('bossSkill').hidden=$('bossNote').hidden=viewingHeroes
+ $('cards').hidden=$('passive').hidden=$('previewHint').hidden=!viewingHeroes
+ $('previewHint').textContent=L('Chạm kỹ năng để xem hiệu ứng','Tap a skill to preview its effects')
+ $('trial').textContent=viewingHeroes?L('Chọn tướng','Select hero'):L('Đấu ngay','Fight boss')
+ $('practiceHdr').textContent=viewingHeroes?L('Chọn nhân vật','Choose a hero'):L('Đấu tập  ·  ','Practice  ·  ')+kit.name
+ $('bossSkill').textContent=attack(selected);$('bossNote').textContent=hint(selected)
+ $('bossDist').textContent=viewingHeroes?role(selected)+'  ·  '+stats.hp+' HP  ·  '+L('Kháng ','Resists ')+category(resist[selected]):hpBoss[selected]+' HP  ·  '+d[5]+'s  ·  '+L('Kháng ','Resists ')+category(resist[selected])
+ Array.from($('list').children).forEach(el=>el.classList.toggle('picked',+el.dataset.i===selected))
+ renderCards()
  playEntrance()
 }
 for(const i of order){
  const b=document.createElement('button'),entry=data[i]
- b.textContent=['CA','BP','IM','HK','TH','DS','TS','SR','SO','IC','DD','GR','MK','KN','VN','SM','MG','WV','LK','UL'][i];b.title=entry[0];b.dataset.i=i;b.setAttribute('aria-label',entry[0]);b.onclick=()=>pick(i)
+ b.textContent=['CA','BP','IM','HK','TH','DS','TS','SR','SO','IC','DD','GR','MK','KN','VN','SM','MG','WV','LK','UL','SN'][i];b.title=entry[0];b.dataset.i=i;b.setAttribute('aria-label',entry[0]);b.onclick=()=>pick(i)
  $('list').append(b)
 }
 for(let col of stones){
  const item=document.createElement('b');item.style.color='#'+col.toString(16).padStart(6,'0');$('gemRow').append(item)
 }
-function previewSkill(j){
- const s=kits[selected].skills[j]
+function previewSkill(j,flipForm=true){
+ const curVoid=viewingHeroes&&selected===20&&previewVoid
+ const s=activeKit(selected,curVoid)[j]
  showFX.reset();previewAction=1;previewIndex=j;introTime=3;zoom=faceView=false;describeZoom()
+ if(selected===20&&viewingHeroes&&j===3&&flipForm){
+  previewVoid=!previewVoid;bosses[20].setForm(previewVoid);renderCards()
+ }
  Array.from($('cards').children).forEach((el,i)=>el.classList.toggle('playing',i===j))
- showFX.trigger(selected,j,s.fx,colors[selected],0,0,new T.Vector3(-.31,.14,-.78))
+ showFX.trigger(selected,j,s.fx,formColor(selected,curVoid),0,0,new T.Vector3(-.31,.14,-.78))
  audioInit();effect('skill'+j,0,selected)
 }
 function renderGallery(dt){
@@ -1493,7 +1561,7 @@ function renderGallery(dt){
  const dodge=sprint?Math.sin(Math.PI*clamp((demoTime-.64)/.46))-Math.sin(Math.PI*clamp((demoTime-1.23)/.46)):0
  if(sprint&&Math.floor(pace/Math.PI)!==demoTick){
   demoTick=Math.floor(pace/Math.PI)
-  if(selected!==16)effect('step',demoTick%2?.19:-.19,selected)
+  if(selected!==16&&selected!==20)effect('step',demoTick%2?.19:-.19,selected)
  }
 
  studioTime+=dt*(reduced?.2:1)
@@ -1507,10 +1575,10 @@ function renderGallery(dt){
  b.root.rotation.y=spin+.124*Math.sin(studioTime*.77)+turn+(demoTime<0||reduced?0:.46*Math.sin(demoTime*1.12)+.31*dodge)
  const phase=1-previewAction,amount=previewAction>0?Math.min(1,phase*6,previewAction*3.4):0
  const lift=previewIndex===2&&(kits[selected].skills[2].fly||selected===14||selected===17)?Math.sin(Math.PI*phase):0
- const up=lift*(selected===3?.77:.62)+enter*([2,5,7,8,10,16].includes(selected)?.114:selected===3?-.08:0)
+ const up=lift*(selected===3?.77:.62)+enter*([2,5,7,8,10,16,20].includes(selected)?.114:selected===3?-.08:0)+(selected===20?.16:0)
  const framing=(sprint?0:1-portraitMix)*(1-amount)
  b.root.position.y=(selected===10?-1.21:.12)+up
- b.root.rotation.y+=framing*([.18,.3,-.33,.25,-.21,.12,-.36,.18,-.16,.23,-.12,.24,-.22,.27,-.24,-.26,.16,.29,.124,-.26][selected])
+ b.root.rotation.y+=framing*([.18,.3,-.33,.25,-.21,.12,-.36,.18,-.16,.23,-.12,.24,-.22,.27,-.24,-.26,.16,.29,.124,-.26,-.18][selected])
  const charge=reduced?0:amount*Math.exp(-(((phase-.192)/.157)**2))
  const kick=reduced?0:amount*Math.exp(-(((phase-.416)/.107)**2))
  if(selected===18&&previewIndex===2)b.root.position.x=.63*amount*Math.sin(phase*6.283)
@@ -1569,7 +1637,7 @@ function renderGallery(dt){
  halo.rotation.z=studioTime*.07+turn*.5;halo.material.opacity=.29+enter*.17;podium.rotation.z=-studioTime*.19
  studioCam.aspect=box.width/box.height
  focusMix+=(Number(zoom)-focusMix)*(reduced?1:1-Math.exp(-dt*12))
- const dist=1.31*lift+(previewIndex===3?.53*amount:0)+Math.max(selected>=11?[7.5,6.65,8.21,6.93,7.36,7.25,7.16,7.62,6.95][selected-11]:selected===4?7.67:6.6,selected>=11?(selected===13?7.93:selected===11?7.35:6.65)/studioCam.aspect:0,(selected===5?6.35:5.25)/studioCam.aspect)
+ const dist=1.31*lift+(previewIndex===3?.53*amount:0)+Math.max(selected>=11?[7.5,6.65,8.21,6.93,7.36,7.25,7.16,7.62,6.95,7.25][selected-11]:selected===4?7.67:6.6,selected>=11?(selected===13?7.93:selected===11?7.35:6.65)/studioCam.aspect:0,(selected===5?6.35:5.25)/studioCam.aspect)
  studioCam.position.set(0,.26+.55*focusMix,dist+(Math.max(3.55,(selected===5?5.46:selected===3?5.25:4.26)/studioCam.aspect)-dist)*focusMix)
  const targetY=.668*focusMix+.29*lift
  ;(b.model||b).head.getWorldPosition(focal)
@@ -1580,7 +1648,7 @@ function renderGallery(dt){
  studioCam.position.y+=(focal.y+.047-studioCam.position.y)*portraitMix
  studioCam.position.y-=(.48+.29*charge)*(1-focusMix)*(1-portraitMix)
  studioCam.position.z+=(.38*kick-.49*charge-.12*framing)*(1-focusMix)*(1-portraitMix)
- illuminate(studioTime,studioCam.aspect,colors[selected],enter+kick+.4*amount,b.root.rotation.y)
+ illuminate(studioTime,studioCam.aspect,formColor(selected,selected===20&&previewVoid),enter+kick+.4*amount,b.root.rotation.y)
  studioCam.lookAt(focal.x*portraitMix,targetY+(focal.y-targetY)*portraitMix,0);studioCam.updateProjectionMatrix()
  R.setViewport(0,0,innerWidth,innerHeight);R.setClearColor(0x010906);R.clear()
  postFX(studio,studioCam,box.x,innerHeight-box.bottom,box.width,box.height,{
@@ -1588,6 +1656,7 @@ function renderGallery(dt){
   threshold:.78,
   exposure:1.05,
   vignette:.2,
+  darkness:selected===20&&previewVoid?.22:0,
   low:innerWidth<490
  })
  R.setViewport(0,0,innerWidth,innerHeight)
@@ -1655,4 +1724,5 @@ $('stage').onpointermove=e=>{if(dragX!==null){spin+=(e.clientX-dragX)*.014;dragX
 $('stage').onlostpointercapture=()=>dragX=null
 
 selectHero(player);setWords();motionIcon();modeSet('menu');resize()
+try{R.compile(scene,camera);R.compile(studio,studioCam)}catch{}
 requestAnimationFrame(frame)

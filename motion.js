@@ -1,18 +1,18 @@
 // Dynamics are visual only. Contact, invulnerability and lane tests stay on the simulation clock.
 const {sin,cos,PI,abs,min,max}=Math
 const cap=t=>min(1,max(0,t)),beat=(t,mid,width)=>Math.exp(-(((t-mid)/width)**2))
-export const cadence=[1,1.14,1,.78,.94,.96,.82,1.02,.99,.81,.89,1,.99,.84,.88,1.15,.67,1.1,.96,.82]
+export const cadence=[1,1.14,1,.78,.94,.96,.82,1.02,.99,.81,.89,1,.99,.84,.88,1.15,.67,1.1,.96,.82,.72]
 // Weight, roll on sidestep, shoulder lead and forward drive
 const traits=[
  [1,.21,.37,.14],[.65,.39,.56,.24],[1,.25,.18,.09],[1.8,.19,.52,.25],
  [1.26,.28,.51,.2],[.72,.17,.32,.063],[1.4,.16,.29,.11],[.8,.28,.19,.1],
  [.63,.23,.28,.08],[1.65,.15,.43,.25],[1.17,.13,.24,.085],[1,.3,.57,.16],
  [.68,.34,.48,.22],[1.22,.28,.68,.2],[1.41,.37,.52,.28],[.53,.48,.47,.25],
- [.51,.13,.36,.055],[1.08,.41,.62,.28],[.71,.28,.53,.116],[1.3,.18,.26,.084]]
+ [.51,.13,.36,.055],[1.08,.41,.62,.28],[.71,.28,.53,.116],[1.3,.18,.26,.084],[.82,.26,.42,.18]]
 export function perform(body,k,t,cycle,bank,air,phase,jump,land,slot,f,calm,stage=false){
  const {torso,head,arms}=body.model||body
  const [mass,roll,lead,drive]=traits[k],scale=calm?.32:1
- const running=stage?0:(1-air)*(1-jump)*(k===16?.08:1),w=sin(cycle),stride=scale*running
+ const running=stage?0:(1-air)*(1-jump)*(k===16?.08:k===20?0:1),w=sin(cycle),stride=scale*running
  const strike=slot===0,defend=slot===1,move=slot===2,big=slot===3
  const active=slot>=0&&f>=0&&f<1
  const envelope=active?sin(PI*f)**.63*scale:0
@@ -63,7 +63,7 @@ export function perform(body,k,t,cycle,bank,air,phase,jump,land,slot,f,calm,stag
   a.rotation.z+=.64*slide+.095*s*push
   a.rotation.x+=.14*s*stride*sin(cycle-.59)*(1-envelope)
   el.rotation.x-=.18*push+.06*press
-  if(k===2||k===10||k===19){a.rotation.z+=s*.12*wind+.52*slide*air;leg.rotation.x+=.13*wind*s}
+  if(k===2||k===10||k===19||k===20){a.rotation.z+=s*.12*wind+.52*slide*air;leg.rotation.x+=.13*wind*s}
   if(k===4&&s<0)a.rotation.x-=.23*wind
   if(k===15){knee.rotation.x+=.33*s*wind;leg.rotation.x-=.48*s*wind}
   const liftToe=stride*max(0,-s*cos(cycle+.36))

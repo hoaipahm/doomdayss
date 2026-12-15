@@ -130,7 +130,15 @@ export const icons={
  portal:'M33 16a14 14 0 1 0-7 15Q13 35 13 20a9 9 0 1 1 9 8q-7-2-2-8',
  stones:'M20 3 36 15 30 34H10L4 15ZM20 11l8 7-3 9H15l-3-9ZM20 3v8M4 15l8 3m16 0 8-3M10 34l5-7m10 0 5 7',
  heal:'M14 5h12v9h9v12h-9v9H14v-9H5V14h9Z',
- doom:'M20 3 9 18l11 19 11-19ZM20 3v34M9 18h22M3 10l4 5m30-5-4 5'
+ doom:'M20 3 9 18l11 19 11-19ZM20 3v34M9 18h22M3 10l4 5m30-5-4 5',
+ solarBeam:'M20 4v32M4 20h32M8 8l24 24M32 8L8 32M20 12a8 8 0 1 0 .01 0',
+ reconstruct:'M20 4l13 8v16l-13 8-13-8V12ZM20 11l6 9-6 9-6-9ZM11 15l18 10M29 15L11 25',
+ supersonic:'M4 32L20 4l16 28-16-8ZM20 12v22M9 28l11-7 11 7',
+ voidShift:'M20 3a17 17 0 1 0 .01 0M20 3v34M12 14l-5 6 5 6M28 14l5 6-5 6',
+ voidHand:'M11 36V20l-4-6 3-2 4 6V7h3v11V5h3v13V7h3v11l3-9 3 1-4 13v13ZM12 29h14',
+ tendrils:'M20 34Q6 24 4 7Q14 14 19 25Q24 10 36 5Q33 22 21 34ZM8 31Q18 18 28 31',
+ shadowRift:'M20 3L29 15l-9 10 9 12-18-13 9-9-9-12ZM6 10l6 6M34 30l-6-6',
+ solarDawn:'M20 4l4 10 10-4-4 10 10 4-10 4 4 10-10-4-4 10-4-10-10 4 4-10-10-4 10-4-4-10 10 4ZM20 14a6 6 0 1 0 .01 0'
 }
 export function icon(k){return '<svg viewBox="0 0 40 40"><path d="'+icons[k]+'"/></svg>'}
 export const enemyStats={

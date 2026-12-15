@@ -1,4 +1,5 @@
 import {nexusRig} from './nexus.js'
+import {sentryRig} from './sentry.js'
 import {forge} from './forge.js'
 import {mutantRig} from './mutants.js'
 import {midnightRig} from './night-rig.js'
@@ -45,14 +46,14 @@ function chest(p,k,c,m,trim,flesh){
  const seam=(col,pts,w,style=metal)=>cord(p,col,path(pts),w,style)
  // Sculpted chest, obliques and the folded back of the costume.
  if(!doc&&!doom&&k!==8){
- const pec=sculpt(p,c,[[.337,.072,.055,.171,.159],[.376,.174,.097,.184,.168],[.457,.202,.105,.199,.173],[.568,.188,.078,.212,.153],[.62,.081,.053,.19,.136]],m,14,.73)
+ const pec=sculpt(p,c,[[.345,.072,.051,.168,.148],[.385,.166,.088,.178,.156],[.46,.192,.094,.192,.16],[.568,.178,.072,.204,.145],[.618,.078,.05,.186,.13]],m,14,.74)
  pec.scale.x=s
  }
  for(let j=0;j<3;j++){
  const y=.292-j*.113
  if(hulk){
- oval(p,c,.092*s,y,.167,.09,.067,.041,m,s*.05)
- lock(p,hulk?0x4f8136:0x202538,path([[.274,y+.061,.089],[.232,y,.154],[.176,y-.072,.167]]),.039,m)
+ oval(p,c,.088*s,y,.153,.086,.063,.032,m,s*.04)
+ lock(p,hulk?0x4f8136:0x202538,path([[.265,y+.061,.086],[.224,y,.148],[.172,y-.072,.158]]),.034,m)
  }
  if(!doc&&!hulk&&!cap&&!pan&&!doom&&!im&&!titan){
  panel(j%2&&im?0x82111e:c,[[.008,y+.049],[.266-j*.019,y+.088],[.22-j*.014,y-.012],[.01,y-.052]],.183-j*.01,.021,metal)
@@ -272,6 +273,7 @@ function limb(root,torso,s,k,c,flesh,trim,m,bulk){
  return {s,a,el,wrist,leg,knee,foot,jet,...grasp}
 }
 export function buildHero(parent,k,bot=false){
+ if(k===20)return sentryRig(parent,wristPose)
  if(k>=18)return nexusRig(parent,k,wristPose)
  if(k===16||k===17)return mutantRig(parent,k,wristPose)
  if(k>=11)return midnightRig(parent,k,wristPose)

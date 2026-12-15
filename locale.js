@@ -36,7 +36,7 @@ const tips=[
  ['Khe nứt lục bảo','Green rifts open in two lanes. Follow the safe rune.']
 ]
 export const role=i=>L(kits[i].role,roles[i])
-export const talent=i=>L(traits[i],passive[i])
+export const talent=(i,voidMode=false)=>voidMode&&kits[i]?.voidTrait?L(kits[i].voidTrait.slice(0,2),kits[i].voidTrait.slice(2)):L(traits[i],passive[i])
 export const attack=i=>L(tips[i][0],data[i][1])
 export const hint=i=>L(data[i][6],tips[i][1])
 const skills=[
@@ -89,7 +89,12 @@ roles.push(...night.map(n=>n.en))
 passive.push(...night.map(n=>n.trait.slice(2)))
 tips.push(...night.map(n=>[n.attack[1],n.attack[3]]))
 skills.push(...night.flatMap(n=>n.skills.map(a=>a.translation)))
-export function skillText(hero,i){
+export function skillText(hero,i,voidMode=false){
+ const vs=voidMode&&kits[hero]?.voidSkills?.[i]
+ if(vs){
+  const [vi,short,english]=vs.translation
+  return {name:L(vi,vs.name),short:L(short,vs.short),text:L(vs.text,english),title:L(vi+' / '+vs.name,vs.name)}
+ }
  const a=kits[hero].skills[i], [vi,short,english]=skills[4*hero+i]
  return {name:L(vi,a.name),short:L(short,a.short),text:L(a.text,english),title:L(vi+' / '+a.name,a.name)}
 }
