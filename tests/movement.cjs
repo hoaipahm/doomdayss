@@ -9,6 +9,19 @@ function tick(sec){
  display()
 }
 window.lab={
+ cameraAndSpirits(){
+  modeSet('menu');selectHero(20);quiet=true;practice=-1;start()
+  elapsed=2;lane=1;cast(3)
+  for(let i=0;i<13;i++)update(1/60)
+  check(x===2&&followX>1&&followX<x,'camera smoothing changed lane timing')
+  draw(1/60)
+  const ghosts=scene.getObjectByName('Void spirits')
+  check(camera.rotation.z===0&&camera.position.x<x*.35,'lane camera')
+  check(ghosts.visible&&ghosts.position.x===x&&Math.abs(ghosts.position.y+1.226-hero.root.position.y)<1e-6,'spirits lost the runner')
+  check(U.mirrorVP.value.equals(new T.Matrix4().multiplyMatrices(mirror.projectionMatrix,mirror.matrixWorldInverse)),'reflection projection')
+  cds[3]=castTime=0;cast(3);draw(1/60)
+  check(!voidForm&&!ghosts.visible,'spirits survived solar return')
+ },
  buffers(){
   this.start(2)
   cast(0);cds[0]=.19;cast(0);tick(.11)
@@ -58,6 +71,7 @@ fs.writeFileSync(path,fs.readFileSync('Crownfall-Nexus.html','utf8').split('<scr
  const err=[]
  p.on('pageerror',e=>err.push(e.message));p.on('console',m=>{if(m.type()==='error')err.push(m.text().slice(0,180))})
  await p.goto('file://'+path)
+ await p.evaluate(()=>lab.cameraAndSpirits());console.log('Lane camera, reflection and Void spirits passed')
  await p.evaluate(()=>lab.buffers());console.log('Early input and swipe passed')
  await p.evaluate(()=>lab.all())
  await p.evaluate(()=>lab.start(10));await p.keyboard.press('f')
