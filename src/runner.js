@@ -1,6 +1,6 @@
 import {createPostFX} from './postfx.js'
 import {cyclorama,stance} from './stage.js'
-import {fitCape} from './tailor.js'
+import {fitCape,beginCapePass} from './tailor.js'
 import {perform,cadence} from './motion.js'
 import {shieldModel,hammerModel} from './relics.js'
 import {masonry,surface} from './masonry.js'
@@ -26,7 +26,8 @@ if(!document.createElement('canvas').getContext('webgl2')){
  $('start').hidden=true;$('help').hidden=true;$('tools').hidden=true
  throw Error('WebGL 2 unavailable')
 }
-const R=new T.WebGLRenderer({antialias:!matchMedia("(pointer: coarse)").matches,powerPreference:'high-performance'})
+const isCoarse=matchMedia('(pointer: coarse)').matches||(navigator.hardwareConcurrency||8)<=4||(navigator.deviceMemory||8)<=4
+const R=new T.WebGLRenderer({antialias:false,powerPreference:'high-performance'})
 const postFX=createPostFX(R)
 document.body.prepend(R.domElement)
 const scene=new T.Scene(),camera=new T.PerspectiveCamera(64,1,.08,470),mirror=camera.clone()
@@ -168,15 +169,15 @@ for(let i=0;i<=18;i++)for(let s of [-1,1]){
  line(dark,pt(k),pt(k+1),.05)}
 }
 finish(bridge)
-const rubble=new T.InstancedMesh(new T.OctahedronGeometry(.72),basalt,330)
+const rubble=new T.InstancedMesh(new T.OctahedronGeometry(.72),basalt,240)
 scene.add(rubble)
 let debris=Array.from({length:rubble.count},()=>{let d=5+rand()*72;return [d,(rand()>.5?1:-1)*(4+rand()*d*.87),rand()*d*.71-2,.032+rand()**5*.74,rand()*tau]})
-const sparksGeo=new T.BufferGeometry(),pts=new Float32Array(1400*3)
+const sparksGeo=new T.BufferGeometry(),pts=new Float32Array(1100*3)
 for(let i=0;i<pts.length;i+=3){pts[i]=rand()*29-14.5;pts[i+1]=rand()*12;pts[i+2]=-rand()*40}
 sparksGeo.setAttribute('position',new T.BufferAttribute(pts,3))
 const sparks=add(scene,new T.Points(sparksGeo,new T.PointsMaterial({color:0x8cffb0,size:.095,transparent:true,map:glowTex,blending:T.AdditiveBlending,depthWrite:false})))
 // Mirror pass. Perturb the reflected scene in screen space with the tile grain.
-const rt=new T.WebGLRenderTarget(420,236,{type:R.extensions.has('EXT_color_buffer_float')?T.HalfFloatType:T.UnsignedByteType})
+const rt=new T.WebGLRenderTarget(384,216,{type:R.extensions.has('EXT_color_buffer_float')?T.HalfFloatType:T.UnsignedByteType})
 const tex=canvasMap(1024,(c,w)=>{
  let img=c.createImageData(w,w)
  for(let i=0;i<w*w;i++){img.data[i*4]=rand()*255;img.data[i*4+1]=rand()*255;img.data[i*4+3]=255}
@@ -184,7 +185,7 @@ const tex=canvasMap(1024,(c,w)=>{
  for(let j=0;j<12;j++)runePath(c,j,512,42+j*85,3.7)
 })
 tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.colorSpace=T.NoColorSpace;tex.anisotropy=Math.min(4,R.capabilities.getMaxAnisotropy?.()||1)
-const U={trailHue:{value:new T.Color()},trailX:{value:0},lichen:{value:surface(true)},tint:{value:new T.Color()},mist:{value:new T.Color()},accent:{value:new T.Color(0x58ffa8)},fxColor:{value:new T.Color(0x58ffa8)},fxLight:{value:new T.Vector4(0,-100,0,1)},realm:{value:0},grain:{value:tex},mirrorTex:{value:rt.texture},view:{value:new T.Vector2()},shift:{value:0},mirrorVP:{value:new T.Matrix4()},lights:{value:Array.from({length:4},()=>new T.Vector3(0,-100,0))},power:{value:0}}
+const U={trailHue:{value:new T.Color()},trailX:{value:0},lichen:{value:surface(true)},tint:{value:new T.Color()},mist:{value:new T.Color()},accent:{value:new T.Color(0x58ffa8)},fxColor:{value:new T.Color(0x58ffa8)},fxLight:{value:new T.Vector4(0,-100,0,1)},realm:{value:0},lowPerf:{value:isCoarse?1:0},grain:{value:tex},mirrorTex:{value:rt.texture},view:{value:new T.Vector2()},shift:{value:0},mirrorVP:{value:new T.Matrix4()},lights:{value:Array.from({length:4},()=>new T.Vector3(0,-100,0))},power:{value:0}}
 const ground=mesh(scene,new T.PlaneGeometry(7.45,86),new T.ShaderMaterial({uniforms:U,vertexShader:`
 uniform mat4 mirrorVP;
 varying vec4 reflected;
@@ -193,7 +194,7 @@ void main(){vec4 p=modelMatrix*vec4(position,1.);world=p.xyz;reflected=mirrorVP*
 uniform sampler2D grain,mirrorTex,lichen;
 varying vec4 reflected;uniform vec3 tint,mist,accent,fxColor;
 uniform vec4 fxLight;
-uniform float shift,power,trailX,realm;uniform vec3 trailHue;
+uniform float shift,power,trailX,realm,lowPerf;uniform vec3 trailHue;
 uniform vec3 lights[4];
 varying vec3 world;
 void main(){
@@ -207,19 +208,19 @@ void main(){
  float edge=min(e.x,e.y);
  vec2 n=texture2D(grain,p*.003).rg-.5;
  vec2 f=texture2D(grain,p*.037).rg-.5;
- vec2 dust=texture2D(grain,p*.18).rg-.5;
+ vec2 dust=lowPerf>.5?vec2(0.):texture2D(grain,p*.18).rg-.5;
  float puddle=smoothstep(.12,.68,texture2D(grain,p*.00093).g+n.x*.3);
  float stone=texture2D(grain,floor(cell)*.032).r;
  vec2 rough=(n*.012+f*.033+dust*.05)*(.25+puddle)+stone*.005;
  uv+=rough*(.3+gl_FragCoord.w)*vec2(.62,1.35);
- vec3 sky=texture2D(mirrorTex,clamp(uv,0.,1.)).rgb*(1.-smoothstep(.95,1.02,uv.y));
+ vec3 sky=lowPerf>1.5?tint*.24:texture2D(mirrorTex,clamp(uv,0.,1.)).rgb*(1.-smoothstep(.95,1.02,uv.y));
  vec3 mineral=texture2D(lichen,p*vec2(.206,.143)).rgb;
  float eroded=edge+f.x*.009+dust.y*.012+.006*n.y;
  float seam=smoothstep(.001,.012,eroded);
  float fracture=abs(.28*n.x+.14*f.x+dust.y*.05+.38*sin(p.x*4.2+p.y*1.9));
  float crack=(1.-smoothstep(.001,.027,fracture))*smoothstep(.005,.2,n.y);
  float a=abs(x-1.);
- float inlay=texture2D(grain,vec2((x-1.)/1.48+.5,p.y/16.)).b;
+ float inlay=lowPerf>.5?.5:texture2D(grain,vec2((x-1.)/1.48+.5,p.y/16.)).b;
  float pulseFlow=.68+.32*sin(p.y*.65+shift*.45);
  vec3 baseTone=realm>4.5?vec3(.011,.016,.032):realm>0.5&&realm<1.5?vec3(.02,.038,.055):vec3(.015,.026,.024);
  vec3 c=baseTone*(stone+.64+f.x*.42+dust.y*.7);
@@ -237,7 +238,7 @@ void main(){
  // Conserve the brightness of narrow stripes as they become subpixel.
  float width=max(.007,.5*fwidth(p.x));
  float laneLine=smoothstep(-width,width,.01-abs(a-.097))*min(1.,.017/width);
- c+=mix(accent,tint,.45)*(.28+mineral.r*.24)*laneLine*(realm>4.5?1.5*pulseFlow:pulseFlow);
+ c+=mix(accent,tint,.35)*(.38+mineral.r*.26)*laneLine*(realm>4.5?1.5*pulseFlow:pulseFlow);
  float outerRail=smoothstep(-width,width,.0135-abs(x-3.11))*min(1.,.0205/width);
  c+=mix(vec3(.25,.18,.08),accent,realm>4.5?.9:.55)*outerRail*.75;
  if(realm>4.5){
@@ -544,12 +545,17 @@ for(const model of [original,...clones]){
 const fill=add(scene,new T.PointLight(0xcdffdd,9,5),0,3,2.2)
 const rim=add(scene,new T.PointLight(0x04ff88,8,4),0,2,-1.5)
 const sizes=[1.52,1.51,1.49,1.58,1.49,1.49,1.65,1.56,1.56,1.83,1.93,1.53,1.48,1.43,1.5,1.47,1.56,1.52,1.4,1.58,1.54]
-const bosses=names.map((_,i)=>{
- const b=i===10?doom(scene,glow):champion(scene,i)
- if(i>6&&i!==20)batchRigid(b.root);if(i===10)b.shadow.visible=false
- b.root.visible=false;b.root.scale.setScalar(sizes[i])
- return b
-})
+const bossCache=new Array(names.length)
+function getBoss(i){
+ i=(i+names.length)%names.length
+ if(!bossCache[i]){
+  const b=i===10?doom(scene,glow):champion(scene,i)
+  if(i>6&&i!==20)batchRigid(b.root);if(i===10)b.shadow.visible=false
+  b.root.visible=false;b.root.scale.setScalar(sizes[i]);bossCache[i]=b
+ }
+ return bossCache[i]
+}
+const bosses=new Proxy(bossCache,{get(t,k){return typeof k==='string'&&/^\d+$/.test(k)?getBoss(Number(k)):Reflect.get(t,k)}})
 const forceAura=glow(scene,0xffffff,6,5,.81,0,4,-14)
 const force=group(scene)
 const shell=new T.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{tm,hue:{value:new T.Color()}},vertexShader:`
@@ -699,6 +705,7 @@ function drawLocks(ay){
  })
 }
 function animateActors(dt){
+ beginCapePass(true)
  let run=clamp(elapsed*1.8-.51),turn=clamp(1.6-elapsed*1.8)
  if(reduced||onBike())turn=0
  let swing=strideClock,action=clamp(castTime*6),summon=clamp((bots-9.45)*3)
@@ -793,9 +800,10 @@ function animateActors(dt){
  }
  }
  forceAura.visible=warden>=0
- bosses.forEach((b,i)=>{
+ for(let i=0;i<bossCache.length;i++){
+ const b=bossCache[i];if(!b)continue
  b.root.visible=i===warden
- if(i!==warden)return
+ if(i!==warden)continue
  const k=clamp((bossLimit-bossTimer)*.85)
  const targeted=events.find(e=>e.bossKind===i&&e.type.includes('strike'))
  const until=targeted?(targeted.at-scroll)/speed():4
@@ -812,7 +820,8 @@ function animateActors(dt){
  else{if(i===20)b.setForm?.(f>.42||hit>.08);b.pose(t,hit?.5:f,stoneIndex,true)}
  fitCape(b)
  if(i>=11)fx.signature(i,b,f,0,f,0)
- })
+ }
+ beginCapePass(false)
  particleStep(dt)
 }
 function recover(amount){
@@ -1275,6 +1284,7 @@ function update(dt){
  strideClock+=trackDt*cadence[player]*(9.1+.298*speed())*(slow>0?.71:1)
  footfall=Math.max(0,footfall-dt*3.42);impactClock+=dt;actionAge+=dt
  gesture=Math.max(0,gesture-dt);slow=Math.max(0,slow-dt);dash=dash<=dt+1e-8?0:dash-dt
+ if(warden<0&&scroll>=nextBoss-42)getBoss(trial()?practice:onDeck())
  if(scroll>=nextBoss&&warden<0)addBoss()
  if(warden>=0){
  bossTimer-=trackDt
@@ -1455,7 +1465,7 @@ function display(){
  const locked=legion&&(charge<5||bots>0)
  const cooldown=cds[i]>.0001
  const progress=legion?(bots?bots/10:charge/5):cooldown?1-cds[i]/cdMax[i]:1
- const pPct=(100*progress).toFixed(1)+'%'
+ const pPct=Math.round(100*progress)+'%'
  if(skillCache.prog[i]!==pPct){skillCache.prog[i]=pPct;el.style.setProperty('--progress',pPct)}
  const isBusy=cooldown||locked
  if(skillCache.busy[i]!==isBusy){skillCache.busy[i]=isBusy;el.classList.toggle('busy',isBusy);el.setAttribute('aria-disabled',String(isBusy))}
@@ -1649,11 +1659,11 @@ let aspect,portrait,horizon=.405,eye=3.05,camZ=5.29
 function resize(){
  renderCount=0;aspect=innerWidth/innerHeight;portrait=aspect<.96
  const gallery=mode==='gallery'
- const budget=gallery?4096000:portrait?1600000:3686400
+ const budget=gallery?(portrait?1150000:1950000):portrait?1050000:1900000
  const density=Math.min(devicePixelRatio,2,Math.sqrt(budget/(innerWidth*innerHeight)))
- R.setPixelRatio(density*(gallery?1:resScale))
+ R.setPixelRatio(density)
  R.setSize(innerWidth,innerHeight);R.getDrawingBufferSize(U.view.value)
- rt.setSize(Math.min(512,Math.max(192,Math.ceil(U.view.value.x*.36))),Math.min(288,Math.max(108,Math.ceil(U.view.value.y*.36))))
+ rt.setSize(Math.min(isCoarse?288:384,Math.max(160,Math.ceil(U.view.value.x*.32))),Math.min(isCoarse?162:216,Math.max(90,Math.ceil(U.view.value.y*.32))))
  camera.fov=portrait?Math.max(65,2*Math.atan(.422/aspect)*180/Math.PI):63
  const f=2*Math.tan(camera.fov*Math.PI/360)
  camZ=portrait?Math.max(4.55,6.95/f):5.75
@@ -1694,9 +1704,9 @@ function draw(dt){
  dummy.position.set(xx,y+Math.sin(t*.51+a)*.6,-d)
  dummy.rotation.set(a+t*.24,a,a*3+t*.14);dummy.scale.set(w,.67*w,w*1.45);dummy.updateMatrix();rubble.setMatrixAt(i,dummy.matrix)}
  rubble.instanceMatrix.needsUpdate=true
- fx.begin(t,reduced,resScale<.8||innerWidth<490);showObjects();animateActors(dt);fx.finish()
+ fx.begin(t,reduced,perfTier>0||innerWidth<490);showObjects();animateActors(dt);fx.finish()
  for(const child of scene.children)if(child.visible)child.updateMatrixWorld()
- if(++renderCount%reflectionRate===0||renderCount<=2){
+ if((perfTier<2&&++renderCount%reflectionRate===0)||renderCount<=2){
   mirror.copy(camera);mirror.position.y=-camera.position.y
   const prevRubble=rubble.visible
   ground.visible=false;sparks.visible=false;rubble.visible=false
@@ -1717,15 +1727,25 @@ function draw(dt){
   vignette:.24,
   warp:dashWarp,
   hitPulse,
+  mirrorFX:mirrorTime>0?Math.sin(Math.PI*Math.min(1,mirrorTime/1.15)):0,
   darkness:(player===20&&voidForm?.34:0)+voidFX.getDim()*.52,
-  low:resScale<.8||innerWidth<490||perfTier>0
+  renderScale:resScale,
+  skipClarity:perfTier>=1,
+  skipBloom:perfTier>=2,
+  low:isCoarse||perfTier>0||innerWidth<490
  })
 }
-let renderCount=0,reflectionRate=2,previous=performance.now(),frames=0,frameSum=0,resScale=1,perfTier=0
+let perfTier=isCoarse?1:0,renderCount=0,reflectionRate=isCoarse?3:2,previous=performance.now(),frames=0,frameSum=0,resScale=isCoarse?.86:1,galleryLow=isCoarse,gFrames=0,gSum=0
+rubble.count=[240,140,80][perfTier]
+sparksGeo.setDrawRange(0,[1100,620,320][perfTier])
 function frame(now){
  let dt=Math.min(.22,Math.max(0,(now-previous)*.001));previous=now
  if(achTimer>0){achTimer=Math.max(0,achTimer-dt);if(achTimer<=0)pumpAchToast()}
- if(mode==='gallery'&&!document.hidden&&$('history').hidden)renderGallery(dt)
+ if(mode==='gallery'&&!document.hidden&&$('history').hidden){
+  renderGallery(dt)
+  gSum+=dt
+  if(++gFrames===24){galleryLow=isCoarse||gSum>.62?true:gSum<.42?false:galleryLow;gFrames=0;gSum=0}
+ }
  if(mode==='play'){
   if(pendingDraft&&!draftOpen&&!trial()&&!practiceEnd)openDraft()
   if(!draftOpen){
@@ -1738,13 +1758,12 @@ function frame(now){
   }
   display();draw(draftOpen?0:dt)
   frameSum+=dt
- if(++frames===60){
-  // Avoid resizing render targets mid-run so adaptive throttling never stalls WebGL.
-  const next=frameSum>1.25?Math.min(2,perfTier+1):frameSum<1.02?Math.max(0,perfTier-1):perfTier
+ if(++frames===24){
+  const next=frameSum>.56?Math.min(2,perfTier+1):frameSum<.42?Math.max(0,perfTier-1):perfTier
   if(next!==perfTier){
-   perfTier=next;reflectionRate=2+next
-   rubble.count=[240,160,100][next]
-   sparksGeo.setDrawRange(0,[1100,760,480][next])
+   perfTier=next;resScale=[1,.86,.72][next];reflectionRate=[2,4,0][next];U.lowPerf.value=next
+   rubble.count=[240,140,80][next]
+   sparksGeo.setDrawRange(0,[1100,620,320][next])
   }
   frames=0;frameSum=0
  }
@@ -1798,8 +1817,12 @@ $('inspect').onclick=()=>{stopCombo();zoom=!zoom;faceView=false;describeZoom()}
 let dustSeed=8765
 function speck(){dustSeed=(dustSeed*16807)%2147483647;return dustSeed/2147483647}
 const paper=document.createElement('canvas');paper.width=paper.height=160
-let grainCtx=paper.getContext('2d')
-for(let j=0;j<160*160;j++){grainCtx.fillStyle=speck()>.5?'#f6e4bf0b':'#0000002b';grainCtx.fillRect(j%160,j/160|0,1,1)}
+let grainCtx=paper.getContext('2d'),grainImg=grainCtx.createImageData(160,160),gData=grainImg.data
+for(let j=0,k=0;j<160*160;j++,k+=4){
+ if(speck()>.5){gData[k]=246;gData[k+1]=228;gData[k+2]=191;gData[k+3]=11}
+ else{gData[k]=gData[k+1]=gData[k+2]=0;gData[k+3]=43}
+}
+grainCtx.putImageData(grainImg,0,0)
 document.body.style.setProperty('--paper','url('+paper.toDataURL()+')')
 const illuminate=cyclorama(studio)
 studio.add(new T.HemisphereLight(0xdaf4ff,0x182630,1.15))
@@ -1934,7 +1957,7 @@ function renderGallery(dt){
  let b=bosses[selected],box=$('stage').getBoundingClientRect()
  b.root.rotation.y=spin+.124*Math.sin(studioTime*.77)+turn+(demoTime<0||reduced?0:.46*Math.sin(demoTime*1.12)+.31*dodge)
  const phase=poseTime(1-previewAction,previewContact),amount=previewAction>0?Math.min(1,phase*6,previewAction*3.4):0
- const lift=previewIndex===2&&(kits[selected].skills[2].fly||selected===1||selected===14||selected===17)?Math.sin(Math.PI*phase):0
+ const lift=(previewIndex===2&&(kits[selected].skills[2].fly||selected===1||selected===14||selected===17))||(previewIndex===3&&selected===5)?Math.sin(Math.PI*phase):0
  const up=lift*(selected===3?.77:.62)+enter*([2,5,7,8,10,16,20].includes(selected)?.114:selected===3?-.08:0)+(selected===20?.16:0)
  const framing=(sprint?0:1-portraitMix)*(1-amount)
  b.root.position.y=(selected===10?-1.21:.12)+up
@@ -1945,6 +1968,7 @@ function renderGallery(dt){
  else b.root.position.x=0
  if(selected===11&&previewIndex===2)b.root.rotation.y+=amount*(.99+.13*Math.sin(phase*3.14))
  if(previewIndex===3||previewIndex===0)b.root.rotation.y+=(charge-.58*kick)*(selected===1?.72:selected===6?-.47:.28)
+ beginCapePass(true)
  if(sprint){
   if(selected===10){
    b.root.rotation.y+=Math.PI;b.pose(studioTime,pace,1,dodge,0,0,0);b.shadow.visible=false
@@ -1990,10 +2014,11 @@ function renderGallery(dt){
  fitCape(bot)
  }
  }
+ beginCapePass(false)
  previewAction=Math.max(0,previewAction-dt/1.91)
  if(previewIndex>=0&&!previewAction){previewIndex=-1;for(const el of $('cards').children)el.classList.remove('playing')}
  previewSpirits(selected===20&&previewVoid,dt,0,-1.15+up,reduced)
- showFX.begin(studioTime,reduced,innerWidth<490);showFX.animate(dt,0,-1.15+up,b)
+ showFX.begin(studioTime,reduced,isCoarse||galleryLow||innerWidth<490);showFX.animate(dt,0,-1.15+up,b)
  if(previewIndex===2&&kits[selected].skills[2].fly)showFX.travel(selected,b,0,-1.34+up,0,lift,phase)
  showFX.moving(selected,b,dodge,lift,0,0,0,pace,phase*1.91,previewIndex)
  showFX.signature(selected,b.model||b,enter,introTime,amount,portraitMix)
@@ -2013,18 +2038,22 @@ function renderGallery(dt){
  studioCam.position.y-=(.48+.29*charge)*(1-focusMix)*(1-portraitMix)
  const throwRoom=previewIndex===0?(selected===0?1.88:selected===4?1.36:0):previewIndex===3&&selected===10?1.3:0
  studioCam.position.z+=(throwRoom*amount*Math.sin(Math.PI*phase)+.38*kick-.49*charge-.12*framing)*(1-focusMix)*(1-portraitMix)
- illuminate(studioTime,studioCam.aspect,formColor(selected,selected===20&&previewVoid),enter+kick+.4*amount,b.root.rotation.y)
+ illuminate(studioTime,studioCam.aspect,formColor(selected,selected===20&&previewVoid),enter+kick+.4*amount,b.root.rotation.y,isCoarse||galleryLow||innerWidth<490)
  studioCam.lookAt(focal.x*portraitMix,targetY+(focal.y-targetY)*portraitMix,0);studioCam.updateProjectionMatrix()
  R.setViewport(0,0,innerWidth,innerHeight);R.setClearColor(0x010906);R.clear()
  postFX(studio,studioCam,box.x,innerHeight-box.bottom,box.width,box.height,{
-  supersample:true,
+  supersample:!isCoarse&&!galleryLow,
   bloom:reduced?.08:.18,
   threshold:.95,
   exposure:1.08,
   clarity:reduced?.14:.24,
   vignette:.2,
+  mirrorFX:selected===5&&previewIndex===3&&previewAction>0?Math.sin(Math.PI*Math.min(1,previewAction)):0,
   darkness:selected===20&&previewVoid?.32:0,
-  low:innerWidth<490
+  renderScale:galleryLow?.78:1,
+  skipClarity:isCoarse||galleryLow,
+  skipBloom:false,
+  low:isCoarse||galleryLow||innerWidth<490
  })
  R.setViewport(0,0,innerWidth,innerHeight)
 }
@@ -2107,13 +2136,42 @@ if(galleryLink&&Number(galleryLink[1])<=21){
  if(galleryLink[2]!==undefined)previewSkill(Number(galleryLink[2]))
  quiet=silent
 }
+const warmedBosses=new Set()
+function compileSceneSet(targets){
+ try{
+  const savedVis=[]
+  for(const o of targets){if(o){savedVis.push([o,o.visible]);o.visible=true}}
+  R.compile(scene,camera)
+  for(const [o,v] of savedVis)o.visible=v
+ }catch{}
+}
 try{
- const savedVis=[]
- for(const b of bosses){savedVis.push([b.root,b.root.visible]);b.root.visible=true}
- for(const s of specials){savedVis.push([s.root,s.root.visible]);s.root.visible=true}
- for(const c of clones){savedVis.push([c.root,c.root.visible]);c.root.visible=true}
- for(const b of beams){savedVis.push([b.ray,b.ray.visible]);savedVis.push([b.aura,b.aura.visible]);b.ray.visible=b.aura.visible=true}
- R.compile(scene,camera);R.compile(studio,studioCam)
- for(const [o,v] of savedVis)o.visible=v
+ const initTargets=[bosses[onDeck()]?.root]
+ for(const s of specials)initTargets.push(s.root)
+ for(const c of clones)initTargets.push(c.root)
+ for(const b of beams){initTargets.push(b.ray);initTargets.push(b.aura)}
+ compileSceneSet(initTargets)
+ warmedBosses.add(onDeck())
+ R.compile(studio,studioCam)
 }catch{}
+{
+ const warmOrder=[...route,10]
+ let warmPos=0
+ const idle=window.requestIdleCallback||(fn=>setTimeout(fn,90))
+ const warmStep=()=>{
+  if(mode==='menu'){
+   while(warmPos<warmOrder.length&&warmedBosses.has(warmOrder[warmPos]))warmPos++
+   if(warmPos<warmOrder.length){
+    const id=warmOrder[warmPos++]
+    warmedBosses.add(id)
+    compileSceneSet([bosses[id]?.root])
+   }
+  }
+  if(warmPos<warmOrder.length){
+   if(mode==='menu')idle(warmStep)
+   else setTimeout(warmStep,400)
+  }
+ }
+ idle(warmStep)
+}
 requestAnimationFrame(frame)

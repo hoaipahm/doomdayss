@@ -62,6 +62,7 @@ export function createPostFX(renderer) {
       warp: { value: 0.0 },
       hitPulse: { value: 0.0 },
       darkness: { value: 0.0 },
+      mirrorFX: { value: 0.0 },
       clarity: { value: 0.30 }
     },
     vertexShader: `varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}`,
@@ -79,7 +80,7 @@ export function createPostFX(renderer) {
         // Opposing samples reject planes tilted toward the camera.
         return dot(nearSurface,vec2(.5))*smoothstep(.001,.015,delta.x+delta.y);
       }
-      uniform float bloomStrength,exposure,vignette,warp,hitPulse,darkness,clarity;
+      uniform float bloomStrength,exposure,vignette,warp,hitPulse,darkness,mirrorFX,clarity;
       vec3 aces(vec3 x){return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);}
       void main(){
         vec2 cUv=vUv-.5;
@@ -112,15 +113,26 @@ export function createPostFX(renderer) {
           float lum=dot(col,vec3(.299,.587,.114));
           col=mix(col,col*(.18+.66*smoothstep(.45,1.28,lum)),clamp(darkness,0.,1.));
         }
-        vec3 bloom=texture2D(tBloom,vUv).rgb;
-        col+=bloom*bloomStrength;
+        if(mirrorFX>.01){
+          float facets=sin((vUv.x+vUv.y)*18.+mirrorFX*4.)*cos((vUv.x-vUv.y)*18.-mirrorFX*3.);
+          float edgeFrame=smoothstep(.26,.7,length(cUv));
+          vec2 refractUv=clamp(vUv+vec2(facets,-facets)*.008*mirrorFX*edgeFrame,0.,1.);
+          vec3 refl=texture2D(tScene,refractUv).rgb;
+          col=mix(col,refl*vec3(.88,1.04,1.22)+vec3(.16,.36,.52)*abs(facets)*edgeFrame,mirrorFX*.42*edgeFrame);
+        }
+        if(bloomStrength>.001){
+          vec3 bloom=texture2D(tBloom,vUv).rgb;
+          col+=bloom*bloomStrength;
+        }
         if(warp>.01){
           float ang=atan(cUv.y,cUv.x);
           float streak=pow(max(0.,sin(ang*38.)*cos(ang*17.)),4.)*smoothstep(.18,.68,length(cUv));
           col+=vec3(.55,.82,1.)*streak*warp*.22;
         }
         col=aces(col*exposure);
-        col=mix(col,smoothstep(0.,1.,col),.07);
+        col=mix(col,smoothstep(0.,1.,col),.08);
+        float cLuma=dot(col,vec3(.299,.587,.114));
+        col=clamp(mix(vec3(cLuma),col,1.14),0.,1.);
         float vig=1.-(vignette+darkness*.30)*smoothstep(.14,.78,r2*1.45);
         col*=vig;
         gl_FragColor=vec4(col,1.);
@@ -146,9 +158,11 @@ export function createPostFX(renderer) {
   }
 
   return function render(targetScene, targetCam, vx, vy, vw, vh, opts = {}) {
-    // Average four HDR samples per display pixel on gallery viewports.
+    // Average HDR samples on desktop gallery while preventing mobile/iGPU 4x pixel stalls.
     const density = renderer.getPixelRatio()
-    const dpr = opts.supersample && vw * vh * density * density <= 1250000 ? density * 2 : density
+    const scale = Math.max(0.55, Math.min(1, opts.renderScale ?? 1))
+    const canSuper = !opts.low && opts.supersample && vw * vh * density * density <= 920000
+    const dpr = (canSuper ? Math.min(2.2, density * 1.4) : density) * scale
     const pw = Math.max(1, Math.round(vw * dpr))
     const ph = Math.max(1, Math.round(vh * dpr))
     ensureSize(pw, ph, 4)
@@ -160,33 +174,37 @@ export function createPostFX(renderer) {
     renderer.clear()
     renderer.render(targetScene, targetCam)
 
-    extractMat.uniforms.threshold.value = opts.threshold ?? 0.94
-    extractMat.uniforms.texel.value.set(1 / pw, 1 / ph)
-    renderer.setRenderTarget(bloomA)
-    renderer.render(extractScene, ortho)
+    const bloomVal = opts.skipBloom ? 0 : (opts.bloom ?? 0.24)
+    if (bloomVal > 0.004) {
+      extractMat.uniforms.threshold.value = opts.threshold ?? 0.94
+      extractMat.uniforms.texel.value.set(1 / pw, 1 / ph)
+      renderer.setRenderTarget(bloomA)
+      renderer.render(extractScene, ortho)
 
-    const spread = opts.low ? 1.15 : 1.4
-    blurMat.uniforms.tSrc.value = bloomA.texture
-    blurMat.uniforms.dir.value.set(spread / bloomA.width, 0)
-    renderer.setRenderTarget(bloomB)
-    renderer.render(blurScene, ortho)
+      const spread = opts.low ? 1.15 : 1.4
+      blurMat.uniforms.tSrc.value = bloomA.texture
+      blurMat.uniforms.dir.value.set(spread / bloomA.width, 0)
+      renderer.setRenderTarget(bloomB)
+      renderer.render(blurScene, ortho)
 
-    blurMat.uniforms.tSrc.value = bloomB.texture
-    blurMat.uniforms.dir.value.set(0, spread / bloomA.height)
-    renderer.setRenderTarget(bloomA)
-    renderer.render(blurScene, ortho)
+      blurMat.uniforms.tSrc.value = bloomB.texture
+      blurMat.uniforms.dir.value.set(0, spread / bloomA.height)
+      renderer.setRenderTarget(bloomA)
+      renderer.render(blurScene, ortho)
+    }
 
     compMat.uniforms.texel.value.set(1 / pw, 1 / ph)
     compMat.uniforms.cameraRange.value.set(targetCam.near,targetCam.far)
-    const radius = opts.supersample ? Math.max(2, vh * .007) : 0
+    const radius = canSuper ? Math.max(2, vh * .007) : 0
     compMat.uniforms.occlusionStep.value.set(radius / vw, radius / vh)
-    compMat.uniforms.bloomStrength.value = opts.bloom ?? 0.24
+    compMat.uniforms.bloomStrength.value = bloomVal
     compMat.uniforms.exposure.value = opts.exposure ?? 1.08
     compMat.uniforms.vignette.value = opts.vignette ?? 0.24
     compMat.uniforms.warp.value = opts.warp ?? 0
     compMat.uniforms.hitPulse.value = opts.hitPulse ?? 0
     compMat.uniforms.darkness.value = opts.darkness ?? 0
-    compMat.uniforms.clarity.value = opts.clarity ?? (opts.low ? 0.16 : 0.30)
+    compMat.uniforms.mirrorFX.value = opts.mirrorFX ?? 0
+    compMat.uniforms.clarity.value = opts.skipClarity ? 0 : (opts.clarity ?? (opts.low ? 0.14 : 0.30))
 
     renderer.setRenderTarget(null)
     renderer.autoClear = false

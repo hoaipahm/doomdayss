@@ -1,9 +1,9 @@
 import * as T from 'three'
 export function cyclorama(scene){
- const uniforms={t:{value:0},ratio:{value:1},dye:{value:new T.Color()},burst:{value:0},offset:{value:0}}
+ const uniforms={t:{value:0},ratio:{value:1},dye:{value:new T.Color()},burst:{value:0},offset:{value:0},lowPerf:{value:0}}
  const mat=new T.ShaderMaterial({uniforms,depthWrite:false,depthTest:false,
  vertexShader:`varying vec2 px;void main(){px=uv;gl_Position=vec4(position.xy,1.,1.);}`,
- fragmentShader:`varying vec2 px;uniform float t,ratio,burst,offset;uniform vec3 dye;
+ fragmentShader:`varying vec2 px;uniform float t,ratio,burst,offset,lowPerf;uniform vec3 dye;
  float hash(vec2 a){vec3 p=fract(vec3(a.xyx)*vec3(.1031,.11369,.13787));p+=dot(p,p.yzx+19.19);return fract((p.x+p.y)*p.z);}
  float noise(vec2 p){vec2 q=floor(p),u=fract(p);u=u*u*(3.-2.*u);
  return mix(mix(hash(q),hash(q+vec2(1.,0.)),u.x),mix(hash(q+vec2(0.,1.)),hash(q+1.),u.x),u.y);}
@@ -13,25 +13,26 @@ export function cyclorama(scene){
  vec3 col=vec3(.004,.006,.014);
  float d=length(p*vec2(1.1,.92)-vec2(0.,.03));
  vec2 flow=p*4.8-vec2(.064,.032)*t;
- float cloud=.46*noise(flow)+.28*noise(flow*2.3)+.17*noise(flow*5.6)+.09*noise(flow*13.);
- float rays=.85*noise(vec2(z*19.,t*.05))+.45*noise(vec2(z*68.,.1));
+ float n1=noise(flow),n2=noise(flow*2.6);
+ float cloud=.58*n1+.42*n2;
+ float rays=.82*noise(vec2(z*20.,t*.05))+.38*(.5+.5*sin(z*120.));
  float fog=pow(max(0.,1.-1.36*d),2.1)*(.32+1.75*cloud*cloud);
  vec3 tint=mix(dye,vec3(.16,.24,.43),.18);
  // Backlight the upper silhouette, keeping a dark break behind bright spells.
  vec2 key=p-vec2(-.059,.13);
  float halo=length(key*vec2(1.,.88));
  float edge=exp(-abs(halo-.258)*12.)*(.45+.55*cloud);
- col+=tint*(.14*fog+.09*rays*fog+.09*burst*fog+.14*edge);
+ col+=tint*(.15*fog+.09*rays*fog+.09*burst*fog+.14*edge);
  col+=vec3(.03,.057,.095)*smoothstep(.13,.29,halo)*exp(-3.7*d);
  col+=mix(vec3(.14,.18,.25),tint,.62)*exp(-6.4*halo)*(.4+cloud);
  col+=vec3(.042,.056,.105)*pow(max(0.,.84-abs(z+.16)),3.8)*rays;
  float shaft=exp(-abs(z-.09)*9.5)*(.08+.12*burst)*rays*smoothstep(-.4,.35,p.y);
  col+=mix(tint,vec3(1.,.94,.82),.28)*shaft;
- float mist=noise(flow*2.+cloud*3.)*noise(flow*4.-t*.04);
+ float mist=cloud*(.45+.55*sin(flow.x*3.+flow.y*2.));
  col+=mix(tint,vec3(.16,.22,.34),.41)*mist*.21*smoothstep(.04,.32,d);
  col+=mix(tint,vec3(.95,.68,.39),.4)*.09*rays*exp(-30.*abs(z+.26))*smoothstep(-.17,.44,p.y);
  vec2 ground=vec2(p.x*3.2,p.y*96.);
- float ridges=noise(ground)+.4*noise(ground*3.4);
+ float ridges=noise(ground)+.25*sin(ground.y*.7);
  vec2 fp=vec2(p.x*.82,(p.y+.375)*3.4);
  float fr=length(fp);
  float ring1=exp(-abs(fr-.26)*106.)*.51+exp(-abs(fr-.247)*188.)*.19;
@@ -42,9 +43,10 @@ export function cyclorama(scene){
  floorCol*=1.-.83*exp(-dot(fp*vec2(4.,15.),fp*vec2(4.,15.)));
  col=mix(floorCol,col,smoothstep(-.385,-.295,p.y));
  for(int j=0;j<2;j++){
+ if(lowPerf>.5&&j==1)break;
  vec2 q=p*(j==0?15.:28.)-t*vec2(.19,.35)*float(1+j);
  float seed=hash(floor(q));vec2 v=fract(q)-.5+.21*sin(seed*vec2(55.,77.));
- float star=1.-smoothstep(.004,.038+fwidth(q.y)*.35,length(vec2(v.x-.49*v.y,v.y*.67)));
+ float star=1.-smoothstep(.004,.038,length(vec2(v.x-.49*v.y,v.y*.67)));
  col+=mix(tint,vec3(.98,.82,.42),step(.94,seed))*(.55+.42*sin(t*2.1+137.*seed))*star*step(.83,seed);}
  col*=1.-.68*smoothstep(.31,.73,length(px-.5));
  gl_FragColor=vec4(col,1.);
@@ -53,9 +55,9 @@ export function cyclorama(scene){
  }`})
  const plane=new T.Mesh(new T.PlaneGeometry(2,2),mat)
  plane.renderOrder=-10000;plane.frustumCulled=false;scene.add(plane)
- return (t,aspect,tint,impulse,yaw)=>{
+ return (t,aspect,tint,impulse,yaw,low=0)=>{
   uniforms.t.value=t;uniforms.ratio.value=aspect;uniforms.dye.value.set(tint)
-  uniforms.burst.value=impulse;uniforms.offset.value=.052*Math.sin(yaw)
+  uniforms.burst.value=impulse;uniforms.offset.value=.052*Math.sin(yaw);uniforms.lowPerf.value=low?1:0
  }
 }
 const gestures=[
@@ -86,16 +88,16 @@ export function stance(b,k,t,mix,accent,calm){
  torso.rotation.x+=dip*(.52*y+weight-.68*gesture)
  if(hovering.has(k))b.root.position.y+=.057*load
  for(const [j,{a,el,s,leg,knee,foot}] of arms.entries()){
-  a.rotation.x+=g[j]*gesture+.064*s*y
-  a.rotation.z+=s*g[j+2]*(gesture+.37*weight)
-  el.rotation.x-=.36*gesture+.073*load
+  a.rotation.x+=g[j]*.68*gesture+.055*s*y
+  a.rotation.z+=s*g[j+2]*.44*(gesture+.37*weight)
+  el.rotation.x-=.32*gesture+.065*load
   if(hovering.has(k)){
-   leg.rotation.x+=s*.099*load-.14*gesture
-   knee.rotation.x+=.174*gesture;foot.rotation.x+=.081*y
+   leg.rotation.x+=s*.085*load-.12*gesture
+   knee.rotation.x+=.16*gesture;foot.rotation.x+=.075*y
   }else{
-   leg.rotation.z+=s*mix*(heavy?.15:k===17?.13:.02)
-   leg.rotation.x-=(.69*dip*weight+.059*y)*(s>0?1:.41)
-   knee.rotation.x+=.92*dip*weight+.071*y
+   leg.rotation.z+=s*mix*(heavy?.11:k===17?.10:.02)
+   leg.rotation.x-=(.62*dip*weight+.055*y)*(s>0?1:.41)
+   knee.rotation.x+=.86*dip*weight+.065*y
   }
  }
  if(hovering.has(k)||mix===0)return
