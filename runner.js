@@ -8,6 +8,7 @@ import {saveRun,newEntry,clock,journal} from './journal.js'
 import {radiance} from './radiance.js'
 import {kits,traits,worlds,icon,classes,typeColors,enemyStats,resist,hpBoss,dealt} from './arsenal.js'
 import {extraEnemy,healthDrop,monsterBar,realms,spellFX} from './realms.js'
+import {pressure} from './pressure.js'
 import {champion, data, route, bossOrder, stones, strikePool, batchRigid} from './legends.js'
 import {createSound} from './sound.mjs'
 import {doom,fiend} from './actors.js'
@@ -346,6 +347,7 @@ const cds=[0,0,0,0],names=data.map(d=>d[0]),colors=data.map(d=>d[2])
 const formColor=(h,v=false)=>h===20&&v?0xffaa2e:colors[h]
 const activeKit=(h,v=false)=>h===20&&v?kits[20].voidSkills:kits[h].skills
 let peak=0,checkpoint=0,uses=[0,0,0,0],newBest=false
+let difficulty=pressure(1)
 let bossLimit=0,practice=-1,stoneIndex=0,attackId=0,practiceEnd=0,won=false
 const trial=()=>practice>=0
 const skills=[0,1,2,3].map(i=>$('sk'+i)),skillBadges=skills.map(s=>s.querySelector('b'))
@@ -367,7 +369,7 @@ function populate(){
  const lives=type.map(v=>enemyStats[v][0]),medkit=index>0&&index%7===5
  events.push({id:index++,at:nextRow,safe,bad,type,lives,medkit,aimed:false})
  nextSafe=safe
- nextRow+=17.8+diff*3+rand()*2.3
+ nextRow+=(17.8+diff*3+rand()*2.3)*(warden<0?1:difficulty.spacing)
  }
 }
 function wall(){
@@ -615,7 +617,7 @@ function drawLocks(ay){
   const b=i-1,id=e?.locks?.[b]
   ret.visible=id!==undefined&&e.bad.includes(b)
   if(!ret.visible)return
-  const progress=clamp(1-(e.at-scroll)/speed()/2.45)
+  const progress=clamp(1-(e.at-scroll)/speed()/difficulty.warning)
   ret.position.set(b*2,ay+1.39,id?-.73:.08)
   ret.material.rotation=reduced?0:.7*t
   ret.material.opacity=.88+.12*Math.sin(t*12)
@@ -714,7 +716,7 @@ function animateActors(dt){
  const k=clamp((bossLimit-bossTimer)*.85)
  const targeted=events.find(e=>e.bossKind===i&&e.type.includes('strike'))
  const until=targeted?(targeted.at-scroll)/speed():4
- const f=clamp(1-Math.abs(until-.25)/.68)
+ const f=clamp(1-Math.abs(until-.25)/difficulty.windup)
  const surge=i===17?f*3.5:i===1?f*3:i===3?f*1.6:0
  let xpos=(portrait?1.72:3.16)*Math.sin(t*(i===1?1.2:.7))
  const ypos=(i===3?4.52:4.89)+.215*Math.sin(t*2.8)+hit*.61+(i===3?.23*Math.sin(6*t):0)
@@ -942,6 +944,7 @@ function damage(type,boss=-1,stone=-1){
  }
  let raw=enemyStats[type][1]+Math.min(18,Math.floor(level/2))
  const elem=type==='strike'?kits[boss].skills[0].type:enemyStats[type][2]
+ if(type==='strike')raw=Math.round(raw*difficulty.damage)
  let points=dealt(raw,elem,player)
  if(player===20&&!voidForm)points=Math.max(1,Math.round(points*.65))
  if(barrier>0&&armour>0){
@@ -969,7 +972,9 @@ function clearStrikes(){
 }
 function addBoss(){
  warden=trial()?practice:onDeck();if(!trial())bossNum++
- bossLife=bossMax=hpBoss[warden]+(trial()?0:Math.min(66,Math.floor((bossNum-1)/route.length)*22));bossTimer=bossLimit=warden===10&&!trial()?data[route[(bossNum-1)%route.length]][5]:data[warden][5];attackId=0;stoneIndex=0;hit=0
+ difficulty=pressure(trial()?1:1+Math.floor((bossNum-1)/route.length))
+ bossLife=bossMax=Math.round(hpBoss[warden]*difficulty.health)
+ bossTimer=bossLimit=warden===10&&!trial()?data[route[(bossNum-1)%route.length]][5]:data[warden][5];attackId=0;stoneIndex=0;hit=0
  nextBoss=trial()?Infinity:bossOrder(bossNum)
  bosses[warden].root.position.set(0,5,-20)
  message(attack(warden),1.18);beatAt=elapsed+.45;beat=0;effect('entry',0,warden)
@@ -1036,7 +1041,7 @@ const onBike=()=>player===11&&dash>0
 const throttle=()=>onBike()?clamp(Math.min(dash,kit.skills[2].dash-dash)*7):0
 function speed(){
  const road=trial()?12.5:9.2+10.7*(1-Math.exp(-scroll/950))
- return road*(onBike()?kit.skills[2].boost:1)
+ return road*difficulty.pace*(onBike()?kit.skills[2].boost:1)
 }
 function update(dt){
  // Split at dismount so a hazard just before the boundary is still protected.
@@ -1064,11 +1069,11 @@ function update(dt){
  clearStrikes();warden=-1;message(L('Boss đã rút lui','Boss escaped'),1)
  if(trial())practiceEnd=.77
  }
- else for(const e of events)if(!e.locks&&!e.aimed&&e.at-scroll>speed()*1.28&&e.at-scroll<speed()*2.45)planStrike(e)
+ else for(const e of events)if(!e.locks&&!e.aimed&&e.at-scroll>speed()*.52*difficulty.warning&&e.at-scroll<speed()*difficulty.warning)planStrike(e)
  }
  if(bots>0)for(const e of events){
   const eta=(e.at-scroll)/speed()
-  if(eta>.74&&eta<2.45)lockTargets(e)
+  if(eta>.74&&eta<difficulty.warning)lockTargets(e)
  }
  const marked=events.find(e=>e.bossKind===6&&e.type.includes('strike'))
  if(marked)stoneIndex=marked.stone
@@ -1147,9 +1152,9 @@ function display(){
  if($('elapsed').textContent!==shown)$('elapsed').textContent=shown
  const curTotal=total(),curLang=language()
  if(curTotal!==lastClockTotal||curLang!==lastLang){lastClockTotal=curTotal;lastLang=curLang;$('clock').textContent=curTotal.toLocaleString(curLang==='vi'?'vi-VN':'en-US')}
- writeLabel($('meters'),trial()?L('ĐẤU TẬP','PRACTICE'):Math.floor(scroll)+L(' M · CHẶNG ',' M · STAGE ')+level)
+ writeLabel($('meters'),trial()?L('ĐẤU TẬP','PRACTICE'):Math.floor(scroll)+L(' M · VÒNG ',' M · ROUND ')+difficulty.round)
  $('upcoming').hidden=trial()||warden>=0
- if(!trial()&&warden<0)writeLabel($('upcoming'),names[onDeck()]+' · '+Math.ceil(nextBoss-scroll)+' m')
+ if(!trial()&&warden<0)writeLabel($('upcoming'),names[onDeck()]+' · '+Math.max(0,Math.ceil(nextBoss-scroll))+' m')
  writeLabel($('count'),score)
  writeLabel($('combo'),streak?'×'+multiplier()+'  ·  '+streak+L(' LIÊN TIẾP',' CHAIN'):'')
  writeLabel($('hpnum'),health+' / '+maxHP+(barrier?' +'+barrier:''))
@@ -1221,6 +1226,7 @@ function start(){
  for(const name of ['feedback','dealt','caption']){$(name).getAnimations().forEach(a=>a.cancel());$(name).textContent=''}
  strideClock=footfall=0;impactClock=actionAge=10;renderCount=0;newEntry();peak=checkpoint=0;uses.fill(0);newBest=false
  jumpLift=jumpLeft=elapsed=scroll=lane=x=score=streak=bounty=charge=grace=armour=bots=flight=fly=castTime=lean=hit=bossNum=kills=index=nextSafe=0
+ difficulty=pressure(1)
  warden=-1;nextBoss=trial()?16:bossOrder(0);bossTimer=0;practiceEnd=0;won=false
  imageTime=freezeTime=recallTime=spentUnits=0
  rageLeft=regenLeft=regenTick=restTime=0;voidForm=false;hero?.setForm?.(false);syncThemeHue(colors[player]);refreshPowers(false);beatAt=.47;beat=lastFoot=0;health=kit.hp;level=1;barrier=stored=gesture=dash=slow=energy=0;spells.reset();fx.reset();voidFX.reset();currentWorld=-1;displayWorld();cds.fill(0);events=[];nextRow=19;particles=[];populate()
