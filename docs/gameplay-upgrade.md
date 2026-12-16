@@ -4,6 +4,8 @@ Open the Doom sigil in the top toolbar to enter **Điện Latveria / Sanctum of 
 
 The sanctum uses the four supplied throne, cathedral, stained-glass, and legacy artworks. Each section has a corresponding architectural scene; thumbnails and View Artwork expose all four complete images. Optimized WebP copies are embedded in the offline HTML. Original supplied files remain unchanged. Functional controls use black stone, etched metal, aged brass, and restrained emerald rather than a generic dashboard layout.
 
+Vietnamese UI headings use complete Manrope glyphs rather than mixing missing Cinzel accents with a system font. Manrope's real 400/500/600/700 weights and Vietnamese/Latin/extended subsets are embedded; Cinzel remains the Latin display face. The interface also adds moving black/emerald sigils, atmospheric rune fragments, hover/focus responses, and hero-selection seals outside combat. One 2D canvas is capped at 620,000 pixels and 30 FPS (20 FPS on mobile; Low uses 360,000 pixels and 15 FPS). It stops scheduling animation and releases its backing surface when combat starts. Reduced motion renders a static seal; the separate atmosphere switch disables it entirely.
+
 ## Player features
 
 - **Settings:** Automatic/Low/Medium/High graphics, readable combat, reduced motion, camera motion, swipe sensitivity, touch button size, and independent music/effects volume. Changes apply immediately and persist when browser storage is available.
@@ -32,7 +34,7 @@ npm run build
 npm test
 ```
 
-Set `CHROME` to a compatible local Chromium executable if Playwright's browser is unavailable. The release suite runs four Node checks and six browser checks, covering save validation/rollback, mission claims, training, actual relic damage/healing, responsive station tabs, offline controls, 441 combat pairings, the Hell Cycle, independent audio levels, and visual references.
+Set `CHROME` to a compatible local Chromium executable if Playwright's browser is unavailable. The release suite runs four Node checks and seven browser checks, covering save validation/rollback, mission claims, training, actual relic damage/healing, responsive station tabs, actual Vietnamese font use, outside-only animation budgets, offline controls, 441 combat pairings, the Hell Cycle, independent audio levels, and visual references.
 
 GitHub Pages deployment runs the same checks before uploading the site. Any failure blocks publication. Browser images are retained as workflow artifacts for 14 days.
 
