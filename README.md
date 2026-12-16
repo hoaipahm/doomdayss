@@ -1,5 +1,11 @@
 # Crownfall · Nexus
 
+## Điện Latveria
+
+Bấm biểu tượng Doom trên thanh công cụ để mở thiết lập đồ họa/âm thanh, hướng dẫn tương tác, tổng hiệu lực thánh vật, nhiệm vụ có thưởng và sao lưu dữ liệu. Bốn ảnh ngai vàng/thánh đường được nhúng trong bản HTML; bấm **Xem ảnh** để xem trọn từng ảnh. Có thể bắt đầu hướng dẫn từ **Học chơi / Cách chơi**.
+
+Thống kê và tiến độ được lưu trên thiết bị. Tải bản sao lưu JSON để chuyển sang thiết bị khác. [Chi tiết tính năng và kiểm tra phát hành](docs/gameplay-upgrade.md).
+
 Mở **Crownfall-Nexus.html** trong Chrome hoặc Edge có WebGL 2. Bản chơi đã nhúng mã, phông chữ, hình nền và Three.js, có thể mở ngoại tuyến. Trình xem tệp chỉ hiện văn bản thì hãy mở tệp đã tải bằng trình duyệt. Game khởi động âm thanh sau lần tương tác đầu tiên.
 
 ## Thư viện tướng và kỹ năng
