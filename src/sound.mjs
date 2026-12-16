@@ -8,6 +8,91 @@ export function createSound(ctx){
  bus.connect(limiter).connect(master).connect(ctx.destination)
  const noise=ctx.createBuffer(1,2*ctx.sampleRate,ctx.sampleRate),data=noise.getChannelData(0)
  for(let i=0;i<data.length;i++)data[i]=Math.random()*2-1
+ // Short, reusable acoustic layers. Generate once per context, never in the render loop.
+ const textures=new Map()
+ function texture(kind){
+  if(textures.has(kind))return textures.get(kind)
+  const hz=24000,length=[1.38,1.06,.75,.94,.63,.67,.86,1.2][kind]
+  const buffer=ctx.createBuffer(1,Math.ceil(length*hz),hz),samples=buffer.getChannelData(0)
+  let bass=0,mid=0,phase=0,peak=.001
+  const {sin,exp,PI}=Math,tau=2*PI
+  for(let n=0;n<samples.length;n++){
+   const t=n/hz,u=t/length,noise=data[n%data.length]
+   bass+=.031*(noise-bass);mid+=.34*(noise-mid)
+   const grit=noise-mid,body=mid-bass
+   let v=0
+   switch(kind){
+    case 0: // Pressure front, low rumble and debris
+     v=sin(tau*(34*t+1.51*(1-exp(-64*t))))*.58*exp(-6*t)+bass*4.8*exp(-2.9*t)+body*.91*exp(-8*t)+grit*.72*exp(-47*t)
+     v+=body*.31*exp(-3*t)*Math.max(0,sin(94*t+3*sin(t*23)))**5
+     break
+    case 1: // Inharmonic metal plate
+     v=grit*.76*exp(-110*t)+sin(tau*386*t)*.41*exp(-7*t)+sin(tau*879*t)*.36*exp(-5*t)+sin(tau*1563*t)*.27*exp(-9*t)+sin(tau*2954*t)*.22*exp(-16*t)
+     break
+    case 2: // Shell and head of a low drum
+     phase+=tau*(69+128*exp(-95*t))/hz
+     v=(sin(phase)+.33*sin(phase*1.59)+.14*sin(phase*2.19))*exp(-8*t)+body*.51*exp(-36*t)
+     break
+    case 3: // Rough vocal folds and moving resonances
+     phase+=tau*(49+35*sin(PI*u)+5*sin(t*48)+bass*16)/hz
+     v=(Math.tanh(3*sin(phase)+.65*sin(phase*.49))+sin(phase*5+.67*sin(phase*2))*.46+body*.72+bass)*sin(PI*u)**.7*(.78+.22*sin(phase*.29))
+     break
+    case 4: v=(body*.8+grit*.12+bass*2.4)*sin(PI*u)**2*(.74+.26*sin(46*t+3*sin(17*t)));break
+    case 5: v=(grit*.73+body*.63)*exp(-6*t)*(.16+.84*Math.max(0,sin(149*t+6*sin(43*t)))**3)+bass*1.4*exp(-12*t);break
+    case 6:
+     phase+=tau*(94+160*(1-u)**4)/hz
+     v=(sin(phase+2.3*sin(phase*1.49))+body*.53+sin(phase*2.02)*.38)*exp(-3.3*t)*(.68+.32*sin(64*t));break
+    case 7: // Bowed low brass, detuned partials
+     phase=tau*73.42*t+.023*sin(31*t)
+     v=(sin(phase)+.57*sin(phase*2.006)+.32*sin(phase*3)+.19*sin(phase*4.01)+body*.073)*Math.min(1,t*13)*exp(-2.4*t)
+   }
+   samples[n]=v*Math.min(1,n/38,(1-u)*11)
+   peak=Math.max(peak,Math.abs(samples[n]))
+  }
+  for(let n=0;n<samples.length;n++)samples[n]/=peak
+  textures.set(kind,buffer)
+  return buffer
+ }
+ function layer(kind,volume,rate,delay,pan){
+  const source=ctx.createBufferSource(),gain=ctx.createGain()
+  source.buffer=texture(kind);source.playbackRate.value=rate
+  gain.gain.value=volume;source.connect(gain);route(gain,Math.max(-1,Math.min(1,pan)))
+  source.start(cursor+Math.max(0,delay))
+ }
+ // Material at contact for Q, E, F and R, including both transformed forms.
+ const materials=['1150','6546','6140','2020','1650','6156','6670','6740','6746','2120','6640','1143','5141','3340','3353','5541','1640','1151','6746','6160','6740','3360','6360']
+ const terrain=[
+  [7,1,1,.75,0x9492],[4,5,1.49,1.6,0x924a],[0,1,.78,.62,0xd492],[7,6,.67,.8,0x8925],[4,3,.82,1.34,0xa494],
+  [6,5,1.33,1.75,0xaaaa],[4,1,1.18,1.41,0x92a4],[4,6,.51,.55,0x888a],[5,7,.71,1.12,0xa4a4],[7,1,.56,.49,0xc926]
+ ]
+ let world=0
+ function orchestra(beat,boss,interval){
+  const [bed,detail,pitch,timbre,pattern]=terrain[world],i=beat%16
+  if(i%4===0){
+   layer(bed,bed===4?.22:.125,pitch,0,i%8?-.51:.51)
+   layer(detail,.081,timbre,.09,i%8?.59:-.59)
+  }
+  if(i%8===0||boss&&i%4===2)layer(7,boss?.16:.101,[1,.749,.891,.667][i>>2],0,-.14)
+  if(i%4===0||pattern&(1<<i))layer(2,boss?.32:.21,i%4?.97: .79,0,i%2?.24:-.18)
+  if(boss||i%4===3){
+   layer(5,.093,1.1+.13*(i%3),interval*.51,.47)
+   if(i%4===3)layer(2,.17,1.36,interval*.76,-.29)
+  }
+ }
+ function impactVoice(k,slot,p,at){
+  const kind=Number(materials[k][slot]),rate=.82+(k*7%13)*.033
+  const strength=[.36,.255,.23,.53][slot]
+  layer(4,.22,slot===3?.84:1.39,at-.22,-p)
+  layer(kind,strength,rate,at,p)
+  if(kind===1)layer(1,.165,rate*1.57,at+.043,-p)
+  if(kind===0||slot===3){
+   layer(5,.21,rate*.88,at+.062,-.51)
+   layer(2,.27,rate*.78,at+.029,.21)
+   layer(kind===0?0:7,.17,rate*.71,at+.137,.42)
+  }
+  if(k===10||k===21||k===22)layer(3,.18,slot===3?.62:.83,at-.09,-p)
+ }
+ const beasts={drone:[6,1.68],wisp:[4,1.76],mimic:[1,.63],brute:[3,.69],wyvern:[3,1.56],crawler:[5,1.25],fiend:[3,1.09]}
  function route(node,pan){
  if(!pan||!ctx.createStereoPanner){node.connect(bus);return}
  const p=ctx.createStereoPanner();p.pan.value=pan;node.connect(p).connect(bus)
@@ -18,7 +103,7 @@ export function createSound(ctx){
  g.gain.setValueAtTime(.00001,now)
  g.gain.linearRampToValueAtTime(amp,now+rise)
  g.gain.exponentialRampToValueAtTime(.00001,now+dur)
- node.connect(g);route(g,pan);src.start(now);src.stop(now+dur+.01)
+ node.connect(g);route(g,pan);if(src.buffer)src.start(now,(now*.713+Math.abs(pan)*.37)%1.9);else src.start(now);src.stop(now+dur+.01)
  }
  function note(w,f,f2,d,v,l=0,p=0,r=.009){
  const a=ctx.createOscillator()
@@ -440,13 +525,22 @@ export function createSound(ctx){
    const root=[293.66,196,146.83,110][slot]
    sweep(260,2180,p,0,at+.18,.36)
    for(let j=0;j<3;j++)bow(root*[1,1.5,2][j],j*.049,.93+j*.15,p,.052)
-   if(slot===0)sweep(2910,184,p,at,.36,.65)
+   if(slot===0){
+    sweep(2910,184,p,at,.36,.65)
+    layer(0,.28,.92,at,p)
+    for(const [j,delay] of [0,.032,.087,.19,.215,.34].entries()){
+     air(8200-540*j,510,.044+.012*j,.31-.033*j,at+delay,p*.5+(j%2?.3:-.3),1.1,.002)
+    }
+   }
    if(slot===1)ring(392,.083,p,at)
    if(slot===2)for(const side of [-1,1])sweep(1770,120,side*.69,at+(side+1)*.12,.87,.58)
    if(slot===3)for(let j=0;j<8;j++)air(3300+j*157,702,.24,.24,at+.029*j,.58*sinPan(j),2)
    bassAt(at,slot===1?156:105,slot===3?.49:.32,p)
    return
   }
+  // A low, detuned response trails the lead voice of the corrupted book.
+  layer(3,.16,.69+.07*slot,at+.045,-p)
+  layer(4,.19,.64,at+.116,p)
   switch(slot){
    case 0:
     // Twelve overlapping string attacks, grouped in three staggered chords.
@@ -483,6 +577,26 @@ export function createSound(ctx){
  const sinPan=j=>Math.sin(j*2.4)
  function play(name,pan=0,k=0,when=ctx.currentTime,contact){
  cursor=when
+ if(name==='music')orchestra(pan,k>=0,contact??(k>=0?.325:.464))
+ if(Object.hasOwn(beasts,name)){
+  const [kind,rate]=beasts[name]
+  layer(kind,.34,rate,0,pan)
+  if(name==='crawler'||name==='mimic'||name==='drone')layer(kind,.19,rate*1.21,.115,pan)
+  else layer(4,.14,rate,.055,pan)
+  return
+ }
+ if(name==='entry'||name==='hero')layer(7,.21,.76+(k%7)*.08,0,pan)
+ if(name==='strike'||name==='bossHit'||name==='hurt')layer(0,name==='strike'?.41:.22,.87+.09*(k%5),.01,pan)
+ if(name==='block'||name==='gate')layer(1,.29,.84,.014,pan)
+ if(name==='wall'||name==='stomp'||name==='death'||name==='enrage')layer(0,.41,.76,0,pan)
+ if(k>=0&&sole[k]&&['step','jump','land','move'].includes(name)){
+  const [,detail,,pitch]=terrain[world]
+  const rate=1+.04*Math.sin(when*42)
+  if(name==='land'||name==='step'){
+   layer(detail===3?5:detail,name==='land'?.14:.047,pitch*rate*1.23,0,pan)
+   if(name==='land')layer(2,.26,rate,0,pan)
+  }else layer(4,name==='move'?.145:.19,rate*(name==='move'?2.2:1.45),0,pan)
+ }
  if(k>=0&&sole[k]&&['step','jump','land','move'].includes(name))return gait(name,k,pan)
  if(k>=11&&['warning','strike'].includes(name)){
  const f=calls[k][0]
@@ -491,6 +605,14 @@ export function createSound(ctx){
  }
  if(/^skill[0-3]$/.test(name)){
   const slot=+name[5],at=contact??[.18,.26,.22,.48][slot]
+  impactVoice(k,slot,pan,at)
+  if(k===21||k===20&&slot===3){
+   layer(3,.26,.57+slot*.065,at,pan)
+   layer(5,.13,.64,at+.09,-pan)
+  }else if(k===20){
+   layer(7,.21,1.12+slot*.093,at,pan)
+   ring(659.26,.056,-pan,at+.056)
+  }
   if(k===5||k===22)return sorcery(slot,pan,at,k===22)
   accent(k,slot,pan,at)
   articulate(k,slot,pan,at)
@@ -562,10 +684,6 @@ export function createSound(ctx){
  case 'step':air(1600,370,.124,.115,0,pan);wave(133,47,.14,.137,0,pan);tri(1142,921,.082,.027,.013,pan);break
  case 'move':air(2200,560,.26,.21,0,pan);break
  case 'hurt':wave(201,39,.55,.56);air(821,76,.63,.82);tri(123,42,.43,.33);ring(172,.12);break
- case 'fiend':
- for(let f of [135,141,283])note('sawtooth',f,f*2.5,.36,.083,0,pan,.052)
- tri(424,65,.47,.22,.156,pan);air(1640,279,.71,.51,.02,pan,1.8)
- for(let i=0;i<3;i++)air(570,110,.22,.44,i*.129,pan);break
  case 'gate':tri(108,57,.67,.13,0,pan,.07);air(375,1200,.62,.22,0,pan,2,.11);break
  case 'wall':for(let i=0;i<2;i++){air(1100,204,.24,.34,i*.14,pan);wave(169,63,.25,.24,i*.14,pan)}break
  case 'entry':
@@ -608,5 +726,5 @@ export function createSound(ctx){
  break}
  }
  }
- return {play,bus,motion,coast,mute(v){if(v)coast();master.gain.setTargetAtTime(v?0:.86,ctx.currentTime,.009)}}
+ return {play,bus,motion,coast,realm(id){world=terrain[id]?id:0},mute(v){if(v)coast();master.gain.setTargetAtTime(v?0:.86,ctx.currentTime,.009)}}
 }
