@@ -33,7 +33,12 @@ export const surfaceDetail=`
   float edge=pow(1.-facing,2.8);
   float grainMask=1.-smoothstep(.003,.017,max(fwidth(uv.x),fwidth(uv.y)));
   if(abs(style-1.)<.25){
-   // Retain warm half-tones around the nose and the jaw under a cold rim.
+   // Keep the green skin matte under the blue edge light.
+   if(base.g>base.r*1.5&&base.g>base.b*1.5){
+    value=base*(vec3(.15,.2,.23)+vec3(.99,.94,.88)*key+.32*fill+.11*bounce);
+    value+=vec3(.07,.1,.12)*(pow(nh,24.)*.4+backRim+.3*edge);
+    value*=.92+.1*smoothstep(-.23,.27,d);
+   }
    value+=base*vec3(.081,.023,.014)*(1.-key)*facing;
    value*=1.+.26*fleck*grainMask;
   }else if(abs(style-5.)<.25){
@@ -44,13 +49,21 @@ export const surfaceDetail=`
    float reflected=pow(nh,112.)+.46*pow(nh2,65.);
    value*=.85+.16*polish+visibility*(.048*scratch+.33*fleck);
    value+=mix(base,vec3(.96,.96,1.),.42)*reflected*.48*polish;
-   value+=edgeTint*edge*finish.z*.58;
+   // A cool upper bevel and warm underside follow the plate as it rotates.
+   float band=pow(max(0.,1.-abs(N.y-.32)),9.);
+   value+=edgeTint*(edge*finish.z*.59+.115*polish*band);
+   value*=.93+.09*smoothstep(-.44,.46,N.y);
   }else if(style<.25||abs(style-3.)<.25||abs(style-9.)<.25){
    vec2 thread=uv*pitch;
    float twill=sin((thread.x+thread.y)*3.14159)*cos((thread.x-thread.y)*5.44);
+   // Break up large areas of cloth with low-contrast herringbone seams.
+   float chevron=abs(fract(thread.x*.18)-.5);
+   float welt=smoothstep(.91,.997,cos((thread.y*.18+chevron*.48)*6.28318));
+   value+=mix(base,edgeTint,.28)*welt*visibility*.058;
    float stitch=smoothstep(.77,.96,cos(thread.x*3.14159)*cos(thread.y*5.44));
    value*=.96+visibility*(.084*twill+.18*stitch)+fleck*.35*grainMask;
-   value+=edgeTint*(edge*.53+pow(nh,24.)*.21)*finish.z;
+   float nap=pow(max(0.,1.-abs(dot(N,V))),3.)*.26;
+   value+=edgeTint*(edge*.48+nap+pow(nh,24.)*.21)*finish.z;
   }else if(abs(style-7.)<.25||abs(style-10.)<.25){
    float membrane=sin(uv.x*36.+sin(uv.y*27.)*3.+grit.b);
    value+=edgeTint*(.39+.21*membrane)*edge*finish.z;

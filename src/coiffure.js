@@ -44,25 +44,25 @@ function hairShell(h,palette,style){
  const doctor=style==='doctor',thunder=style==='thunder'
  const colors=palette.map(t=>new T.Color(t))
  const base=palette[1]
- sculpt(h,base,[[.095,.152,.165],[.135,.162,.17],[.17,.151,.16],[.19,.14,.148],[.214,.108,.123],[.225,.062,.073],[.228,.022,.034]],hair,40,.88)
+ sculpt(h,base,[[doctor?.129:.095,.152,doctor?.149:.165],[.135,.162,.17],[.17,.151,.16],[.19,.14,.148],[.214,.108,.123],[.225,.062,.073],[.228,.022,.034]],hair,40,.88)
  for(const s of [-1,1]){
   sculpt(h,base,[[-.079,.023,.046,.119*s,-.065],[.015,.039,.093,.129*s,-.02],
    [.092,.049,.111,.118*s,-.014],[.135,.049,.107,.114*s,-.02],[.19,.036,.074,.098*s,-.012]],hair,24)
  }
- const positions=[],tints=[],indices=[],cols=96,rows=32
+ const positions=[],tints=[],indices=[],cols=doctor?160:96,rows=doctor?46:32
  const tint=new T.Color()
  for(let j=0;j<=rows;j++)for(let i=0;i<=cols;i++){
   const f=j/rows,u=2*i/cols-1,b=Math.PI*u
   const part=doctor?-.25:thunder?.39:-.12
-  const hairline=.104+.021*sin(3*b+part)-.021*Math.exp(-((b-part)**2)/.061)
+  const hairline=(doctor?.139:.104)+.021*sin(3*b+part)-.021*Math.exp(-((b-part)**2)/.061)
   const mask=Math.min(1,Math.max(0,(abs(b)-.71)*1.22))
   const low=hairline*(1-mask)+mask*(-.078+.083*cos(b))
-  const phase=b+(doctor?.58:thunder?-.25:.18)*sin(PI*f)+.057*sin(4*b+6*f)
+  const phase=b+(doctor?.78:thunder?-.25:.18)*sin(PI*f)+.057*sin(4*b+6*f)
   const ribbon=.52*sin(15*phase)+.34*sin(26*phase-.61)+.14*cos(43*phase)
   const t=f*PI/2,r=pow(Math.cos(t),.75)*(1+.12*sin(PI*f)+.036*ribbon)
   const side=sin(b),front=cos(b)
   const x=.171*side*r+(doctor?.036:thunder?-.016:.012)*sin(t)*sin(t)
-  const y=doctor?.261:thunder?.256:.248
+  const y=doctor?.252:thunder?.256:.248
   const z=.188*front*r-.024*f
   positions.push(x,low+(y-low)*sin(t)+.008*ribbon*sin(PI*f),z)
   const l=.58+.34*ribbon+.061*sin(91*phase)+.13*front-.21*(1-f)**4
@@ -172,7 +172,7 @@ export function crop(h){
 }
 
 export function temples(h){
- const black=[0x080b14,0x171b26,0x374054],gray=[0x727483,0xd4d6df,0xfffaf1]
+ const black=[0x0c090e,0x211c21,0x594945],gray=[0x727483,0xd4d6df,0xfffaf1]
  hairShell(h,black,'doctor')
  wave(h,black,[[-.118,.121,.075],[-.068,.186,.142],[.009,.212,.139],[.1,.209,.081],[.143,.144,.009],[.123,.1,-.111]],.022,.45)
  wave(h,black,[[-.106,.132,.078],[-.042,.164,.164],[.04,.175,.16],[.107,.141,.109],[.148,.057,.064]],.016,.43)
@@ -182,12 +182,18 @@ export function temples(h){
    wave(h,j===3?black:gray,[[s*.131,-.004+d,.058],[s*.151,.048+d,.076-d*.5],
     [s*.156,.086+d,.003],[s*.148,.128+d,-.078],[s*.106,.112+d,-.132]],.012,.68)
   }
-  for(let j=0;j<2;j++){
-   const d=.003*j
-   lock(h,black[j%2],[[s*.004,-.086+d,.174],[s*.032,-.088+d,.172],[s*.055,-.099+d,.161]],.0048,hair)
-   lock(h,black[j%2],[[s*.06,-.126,.151],[s*(.042-d),-.168,.154],[s*.022,-.202,.152],[s*d,-.224,.144]],.0055,hair)
+  for(let j=0;j<6;j++){
+   const d=j*.005
+   wave(h,gray,[[s*(.126+d),.041,.094-d],[s*(.136+d),.083,.073],[s*.157,.139+d,-.011],[s*.124,.163+d,-.094]],.011,.57)
   }
  }
- sculpt(h,black[1],[[-.224,.008,.009,0,.139],[-.202,.032,.024,0,.147],[-.176,.028,.021,0,.152],[-.152,.015,.011,0,.155]],hair,18)
- wave(h,black,[[-.097,.171,.115],[-.079,.128,.171],[-.025,.104,.181],[.009,.077,.17],[-.006,.057,.166]],.014)
+ // Sweep the front away from the brow, with one tapered forelock.
+ wave(h,black,[[-.132,.139,.1],[-.087,.137,.177],[-.029,.111,.186],[.039,.148,.184],[.111,.177,.119],[.138,.123,.039]],.015,.53)
+ wave(h,black,[[-.087,.154,.158],[-.06,.124,.186],[-.038,.107,.184],[-.055,.093,.177]],.009,.52)
+ // Close the beard below the jaw without extending the chin silhouette.
+ for(let j=-8;j<=8;j++){
+  const x=j*.0041,u=abs(j)/8
+  wave(h,black,[[x,-.162+.006*u,.162],[x,-.18,.161],[x*.86,-.193+.004*u,.154],
+   [x*.67,-.203+.011*u,.145]],.0028,.7)
+ }
 }

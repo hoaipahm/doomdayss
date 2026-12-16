@@ -9,7 +9,7 @@ const profiles={
  0:[-.211,.063,.125,.148,.148,.135,.84],
  3:[-.232,.098,.168,.182,.168,.138,.78],
  4:[-.217,.066,.128,.149,.148,.146,.87],
- 5:[-.216,.044,.106,.138,.142,.142,.86],
+ 5:[-.196,.061,.124,.149,.146,.141,.86],
  6:[-.249,.094,.159,.168,.168,.144,.77],
  20:[-.208,.055,.121,.144,.143,.135,.88]
 }
@@ -18,9 +18,9 @@ export function portrait(h,k,body,base){
  const mid=hulk?0x528532:titan?0x8c4a96:doc?0xbb755b:0xc77b56
  const roots=thor?0x814324:sentry?0x8f5b12:hulk?0x0e1c14:titan?0x412142:0x16141a
  const ink=titan?0x321832:hulk?0x101909:0x381f21
- const skinColor=doc?0xdba07c:thor?0xd88b5c:base
+ const skinColor=doc?0xba8068:thor?0xd88b5c:base
 
- h.scale.set(...(titan?[1.17,1.1,1.12]:hulk?[1.36,1.18,1.24]:doc?[1,1.045,1]:thor?[1.05,1.03,1.04]:sentry?[1.03,1.04,1.02]:[1.02,1.02,1]))
+ h.scale.set(...(titan?[1.17,1.1,1.12]:hulk?[1.36,1.18,1.24]:doc?[1.018,1,1]:thor?[1.05,1.03,1.04]:sentry?[1.03,1.04,1.02]:[1.02,1.02,1]))
  anatomy(h,k,profiles[k],skinColor,ink,roots)
  for(const s of sides){
  const path=pts=>pts.map(([x,y,z])=>[s*x,y,z])

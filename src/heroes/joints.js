@@ -26,11 +26,11 @@ export const bendShader=`
  }
 `
 
-export function fitJoints(body,base){
+export function fitJoints(body,base,id){
  const material=new T.ShaderMaterial({
   side:T.DoubleSide,
   vertexShader:base.vertexShader,
-  defines:{SOFT_JOINTS:1},
+  defines:{...base.defines,SOFT_JOINTS:1},
   fragmentShader:base.fragmentShader,
   uniforms:{...base.uniforms,proximal:{value:new T.Quaternion()},distal:{value:new T.Quaternion()},
    boneScale:{value:new T.Vector3()},tip:{value:new T.Vector3()},reach:{value:new T.Vector2()}}
@@ -43,7 +43,7 @@ export function fitJoints(body,base){
    mesh.material=material
    mesh.onBeforeRender=()=>{
     u.proximal.value.copy(bone.quaternion).invert()
-    if(shoulder)u.proximal.value.slerp(identity,.25)
+    if(shoulder)u.proximal.value.slerp(identity,id===3?.82:.25)
     u.distal.value.copy(next.quaternion)
     u.tip.value.copy(next.position)
     u.boneScale.value.copy(scale)

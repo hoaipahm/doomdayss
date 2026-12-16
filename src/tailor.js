@@ -13,6 +13,14 @@ for(let i=0;i<grain.length;i++){seed=seed*16807%2147483647;grain[i]=seed%256}
 const grainTex=new T.DataTexture(grain,256,256);grainTex.wrapS=grainTex.wrapT=T.RepeatWrapping;grainTex.minFilter=T.LinearMipMapLinearFilter;grainTex.magFilter=T.LinearFilter;grainTex.generateMipmaps=true;grainTex.needsUpdate=true
 const paint=new T.ShaderMaterial({side:T.DoubleSide,uniforms:{grain:{value:grainTex},finish:{value:new T.Vector3()},edgeTint:{value:new T.Color(0)}},vertexShader:`
 attribute vec4 surface;
+#ifdef CAST_LIGHT
+uniform vec4 emitter;
+varying vec3 toEmitter;
+#ifdef FORGE_LIGHT
+ uniform vec3 secondPalm;
+ varying vec3 toPalm;
+#endif
+#endif
 #ifdef SOFT_JOINTS
 ${bendShader}
 #endif
@@ -27,10 +35,25 @@ void main(){
   albedo=surface;nn=normalMatrix*axis;coord=point;tex=uv;
   worldN=normalize(mat3(modelMatrix)*axis);
   vec4 p=modelViewMatrix*vec4(point,1.);
+  #ifdef CAST_LIGHT
+  toEmitter=(viewMatrix*vec4(emitter.xyz,1.)).xyz-p.xyz;
+  #ifdef FORGE_LIGHT
+   toPalm=(viewMatrix*vec4(secondPalm,1.)).xyz-p.xyz;
+  #endif
+  #endif
   eye=-p.xyz;gl_Position=projectionMatrix*p;
 }`,fragmentShader:`
 uniform sampler2D grain;
 uniform vec3 finish,edgeTint;
+#ifdef CAST_LIGHT
+uniform vec4 emitter;
+uniform vec3 radiance;
+varying vec3 toEmitter;
+#ifdef FORGE_LIGHT
+ uniform vec3 secondPalm;
+ varying vec3 toPalm;
+#endif
+#endif
 varying vec4 albedo;
 varying vec3 nn,eye,coord,worldN;
 varying vec2 tex;
@@ -84,6 +107,7 @@ void main(){
    base.b>base.r*1.5&&base.r>.14?vec3(.42,.28,.72):vec3(.88,.54,.17)
   );
   if(abs(style-6.08)<.01)value*=.82+.18*smoothstep(.35,.75,hem);
+  if(abs(style-6.04)<.008)trim=0.;
   value=mix(value,goldTrim*(tone+.35*pow(nh,24.)),clamp(trim,0.,1.)*.82);
   float x=abs(tex.x-.5),y=tex.y-.66;
   if(style>6.35){
@@ -112,6 +136,11 @@ void main(){
     float piping=1.-smoothstep(.002,.002+width,min(abs(u-.049),abs(row)));
     float ornate=style>6.015?1.:.42;
     float gold=max(piping,braid*ornate*(1.-smoothstep(.05,.068,min(u,hem))));
+    if(abs(style-6.04)<.008){
+     gold=.19*(1.-smoothstep(.002,.005,abs(min(u,hem)-.023)));
+     value*=.85+.16*cos(tex.x*31.+hem*2.);
+    }
+    if(abs(style-6.025)<.004)gold=piping*.63;
     if(style>6.1){
      float knot=abs(sin(tex.x*37.7+hem*13.)*sin(tex.x*37.7-hem*13.));
      value+=base*.29*smoothstep(.61,.85,knot);
@@ -135,7 +164,8 @@ void main(){
  }
  if(style>9.5){
   float rimEdge=pow(max(0.,1.-facing),4.2);
-  value=vec3(.004,.005,.011)+vec3(.085,.075,.145)*rimEdge+vec3(.05,.04,.09)*backRim;
+  value=vec3(.006,.006,.017)+vec3(.21,.15,.34)*rimEdge+vec3(.12,.08,.21)*backRim;
+  value+=vec3(.044,.032,.076)*key;
  }else if(style>8.5){
   float weave=sin(uv.x*611.+uv.y*204.)*sin(uv.y*568.-uv.x*147.);
   float sheen=pow(max(0.,1.-facing),2.2);
@@ -199,7 +229,29 @@ void main(){
   value+=(vec3(.15,.50,.98)*(cold*.54+rim*.21)+vec3(.98,.58,.29)*hot*.44+vec3(.48,.61,.82)*crown*.36+base*backRim*.48)*cloth;
   value*=.64+.36*smoothstep(.005,.1,facing);
  }
+ // Retain the original skin and emissive response under the costume grade.
+ if(abs(style-1.)>.25&&abs(style-4.)>.25&&style<9.5){
+  float luma=dot(value,vec3(.2126,.7152,.0722));
+  value=max(vec3(0.),mix(vec3(luma),value,1.14))*(.79+.24*smoothstep(.03,.44,luma));
+ }
  ${surfaceDetail}
+ #ifdef CAST_LIGHT
+ if(emitter.w>0.&&abs(style-4.)>.25){
+  float d2=dot(toEmitter,toEmitter);
+  vec3 dir=toEmitter*inversesqrt(max(.0001,d2));
+  float diffuse=max(0.,dot(N,dir));
+  float reflection=pow(max(0.,dot(reflect(-dir,N),V)),18.);
+  float metal=abs(style-2.)<.25||abs(style-8.)<.25?1.:.21;
+  #ifdef FORGE_LIGHT
+   vec3 palmDir=toPalm*inversesqrt(max(.0001,dot(toPalm,toPalm)));
+   float first=(.08+.42*diffuse+1.2*reflection)/(1.+3.*d2);
+   float second=(.08+.42*max(0.,dot(N,palmDir))+1.2*pow(max(0.,dot(reflect(-palmDir,N),V)),18.))/(1.+3.*dot(toPalm,toPalm));
+   value+=radiance*emitter.w*metal*((first+second)*(.65+.65*rim)+.095*rim);
+  #else
+   value+=radiance*emitter.w*((.17+.64*base)*diffuse+.53*metal*reflection)/(1.+4.3*d2);
+  #endif
+ }
+ #endif
  if(style<9.5&&abs(style-5.9)>.01){
   float luma=dot(value,vec3(.299,.587,.114));
   value=mix(vec3(luma),value,1.11);
@@ -207,21 +259,50 @@ void main(){
  gl_FragColor=vec4(value,1.);
  #include <colorspace_fragment>
 }`})
-const materials=new Map()
+// Expand the rib cage and its fitted clothing together before binding the sleeves.
+// The inverse transpose of the local warp keeps the metal highlights continuous.
+function shapeRibCage({torso,head,arms},id){
+ const depth=[.22,.18,.28,.16,.24,.34,.26,.21,.22,.29,.38,.19,.21,.20,.14,.18,.24,.21,.19,.27,.22][id]
+ const skip=new Set([head,...arms.map(limb=>limb.a)])
+ function fit(node){
+  if(skip.has(node))return
+  if(node.isGroup){
+   if(node.position.lengthSq()<.00001&&node.quaternion.w===1)node.children.forEach(fit)
+   return
+  }
+  if(node.material!==paint)return
+  const {position:p,normal:n}=node.geometry.attributes
+  for(let j=0;j<p.count;j++){
+   const x=p.getX(j),y=p.getY(j)-.467,z=p.getZ(j)
+   if(z<=0||Math.abs(y)>=.345||Math.abs(x)>=.56)continue
+   const a=1-(y/.345)**2,b=1-(x/.56)**2
+   const dz=depth*a*a*b
+   const nx=n.getX(j),ny=n.getY(j),nz=n.getZ(j)/(1+dz)
+   const u=nx+nz*z*depth*a*a*2*x/(.56**2),v=ny+nz*z*depth*b*4*a*y/(.345**2)
+   const length=Math.hypot(u,v,nz)||1
+   p.setZ(j,z*(1+dz))
+   n.setXYZ(j,u/length,v/length,nz/length)
+  }
+ }
+ fit(torso)
+}
 export function finishHero(body,id){
+ shapeRibCage(body,id)
  const profile=finishFor(id)
  if(!profile)return body
- if(!materials.has(id)){
-  const [tint,pitch,polish,edge]=profile
-  const material=new T.ShaderMaterial({
-   side:T.DoubleSide,vertexShader:paint.vertexShader,fragmentShader:paint.fragmentShader,
-   uniforms:{grain:paint.uniforms.grain,edgeTint:{value:new T.Color(tint)},finish:{value:new T.Vector3(pitch,polish,edge)}}
-  })
-  materials.set(id,material)
- }
- const material=materials.get(id)
+ // Separate uniforms keep a boss and the player's copy of the same suit independent.
+ const [tint,pitch,polish,edge]=profile
+ const emitter=new T.Vector4(0,0,0,0),radiance=new T.Color()
+ const secondPalm=id===10?new T.Vector3():null
+ body.castLight={emitter,radiance,secondPalm}
+ const material=new T.ShaderMaterial({
+  side:T.DoubleSide,vertexShader:paint.vertexShader,fragmentShader:paint.fragmentShader,
+  defines:id===10?{CAST_LIGHT:1,FORGE_LIGHT:1}:{CAST_LIGHT:1},
+  uniforms:{grain:paint.uniforms.grain,edgeTint:{value:new T.Color(tint)},finish:{value:new T.Vector3(pitch,polish,edge)},
+   emitter:{value:emitter},radiance:{value:radiance},secondPalm:{value:secondPalm}}
+ })
  body.root.traverse(obj=>{if(obj.material===paint)obj.material=material})
- fitJoints(body,material)
+ fitJoints(body,material,id)
  return body
 }
 export function shape(p,geo,c,x,y,z,w=1,h=1,d=1,m=fabric,rz=0,rx=0,ry=0){
@@ -357,18 +438,18 @@ export function mantle(p,id,color){
  const special=id===4||id===5||id===7||id===8||id===10
  // [wTop, wHem, yNeck, yDrop, zNeck, zWrap, len, hemCurve, spread, style]
  const spec={
-  4:[.28,.88,.726,.116,-.118,.06,2.04,.13,.41,6.04],
-  5:[.235,.94,.732,.112,-.132,.035,2.02,.15,.54,6.12],
+  4:[.417,.796,.781,.058,-.247,.013,2.09,.046,.26,6.04],
+  5:[.425,1.02,.782,.055,-.251,.024,2.09,.23,.54,6.12],
   7:[.27,.84,.725,.105,-.145,.105,2.06,.28,.44,6.25],
   8:[.22,.74,.735,.11,-.155,.02,2.04,.24,.40,6.4],
   10:[.275,.86,.742,.125,-.125,.05,2.06,.13,.42,6.08],
   12:[.25,.84,.735,.115,-.13,.04,2.04,.18,.52,6.005],
   16:[.275,.88,.732,.12,-.132,.045,2.05,.13,.44,6.015],
-  18:[.25,.85,.736,.118,-.128,.04,2.05,.14,.42,6.025],
+  18:[.356,.815,.776,.052,-.24,.019,2.07,.12,.35,6.025],
   20:[.26,.90,.735,.115,-.13,.04,2.12,.13,.48,color===0x030306?5.9:6.055]
  }
  const [wTop,wHem,yNeck,yDrop,zNeck,zWrap,capeLen,hemCurve,edgeLift,style]=spec[id]||[.33,.86,.72,.11,-.12,.15,2.05,.13,.41,cloak]
- const geom=new T.PlaneGeometry(1,1,id===7||id===8?32:special?28:24,id===7||id===8?22:special?20:16),uv=geom.attributes.uv,A=geom.attributes.position
+ const geom=new T.PlaneGeometry(1,1,id===7||id===8?32:special?44:28,id===7||id===8?22:special?26:20),uv=geom.attributes.uv,A=geom.attributes.position
  const rgb=new T.Color(color),sur=[]
  for(let j=0;j<A.count;j++){
   const u=uv.getX(j),v=1-uv.getY(j)
@@ -436,7 +517,7 @@ export function mantle(p,id,color){
   }
   if(changed||normalsPending){geom.computeVertexNormals();normalsPending=false}
  }
- const weight=doom?.68:doc?1.36:id===4?.89:1
+ const weight=doom?.68:doc?1.19:id===4?.61:id===18?.73:1
  function update(time,run,fly,lean,wind=0,slot=-1,phase=0,deferNormals=false){
  activeCapes.set(p,fit)
  const dt=time-lastTime
@@ -469,7 +550,7 @@ export function mantle(p,id,color){
   uCol[j]=u;edgeCol[j]=edge;yokeCol[j]=zNeck+zWrap*edge
   pleat[j]=Math.sin(16*u+.43*Math.sin(time*2.1+u*4))
   curl[j]=Math.sin(6*u-time*3.7)*weight
-  tipCol[j]=id===8?.25*u2+.047*Math.cos(u*16):id===7?.32*u2+.044*Math.cos(u*12):pan?.19*(1-Math.abs(Math.sin(u*pi*3.5))):hemCurve*u2+.056*Math.cos(u*8)
+  tipCol[j]=id===8?.25*u2+.047*Math.cos(u*16):id===7?.32*u2+.044*Math.cos(u*12):pan?.19*(1-Math.abs(Math.sin(u*pi*3.5))):hemCurve*u2+(id===4?.018:.044)*Math.cos(u*8)
  }
  const air=run*.52+fly*.76+wind*.28
  const spanW=wHem-wTop,liftScale=doc?.23:doom?.045:.085,lenScale=pan?1.52:capeLen
@@ -479,14 +560,14 @@ export function mantle(p,id,color){
   const rowWidth=wTop+spanW*(.34*arch+.66*v)+(id===12?fly*v*.95:0)+.125*air*v
   const flare=gust[row],vDrag=v*drag[row],stream=surge[row]*weight*flyRun
   const rowSway=sway[row],baseDrift=.16*Math.sin(clock*.72-3.8*v)
-  const rowY=yNeck+w*(.54*stream)-v*(lenScale-air5)
+  const rowY=yNeck+w*(.54*stream)-v*(lenScale-air5*(id===4?.77:1))
   const archDip=1-.55*arch,archBack=(-.255)*(1-0)+(-.255)*arch,rowRippleBase=(.034+.062*air)*w
   const zRowBase=-.41*v*flare-v*air88+v*stream
   for(let col=0;col<=cols;col++,idx++){
    const u=uCol[col],u2=u*u,edge=edgeCol[col],yoke=yokeCol[col]
    const ripple=pin*(rowRippleBase*Math.sin(9.5*v-clock+u*2.2)+.028*Math.sin(u*6.5-time*2.8+v*3.2))
-   const wave=.088*Math.sin(6*u+time*4.2-3.2*v)+.044*Math.cos(4.2*u-time*2.2)
-   const billow=pin*(pleat[col]*(.019+.032*v)+vDrag)
+   const wave=(id===4?.29:.79)*(.088*Math.sin(6*u+time*4.2-3.2*v)+.044*Math.cos(4.2*u-time*2.2))
+   const billow=pin*(pleat[col]*(.035+.034*v)+vDrag)
    const e2=w*u2,whip=e2*curl[col]*(.046+.052*air)
    const lift=flare*(.18*w+.36*e2)+liftScale*e2*wind
    const drift=rowSway*(.65+.12*curl[col])+baseDrift
@@ -500,7 +581,8 @@ export function mantle(p,id,color){
     const blend=Math.min(1,v*9),backSurface=-.12-.125*bulge*xFade
     if(z>backSurface)z+=(backSurface-z)*blend
    }
-   A.setXYZ(idx,x,y,z)
+   const tear=doc&&p.userData.corrupt&&v>.89?(v-.89)*2.1*Math.abs(Math.sin(col*2.37))**5:0
+   A.setXYZ(idx,x,y+tear,z)
   }
  }
  A.needsUpdate=true

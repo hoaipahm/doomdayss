@@ -9,13 +9,13 @@ const lerp=(a,b,t)=>a+(b-a)*t
 // both normals and volume, without layering separate floating muscle meshes.
 export function musculature(parent,color){
  const positions=[],colors=[],indices=[],base=new T.Color(color)
- const width=112,height=72
+ const width=112,height=84
  for(let j=0;j<=height;j++){
   const y=-.15+.98*j/height
   // Keep a broad bull-neck and towering traps instead of a thin collar taper.
   const trapBlend=pow(max(0,(y-.56)/.27),1.15)
   const taper=1-.48*trapBlend
-  const w=(.275+.042*bell((y+.12)/.14)+.235*bell((y-.53)/.29))*taper
+  const w=(.275+.042*bell((y+.12)/.14)+.201*bell((y-.51)/.29))*taper
   const d=(.175+.092*bell((y-.50)/.25))*(.74+.26*taper)
   for(let i=0;i<width;i++){
    const a=i*PI*2/width,x=w*sin(a),u=abs(x),front=cos(a)>0,sa=sin(a),ca=cos(a)
@@ -36,10 +36,10 @@ export function musculature(parent,color){
    const erector=mound((u-.068)/.044,(y-.21)/.28)
    const neckChord=mound((u-.055)/.042,(y-.73)/.10)
    const vein=front?bell((u-.25-.02*sin(y*28))/.008)*bell((y-.48)/.14)+.6*bell((u-.12-.018*cos(y*32))/.007)*bell((y-.18)/.16):0
-   const lift=(front?.108*pec-.028*sternum-.026*lower+.024*clavicle+.058*absRelief+.042*ribs+.032*flank+.025*neckChord+.008*vein
+   const lift=(front?.09*pec-.028*sternum-.026*lower+.024*clavicle+.043*absRelief+.022*ribs+.032*flank+.025*neckChord+.008*vein
                     :.088*blades+.042*erector-.046*spine)
              +.085*trap+.068*lats*abs(sa)
-   const shade=front?1-.31*sternum-.36*lower+.14*absRelief+.12*pec-.14*ribs-.16*vein
+   const shade=front?1-.39*sternum-.46*lower+.05*absRelief+.06*pec-.22*ribs-.21*vein-.23*bell((y-.334)/.061)
                     :.98-.42*spine+.12*blades+.11*erector-.08*ca
    positions.push(x,y,(d+lift)*ca)
    colors.push(base.r*shade,base.g*shade,base.b*shade)
@@ -56,61 +56,66 @@ export function musculature(parent,color){
  shape(parent,geo,color,0,0,0,1,1,1,skin)
 }
 
-// Sculpted muscle limb shells with baked muscle belly relief and groove shadows.
+// Radius, depth, lateral shift and forward offset along the bone.
+// Smooth the longitudinal profile before sculpting the muscle separations.
+const profiles={
+ upper:[[-.493,.022,.024],[-.457,.076,.079],[-.413,.102,.106],[-.355,.11,.119],[-.257,.141,.153],[-.198,.14,.149],[-.149,.146,.14,.009],[-.064,.169,.166,.014],[.022,.17,.17],[.099,.148,.14,-.031],[.149,.104,.091,-.066],[.176,.047,.039,-.087],[.181,.006,.005,-.094]],
+ lower:[[-.451,.063,.062],[-.392,.076,.071],[-.313,.086,.078],[-.214,.114,.1],[-.131,.134,.118,.006],[-.07,.122,.114],[.003,.106,.102],[.051,.057,.055],[.068,.006,.006]],
+ thigh:[[-.672,.052,.06],[-.625,.096,.111],[-.581,.109,.119],[-.492,.116,.128],[-.365,.161,.169],[-.23,.171,.174],[-.097,.168,.177],[.038,.142,.149],[.111,.094,.101]],
+ calf:[[-.657,.067,.078],[-.57,.091,.103],[-.49,.087,.103,0,-.009],[-.391,.101,.119,0,-.016],[-.268,.131,.145,0,-.028],[-.187,.139,.151,0,-.019],[-.122,.117,.13],[-.045,.101,.105],[.044,.082,.096]]
+}
+function section(rows,y){
+ let j=0
+ while(j<rows.length-2&&rows[j+1][0]<y)j++
+ const a=rows[j],b=rows[j+1],l=rows[j-1]||a,r=rows[j+2]||b
+ const width=b[0]-a[0],t=(y-a[0])/width
+ return [1,2,3,4].map(i=>{
+  const x=a[i]||0,z=b[i]||0
+  const m=(z-(l[i]||0))*width/(b[0]-l[0]),n=((r[i]||0)-x)*width/(r[0]-a[0])
+  return lerp(x,z,t*t*(3-2*t))+t*(1-t)*((1-t)*m-t*n)
+ })
+}
 export function muscleLimb(parent,color,part,side){
- const n=44,rows=28,pos=[],cols=[],idx=[]
- const base=new T.Color(color),dark=new T.Color(0x284e18)
- const range={upper:[-.46,.168],lower:[-.42,.025],thigh:[-.63,.105],calf:[-.62,.025]}[part]
- const [y0,y1]=range
+ const n=52,rows=44,pos=[],cols=[],idx=[],profile=profiles[part]
+ const base=new T.Color(color),dark=new T.Color(0x132c22)
  for(let j=0;j<=rows;j++){
-  const v=j/rows,y=lerp(y0,y1,v)
-  let r=part==='upper'?(.092+.068*bell((y+.14)/.22)+.034*bell((y-.03)/.12)):
-        part==='lower'?(.074+.066*bell((y+.135)/.16)):
-        part==='thigh'?(.105+.072*bell((y+.26)/.25)):
-        (.086+.056*bell((y+.21)/.18))
-  if(part==='upper'&&y>.04)r*=1-.68*pow((y-.04)/.13,1.6)
-  if(part==='calf'&&y>-.01)r*=.92
-  const shiftX=part==='upper'&&y>-.02?-side*.122*pow((y+.02)/.19,1.5):0
+  const y=lerp(profile[0][0],profile.at(-1)[0],j/rows)
+  const [rx,rz,dx,dz]=section(profile,y)
+  const covered=part==='thigh'&&y>-.25?1-.42*Math.min(1,(y+.25)/.16):1
   for(let i=0;i<n;i++){
    const a=i*PI*2/n,sa=sin(a),ca=cos(a),lat=sa*side
    let relief=0,crevice=0
    if(part==='upper'){
-    const delt=mound(y/.115,lat-.65)+.65*mound((y-.02)/.1,ca-.7)+.55*mound((y-.01)/.1,ca+.7)
-    const deltGap=bell((y+.145)/.026)*bell((lat-.25)/.65)
-    const bicep=mound((y+.23)/.11,ca-.88)
-    const tricep=mound((y+.24)/.125,ca+.85)*(1+.25*abs(lat))
-    const groove=bell(ca/.18)*bell((y+.23)/.16)
-    const vein=bell((ca-.82-.12*sin(y*28))/.065)*bell((y+.24)/.15)
-    relief=.042*delt+.038*bicep+.034*tricep+.006*vein-.012*groove-.012*deltGap
-    crevice=.34*groove+.38*deltGap+.18*vein-.14*bicep-.12*delt
+    const cap=mound((y+.019)/.112,(lat-.74)/.66)
+    const gap=bell((y+.118+.069*lat)/.023)*max(0,.54+.46*lat)
+    const peak=mound((y+.255)/.095,(lat+.23)/.62)*max(0,ca)
+    const rear=mound((y+.242)/.127,(ca+.78)/.51)
+    const seam=mound((ca-.32-.3*(y+.2))/.14,(y+.255)/.095)*max(0,lat)
+    relief=.023*cap+.039*peak+.027*rear-.005*gap-.009*seam
+    crevice=.29*gap+.34*seam+.28*bell((y+.393)/.044)*max(0,ca)
    }else if(part==='lower'){
-    const brachio=mound((y+.11)/.11,lat-.65)*max(0,ca+.5)
-    const flexor=mound((y+.15)/.12,ca-.82)+.75*mound((y+.18)/.13,ca+.86)
-    const groove=bell((lat+.15)/.16)*bell((y+.19)/.15)
-    const vein=bell((ca-.78+.18*sin(y*31))/.06)*bell((y+.19)/.16)
-    relief=.031*brachio+.024*flexor+.006*vein-.010*groove
-    crevice=.30*groove+.22*vein-.12*brachio
+    const ridge=mound((y+.137)/.13,(lat-.41-1.3*(y+.15))/.36)*max(0,ca)
+    const flex=mound((y+.155)/.132,(lat+.51)/.46)*max(0,ca)
+    const line=mound((lat+.07-1.6*(y+.19))/.14,(y+.202)/.141)*max(0,ca)
+    relief=.023*ridge+.019*flex-.009*line+.011*max(0,-ca)*bell((y+.14)/.16)
+    crevice=.41*line+.17*bell((y+.39)/.05)
    }else if(part==='thigh'){
-    const rectus=mound((y+.28)/.16,ca-.92)
-    const vastusLat=mound((y+.26)/.16,lat-.85)
-    const teardrop=mound((y+.46)/.1,lat+.55)*max(0,ca+.3)
-    const hams=mound((y+.30)/.17,ca+.9)
-    const groove=bell((lat-.35)/.16)*bell((y+.32)/.19)
-    relief=.034*rectus+.038*vastusLat+.026*teardrop+.024*hams-.011*groove
-    crevice=.30*groove-.14*rectus-.12*teardrop
+    const quad=mound((y+.32)/.184,(lat-.05)/.53)*max(0,ca)
+    const tear=mound((y+.484)/.082,(lat+.54)/.31)*max(0,ca)
+    const split=mound((y+.418)/.123,(lat+.29)/.156)*max(0,ca)
+    relief=.024*quad+.027*tear-.01*split+.017*bell((y+.33)/.158)*max(0,lat)
+    crevice=.38*split+.26*bell((y+.55)/.049)
    }else{
-    const med=mound((y+.21)/.11,lat+.45)*max(0,-.15-ca+.5)
-    const latHead=mound((y+.19)/.1,lat-.5)*max(0,-.15-ca+.5)
-    const tib=mound((y+.22)/.14,ca-.88)
-    const groove=bell(lat/.14)*bell((y+.21)/.12)*max(0,-ca)
-    relief=.032*med+.029*latHead+.016*tib-.014*groove
-    crevice=.36*groove-.12*med-.10*latHead
+    const twin=mound((y+.215+.035*lat)/.115,(abs(lat)-.47)/.35)*max(0,-ca)
+    const shin=mound((y+.305)/.22,(lat-.17)/.21)*max(0,ca)
+    relief=.029*twin+.012*shin
+    crevice=.21*twin+.23*bell((y+.07)/.055)+.14*bell((lat+.21)/.17)
    }
-   const rad=r+relief
-   pos.push(shiftX+rad*sa,y,rad*ca)
-   const tint=base.clone().lerp(dark,max(0,crevice*.45))
-   const shade=max(.58,1-crevice*.55)
-   cols.push(tint.r*shade,tint.g*shade,tint.b*shade)
+   const vein=bell((lat-.44+.096*sin(y*23))/.044)*bell((y+.23)/.101)*max(0,ca)
+   relief+=.0038*vein
+   pos.push(dx*side+covered*(rx+relief)*sa,y,dz+covered*(rz+relief)*ca)
+   const tint=base.clone().lerp(dark,Math.min(.7,crevice+.18*vein+.15*max(0,-lat)))
+   cols.push(tint.r,tint.g,tint.b)
    if(j){
     const k=(j-1)*n+i,l=(j-1)*n+(i+1)%n
     idx.push(k,l,k+n,k+n,l,l+n)
@@ -126,27 +131,26 @@ export function muscleLimb(parent,color,part,side){
  shape(parent,geo,color,0,0,0,1,1,1,skin)
 }
 
-// Continuous shredded purple cloth shorts wrapping the hip and upper thigh without toy spikes.
+// The ragged hem follows the thigh, including its forward quadriceps.
 export function tornShorts(parent,color,waist=false){
- const n=40,rows=12,pos=[],cols=[],idx=[]
- const c=new T.Color(color),fray=new T.Color(0x211530)
+ const n=72,rows=20,pos=[],cols=[],idx=[]
+ const cloth=new T.Color(color),thread=new T.Color(0x714875)
  for(let j=0;j<=rows;j++){
   const v=j/rows
   for(let i=0;i<n;i++){
    const a=i*PI*2/n,sa=sin(a),ca=cos(a)
-   const jag=.042*sin(5*a+.9)+.028*cos(8*a-.4)+.017*sin(13*a)
-   const y=waist?lerp(-.055,-.365+jag,v):lerp(.095,-.345+jag,v)
-   const radX=waist?(.275+.062*v+.018*sin(v*PI)):(.135+.058*bell((v-.4)/.45)+.022*pow(v,2))
-   const radZ=waist?(.185+.048*v+.014*sin(v*PI)):(.148+.052*bell((v-.4)/.45)+.02*pow(v,2))
-   const flare=pow(v,1.6)*(.012+.009*cos(5*a))
-   pos.push((radX+flare)*sa,y,(radZ+flare)*ca)
-   const edgeMix=pow(v,2.5)*.72+.14*max(0,sin(a*6+v*4))
-   const tint=c.clone().lerp(fray,edgeMix)
-   const shade=.96-.24*v+.08*sin(a*9)*v
+   const jag=.054*sin(5*a+.9)+.024*cos(8*a-.4)+.014*sin(15*a)
+   const y=waist?lerp(.033,-.29+.045*abs(sa),v):lerp(.067,-.34+jag,v)
+   const fold=.007*cos(9*a+1.3*v)+.004*sin(v*17+3*a)
+   const [w,d]=waist?[.307+.05*sin(v*2.1),.219+.043*sin(v*2.1)]:section(profiles.thigh,y)
+   const extra=waist?0:.031+.011*v*v
+   pos.push((w+extra+fold)*sa,y,(d+extra+fold+.011*max(0,ca))*ca)
+   const tint=cloth.clone().lerp(thread,j===rows?.46:.06*max(0,sin(a*7+v)))
+   const shade=.78+fold*24-.15*v+.42*bell((v-.11)/.04)
    cols.push(tint.r*shade,tint.g*shade,tint.b*shade)
    if(j){
     const k=(j-1)*n+i,l=(j-1)*n+(i+1)%n
-    idx.push(k,l,k+n,k+n,l,l+n)
+    idx.push(k,k+n,l,k+n,l+n,l)
    }
   }
  }

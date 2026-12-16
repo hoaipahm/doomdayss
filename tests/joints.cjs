@@ -16,7 +16,7 @@ for(let k=0;k<21;k++){
  assert.ok(local(thumb).x*s>0)
  assert.ok(local(fingers[0].finger).x*s>local(fingers[3].finger).x*s)
  assert.ok(local(center).z>0)
- if(k===6&&s===1){assert.equal(stones.length,5);for(const gem of stones){assert.ok(local(gem).z<0);assert.ok(xyz(gem).z>xyz(hand).z)}}
+ if(k===6&&s===1){assert.equal(stones.length,6);for(const gem of stones){assert.ok(local(gem).z<0);assert.ok(xyz(gem).z>xyz(hand).z)}}
  if(k===5||s===1&&[2,10].includes(k)){
  const n=v(0,0,1).applyQuaternion(hand.getWorldQuaternion(new T.Quaternion()))
  assert.ok(n.z>.65,'palm '+k+' '+n.z)
