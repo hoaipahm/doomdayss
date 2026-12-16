@@ -47,7 +47,12 @@ window.tour=()=>{
  }
  beginTest(10,0);addBoss()
  assert(speed()===12.5&&bossMax===hpBoss[0]&&difficulty.round===1,'practice')
- beginTest(1);cast(0);cast(1);damage('wall');cast(2);assert(!cds[0]&&!stored,'pounce')
+ beginTest(1,6);addBoss();cast(0);cast(1);damage('wall')
+ const chargeBefore=stored
+ cast(2);assert(cds[2]===.48&&chargeBefore>0&&stored===chargeBefore,'marked pounce preserves charge')
+ for(let f=0;f<30;f++)update(1/60)
+ cast(2);assert(cds[2]===kit.skills[2].cd&&uses[2]===2,'only one rapid pounce')
+ cast(3);assert(stored===0,'kinetic release spends the charge')
  beginTest(1);cast(1);damage('wall');cast(3);assert(slow===1.15,'kinetic field')
  const targets=()=>Array.from({length:3},(_,i)=>({at:10+i*18,bad:[1],type:['wall'],lives:[1],safe:0}))
  beginTest(2);cast(2);events=targets();cast(0);assert(events.filter(e=>!e.bad.length).length===2,'air pulse')

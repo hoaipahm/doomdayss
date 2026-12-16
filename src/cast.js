@@ -1,3 +1,5 @@
+import {darkhold} from './heroes/darkhold.js'
+import {floatingCollar,yoke,thunderArmor} from './heroes/mantles.js'
 import {musculature,muscleLimb,tornShorts} from './heroes/musculature.js'
 import {oracleHead,oracleRobe,oracleRig} from './heroes/storm-oracle.js'
 import {cuirass,guards} from './heroes/solar-armor.js'
@@ -12,8 +14,8 @@ import * as T from 'three'
 import {g,pi,tau,sides,sculpt,drape,shape,patch,lock,cord,oval,cube,jewel,disk,ring,band,bake,finishHero,mantle,black,onyx,gold,bronze,silver,steel,white,crimson,sky,metal,skin,light,hair,fabric,leather} from './tailor.js'
 import {face} from './masks.js'
 import {hands,star,hammerModel,shieldModel} from './relics.js'
-const bodies=[0x193e70,0x171829,0xb21522,0x528d35,0x1b293e,0x123966,0x212439,0x233449,0x412369,0x424c5d,0x084226]
-const edge=[0xb21e27,0xa281de,gold,0x3a2b4d,silver,crimson,gold,0xffbc56,0xc088f8,0xc36a3a,steel]
+const bodies=[0x193e70,0x171829,0xb21522,0x557745,0x1b293e,0x123966,0x212439,0x233449,0x412369,0x424c5d,0x084226]
+const edge=[0xb21e27,0xa281de,gold,0x523559,silver,crimson,gold,0xffbc56,0xc088f8,0xc36a3a,steel]
 const lights=[white,0xc075ff,sky,0xafff67,sky,0xff9935,0xffc164,0xffb326,0xcf79ff,0xff6525,0x16cc6e]
 const mix=(a,b,q)=>a+(b-a)*q
 const clamp=x=>Math.min(1,Math.max(0,x))
@@ -42,7 +44,7 @@ function chest(p,k,c,m,trim,flesh){
  const bright=lights[k]
  if(hulk){musculature(p,c);tornShorts(p,trim,true)}
  else sculpt(p,c,[[-.201,.252,.163],[-.038,.269,.18],[.117,.273,.168],[.275,.328,.184],[.419,.415,.223],[.517,.446,.231],[.605,.429,.202],[.688,.313,.167],[.771,.131,.126]],m,20,im||k===9?.69:.94)
- sculpt(p,hulk?trim:doc?0x17283a:c,[[-.374,.185,.124],[-.283,.299,.195],[-.166,.328,.184],[-.059,.276,.165]],m)
+ sculpt(p,hulk?trim:doc?0x17283a:c,[[-.374,.185,.124],[-.283,.299,.195],[-.166,.328,.184],[-.059,.276,.165]],hulk?fabric:m)
  if(hulk)sculpt(p,flesh,[[.58,.31,.156],[.73,.21,.15],[.86,.166,.138],[.96,.15,.134]],skin,24)
  else sculpt(p,doc||thor||cap||titan?flesh:black,[[.618,.227,.127],[.729,.123,.114],[.858,.117,.106],[.958,.127,.127]],skin)
  for(let s of sides){
@@ -107,9 +109,23 @@ function chest(p,k,c,m,trim,flesh){
  let x=s*(.281-j*.058),y=.56-j*.236,z=.286-j*.03,r=.093-j*.012
  disk(p,steel,x,y,z,r+.025,.039);disk(p,silver,x,y,z+.025,r,.024)
  ring(p,0x385369,x,y,z+.042,r-.008,.007)
- disk(p,sky,x,y,z+.044,r*.69,.014,light)
+ disk(p,0x537389,x,y,z+.044,r*.76,.014,metal)
+ ring(p,silver,x,y,z+.053,r*.63,.006)
+ disk(p,sky,x,y,z+.054,r*.31,.014,light)
  }
  seam(silver,[[.044,.644,.168],[.203,.604,.222],[.388,.622,.164]],.014)
+ }
+ if(doom){
+  // The cuirass wraps below the clasps, with overlapping flanges at the ribs.
+  const edge=[[.016,.584],[.165,.654],[.348,.607],[.387,.49],[.309,.37],[.052,.319],[.016,.374]]
+  panel(0x243640,edge,.252,.034,metal,.008,.91)
+  panel(0x8a9fa6,[[.031,.572],[.172,.63],[.325,.59],[.359,.492],[.292,.393],[.062,.347],[.03,.39]],.278,.018,metal,.008,.91)
+  seam(silver,[[.038,.39,.3],[.154,.438,.289],[.316,.531,.221]],.009)
+  for(let j=0;j<3;j++){
+   const y=.315-j*.077
+   panel(j===0?0x485967:0x344652,[[.015,y],[.28,y+.052],[.243,y-.024],[.035,y-.069]],.23-.012*j,.02,metal,.005,.93)
+   seam(steel,[[.036,y-.061,.254-.012*j],[.14,y-.04,.231-.012*j],[.245,y-.018,.196-.012*j]],.007)
+  }
  }
  if(doc||doom||k===8){
  const hem=doc?0x0b213d:doom?0x092d1e:0x271440
@@ -120,66 +136,45 @@ function chest(p,k,c,m,trim,flesh){
  if(s===1)drape(p,c,[[-.67,.355,.248,0,.28,.021],[-.5,.338,.232,0,.25,.017],[-.32,.312,.212,0,.22,.013],[-.14,.295,.198,0,.2,.009],[-.04,.282,.19,0,.19,.005]],34,fabric,12,.016,hem,k===8?bright:gold)
  }
  if(doc){
+ // Brocade lapels sit above the tunic and below the hanging amulet.
+ for(let j=0;j<3;j++){
+  const d=.035*j
+  seam([0x092039,0x1b507b,0x103955][j],[[.26+d,.66,.155],[.173+d,.508,.27-d*.39],[.061+d,.35,.252-d*.25],[.012+d,.24,.216]],.025,fabric)
+ }
+ seam(0x5791ad,[[.252,.661,.173],[.155,.516,.293],[.055,.349,.274],[.01,.257,.23]],.005,fabric)
  seam(0x0b213d,[[s===1?.285:.261,.689,.118],[.136,.527,.224],[-.041,.268,.211],[-.23,.012,.129]],.052,fabric)
  seam(0x285b8a,[[.28,.693,.162],[.149,.512,.256],[-.018,.269,.254],[-.23,.01,.173]],.01,fabric)
- // Sculpted regal V-tapered Sorcerer collar wrapping behind the nape without blocking silhouettes.
- if(s===1){
- const cN=28,cV=8,cPos=[],cIdx=[]
- for(let j=0;j<=cV;j++){
-  const v=j/cV,rise=.695+.305*v-.035*Math.sin(v*Math.PI)
-  const radX=.154+.096*v,radZ=.152+.055*v
-  for(let i=0;i<=cN;i++){
-   const u=i/cN,a=(u*2-1)*Math.PI*.72,aq=Math.abs(u*2-1)
-   const dip=aq**2.4*(.19+.05*v),peak=Math.exp(-(((aq-.36)/.24)**2))*(.048*v)
-   cPos.push(Math.sin(a)*radX*(1+.06*v),rise-dip+peak,-.045-Math.cos(a)*radZ-.02*v)
-   if(i&&j){const o=j*(cN+1)+i;cIdx.push(o-cN-2,o-1,o,o-cN-2,o,o-cN-1)}
-  }
+ floatingCollar(p,s)
+ yoke(p,s,true)
+ seam(gold,[[.214,.578,.319],[.168,.498,.302],[.025,.435,.317]],.009)
  }
- const cGeo=new T.BufferGeometry()
- cGeo.setAttribute('position',new T.Float32BufferAttribute(cPos,3));cGeo.setIndex(cIdx);cGeo.computeVertexNormals()
- shape(p,cGeo,0x6e0818,0,0,0,1,1,1,fabric)
- const trimCurve=Array.from({length:19},(_,i)=>{
-  const u=i/18,a=(u*2-1)*Math.PI*.72,aq=Math.abs(u*2-1),dip=aq**2.4*.24,peak=Math.exp(-(((aq-.36)/.24)**2))*.048
-  return [Math.sin(a)*.25*1.06,1.00-dip+peak,-.045-Math.cos(a)*.207-.02]
- })
- cord(p,gold,trimCurve,.0065,metal)
- cord(p,0x43040e,trimCurve.map(([x,y,z])=>[x*.96,y-.024,z+.011]),.011,fabric)
- }
- lock(p,0x8e0d20,path([[.07,.738,-.115],[.22,.712,-.055],[.335,.642,.045],[.255,.64,.185]]),.034,fabric,.68)
- panel(0x8e0d20,[[.148,.69],[.295,.732],[.435,.638],[.45,.522],[.21,.542]],.195,.034,fabric,.01,1.3)
- for(let j=0;j<2;j++)seam(j===0?0x5e0613:gold,[[.152,.705-j*.025,.202],[.315,.672-j*.028,.195],[.425,.568-j*.018,.138]],j===1?.005:.011,j===1?metal:fabric)
- panel(gold,[[.188,.618],[.312,.644],[.248,.558],[.218,.564]],.248,.014,metal,.004,1.25)
- seam(gold,[[.242,.578,.245],[.168,.498,.256],[.025,.435,.264]],.009)
- }
- if(doom||thor){
- let cloth=thor?crimson:c
- cord(p,cloth,[[s*.04,.748,-.122],[s*.22,.72,-.075],[s*.35,.642,.05],[s*.28,.632,.195]],.048,fabric)
- for(let j=0;j<4;j++)seam(j%2?cloth:thor?0x830c19:0x042615,[[.07,.748-j*.029,.123],[.254,.718-j*.032,.218],[.434,.632-j*.015,.153]],.043,fabric)
- const x=s*.276,y=.617
- disk(p,bronze,x,y,.218,.103,.055);disk(p,doom?steel:silver,x,y,.25,.084)
- ring(p,doom?gold:silver,x,y,.268,.091,.012)
+ if(thor)yoke(p,s,false)
  if(doom){
+ cord(p,c,[[s*.04,.748,-.122],[s*.22,.72,-.075],[s*.35,.642,.05],[s*.28,.632,.195]],.048,fabric)
+ for(let j=0;j<4;j++)seam(j%2?c:0x042615,[[.07,.748-j*.029,.123],[.254,.718-j*.032,.218],[.434,.632-j*.015,.153]],.043,fabric)
+ const x=s*.276,y=.617
+ disk(p,bronze,x,y,.218,.103,.055);disk(p,steel,x,y,.25,.084)
+ ring(p,gold,x,y,.268,.091,.012)
  disk(p,black,x,y,.274,.064)
  cube(p,silver,x,y,.286,.017,.119,.014,metal);cube(p,silver,x,y,.286,.106,.018,.014,metal)
- }
  }
  }
  if(cap)for(let a of [1,-1])star(p,0,.467,a>0?.291:-.263,.187)
  if(doom){
  for(let j=0;j<17;j++){
  const u=j/16-.5,x=u*.436
- let link=ring(p,gold,x,.476+u*u*.477,.255-.55*x*x,.018,.005,metal,10)
+ let link=ring(p,gold,x,.476+u*u*.477,.325-.84*x*x,.018,.005,metal,10)
  link.scale.x=1.19;link.rotation.x=j%2?.9:0;link.rotation.y=-x*1.1
  }
  for(let j=0;j<6;j++){const x=-.232+j*.094;cord(p,0x102e22,[[x,.505,.185-.25*x*x],[x*.85,.26,.208-.25*x*x],[x*.81,.036,.181-.2*x*x]],.006,fabric)}
  for(let j=0;j<3;j++)band(p,j%2?silver:steel,.095+j*.065,.265+j*.008,.032,.175+j*.005,metal)
  }
  if(doc){
- disk(p,bronze,0,.435,.238,.098,.036)
- ring(p,gold,0,.435,.26,.092,.01)
- ring(p,gold,0,.435,.264,.054,.007)
- for(let s of sides)cord(p,gold,[[-.106,.435,.259],[0,.435+s*.036,.272],[.106,.435,.259]],.009)
- jewel(p,0x34ff8a,0,.435,.273,.031,.046,.02,light)
+ disk(p,bronze,0,.435,.308,.098,.036)
+ ring(p,gold,0,.435,.33,.092,.01)
+ ring(p,gold,0,.435,.334,.054,.007)
+ for(let s of sides)cord(p,gold,[[-.106,.435,.329],[0,.435+s*.036,.342],[.106,.435,.329]],.009)
+ jewel(p,0x34ff8a,0,.435,.343,.031,.046,.02,light)
  }
  if(im||k===9||k===7||k===8){
  let y=.474
@@ -204,15 +199,15 @@ function chest(p,k,c,m,trim,flesh){
 function limb(root,torso,s,k,c,flesh,trim,m,bulk){
  const hulk=k===3,doc=k===5,thor=k===4,im=k===2,cap=k===0,titan=k===6,doom=k===10,pan=k===1,giant=k===9
  const exposed=hulk||thor,plate=doom||im||titan||giant||k===7,gauntlet=titan&&s===1
- const a=g(torso,s*(hulk?.398:k===8?.368:.408)*bulk,.582,0,'shoulder')
+ const a=g(torso,s*(hulk?.425:k===8?.368:.408)*bulk,.582,0,'shoulder')
  const el=g(a,0,-.439,0,'elbow'),wrist=g(el,0,-.408,0,'wrist')
- const thickness=hulk?1.35:titan||giant?1.23:doc?.93:1
+ const thickness=hulk?1.28:titan||giant?1.23:doc?.93:1
  const glove=cap||im?crimson:gauntlet?gold:doom?steel:exposed?flesh:doc?flesh:c
  const armColor=doom?steel:exposed?flesh:im?gold:cap?white:c
  const am=exposed?skin:plate?metal:fabric
  const upper=g(a);upper.scale.set(thickness,1,thickness)
  const lower=g(el);lower.scale.set(thickness,1,thickness)
- if(hulk||giant||titan)a.scale.setScalar(hulk?1.17:1.11)
+ if(hulk||giant||titan)a.scale.setScalar(hulk?1.205:1.11)
  if(hulk)muscleLimb(upper,armColor,'upper',s)
  else if(exposed){
   sculpt(upper,armColor,[[-.462,.087,.089],[-.413,.096,.097],[-.36,.112,.128,0,.006],[-.294,.139,.163,0,.012],[-.217,.15,.178,0,.008],[-.162,.145,.164,.004*s],[-.097,.159,.166,.009*s],[-.014,.167,.176],[.065,.163,.16,-.023*s],[.116,.129,.133,-.053*s],[.15,.081,.089,-.096*s],[.165,.027,.031,-.118*s]],skin,32)
@@ -242,14 +237,15 @@ function limb(root,torso,s,k,c,flesh,trim,m,bulk){
  for(let j=0;j<3;j++)band(upper,0x10324a,-.327-j*.041,.142-j*.012,.024,.149-j*.009,fabric)
  }
  const elCol=hulk?c:plate?(im?0x9c1220:doom?steel:titan?bronze:k===7?0x192735:c):armColor
- sculpt(el,elCol,[[-.122,.072,.076],[-.048,.108,.114],[.02,.112,.118],[.105,.084,.09]],am,22).scale.x=thickness
+ if(hulk)oval(el,flesh,0,0,0,.151,.155,.15,skin)
+ else sculpt(el,elCol,[[-.122,.072,.076],[-.048,.108,.114],[.02,.112,.118],[.105,.084,.09]],am,22).scale.x=thickness
  const fore=hulk?flesh:thor?black:doom?0x8b9ba9:doc?c:glove
  if(hulk){
  muscleLimb(lower,fore,'lower',s)
- for(let j=0;j<2;j++)lock(lower,j?0x2e5b1e:0x76a64d,[[.057*s,-.378,.058],[.096*s,-.278,.052],[.114*s,-.138,.064],[.067*s,-.093,.112]],.009,skin)
  }else{
  sculpt(lower,fore,[[-.435,.074,.07],[-.418,.078,.075],[-.35,.086,.09],[-.24,.106,.113],[-.128,.132,.131],[-.071,.13,.122],[-.013,.105,.106],[.045,.088,.088]],plate?metal:leather,16,plate?.76:1)
- if(k===7){band(lower,bronze,-.382,.093,.029)}
+ if(thor)thunderArmor(upper,lower,s)
+ else if(k===7){band(lower,bronze,-.382,.093,.029)}
  else if(gauntlet){
  sculpt(lower,gold,[[-.418,.105,.1],[-.248,.139,.137],[-.112,.163,.164],[-.062,.155,.15]],metal,12,.71)
  for(let j=0;j<6;j++)band(lower,j%2?bronze:gold,-.102-j*.059,.175-j*.011,.039)
@@ -260,22 +256,22 @@ function limb(root,torso,s,k,c,flesh,trim,m,bulk){
  belt.rotation.z=doc?j%2?.124:-.126:0
  }
  if(doc){band(lower,gold,-.371,.102,.017);band(lower,gold,-.174,.133,.014)}
- else if(plate||thor){
- patch(lower,thor?steel:doom?silver:c,[[-.112,-.04],[.111,-.04],[.073,-.354],[0,-.413],[-.072,-.367]],.103,.027,metal,.003,1.9)
+ else if(plate){
+ patch(lower,doom?silver:c,[[-.112,-.04],[.111,-.04],[.073,-.354],[0,-.413],[-.072,-.367]],.103,.027,metal,.003,1.9)
  cord(lower,trim,[[0,-.054,.134],[0,-.347,.134]],.009)
  }
  if(pan)for(let j=-1;j<=1;j++)jewel(lower,0x9d6bdd,j*.053,-.206,.131,.017,.109,.013,light,-s*.11)
  }
  }
  const grasp=hands(wrist,s,k,flesh,glove)
- if(hulk||giant)grasp.hand.scale.setScalar(hulk?1.66:1.45)
+ if(hulk||giant)grasp.hand.scale.setScalar(hulk?1.99:1.45)
  if(gauntlet)grasp.hand.scale.setScalar(1.74)
- const leg=g(root,s*.154*bulk,-.214,0,'hip'),knee=g(leg,0,-.611,0,'knee'),foot=g(knee,0,-.596,0,'ankle')
+ const leg=g(root,s*(hulk?.173:.154)*bulk,-.214,0,'hip'),knee=g(leg,0,-.611,0,'knee'),foot=g(knee,0,-.596,0,'ankle')
  const pants=k===7?0x101727:hulk?trim:doc||titan||thor?onyx:im?gold:doom?0x183829:c
  const boots=cap||im?crimson:hulk?flesh:titan?gold:doom?steel:giant?c:black
  const legMat=im||giant?metal:fabric,bootMat=hulk?skin:plate?metal:leather
  const thigh=g(leg),calf=g(knee)
- thigh.scale.x=thigh.scale.z=calf.scale.x=calf.scale.z=k===7?.88:hulk?1.27:titan||giant?1.11:1
+ thigh.scale.x=thigh.scale.z=calf.scale.x=calf.scale.z=k===7?.88:hulk?1.29:titan||giant?1.11:1
  if(s<0){
  const hipCol=hulk?trim:doc?0x0b213d:pants
  sculpt(root,hipCol,[[-.35,.155*bulk,.118],[-.26,.235*bulk,.168],[-.14,.265*bulk,.182],[-.04,.245*bulk,.168]],legMat,20,.88)
@@ -283,9 +279,9 @@ function limb(root,torso,s,k,c,flesh,trim,m,bulk){
  if(hulk){
  muscleLimb(thigh,flesh,'thigh',s)
  tornShorts(thigh,trim,false)
- oval(knee,flesh,0,0,0,.115*thigh.scale.x,.122,.128,skin)
+ oval(knee,flesh,0,0,0,.146,.154,.15,skin)
+ oval(knee,flesh,0,-.012,.094,.091,.108,.069,skin)
  muscleLimb(calf,flesh,'calf',s)
- lock(calf,0x2e5b1e,[[s*.07,-.14,.095],[s*.095,-.29,.085],[s*.08,-.48,.06]],.007,skin)
  }else{
  sculpt(thigh,pants,[[-.625,.098,.104],[-.541,.118,.125],[-.419,.147,.151],[-.239,.17,.183],[-.111,.172,.189],[.035,.155,.166],[.118,.122,.142,-.025*s]],legMat)
  oval(thigh,pants,-.025*s,.01,0,.145,.145,.158,legMat)
@@ -302,11 +298,20 @@ function limb(root,torso,s,k,c,flesh,trim,m,bulk){
  cube(calf,steel,0,-.199,-.181,.065,.179,.02,metal)
  }
  }
- const shoe=g(foot);shoe.scale.x=hulk?1.33:1
+ const shoe=g(foot);shoe.scale.x=hulk?1.5:1
+ if(hulk){
+  shoe.scale.z=1.22
+  sculpt(shoe,flesh,[[-.145,.101,.169,0,.068],[-.129,.125,.201,0,.084],[-.088,.129,.211,0,.092],[-.049,.117,.183,0,.063],[.012,.087,.126,0,.013],[.083,.077,.104]],skin,32)
+  for(let j=-2;j<=2;j++){
+   const w=.031-.003*j
+   oval(shoe,flesh,s*j*.048,-.099,.285-j*.015,w,.039,.06,skin)
+   oval(shoe,0x708658,s*j*.048,-.071,.308-j*.015,.69*w,.011,.024,skin)
+  }
+ }else{
  oval(shoe,boots,0,.01,0,.085,.092,.095,bootMat)
  sculpt(shoe,boots,[[-.136,.115,.21,0,.081],[-.101,.122,.216,0,.079],[-.051,.113,.186,0,.062],[.009,.094,.118],[.046,.074,.089]],bootMat,14,.76)
- if(!hulk)sculpt(shoe,black,[[-.151,.116,.213,0,.084],[-.12,.122,.221,0,.081]],leather,14,.71)
- else for(let j=-2;j<=2;j++)oval(shoe,flesh,j*.047,-.101,.278-j*.011*s,.027,.035,.044,skin)
+ sculpt(shoe,black,[[-.151,.116,.213,0,.084],[-.12,.122,.221,0,.081]],leather,14,.71)
+ }
  const jet=g(foot,0,-.138,0,'thruster')
  if(im||doom||k===7){
  const mat=im?sky:doom?0x16cc6e:0xffcd45
@@ -316,7 +321,8 @@ function limb(root,torso,s,k,c,flesh,trim,m,bulk){
  return {s,a,el,wrist,leg,knee,foot,jet,...grasp}
 }
 export function buildHero(parent,k,bot=false){
- return finishHero(assembleHero(parent,k,bot),k)
+ const model=finishHero(assembleHero(parent,k,bot),k)
+ return k===5?darkhold(model):model
 }
 function assembleHero(parent,k,bot){
  if(k===20)return sentryRig(parent,wristPose)
@@ -331,6 +337,7 @@ function assembleHero(parent,k,bot){
  if(solar)regentHead(head)
  else if(oracle)oracleHead(head)
  else face(head,k,c,flesh,bot)
+ if(hulk)head.position.set(0,1.016,.104)
  const suit=g(torso);suit.scale.x=bulk
  if(solar)cuirass(suit)
  else if(oracle)oracleRobe(suit)
@@ -375,6 +382,8 @@ function assembleHero(parent,k,bot){
  if(pan||colossus){torso.rotation.x+=.18*entrance;torso.position.y-=.073*entrance}
  }
  if(im){torso.rotation.x+=fly*.97;head.rotation.x-=fly*.78}
+ if(doc&&!run)head.rotation.x+=.095*(1-portrait)
+ if(hulk&&!run){torso.rotation.x+=.19*(1-portrait);head.rotation.x-=.14*(1-portrait)}
  if(hulk)torso.rotation.x+=fly*(.17+.38*phase)+ult*.26
  if(thor)torso.rotation.x+=.34*fly
  if(doom)torso.rotation.x-=.085*fly
@@ -399,12 +408,18 @@ function assembleHero(parent,k,bot){
  el.rotation.set(-.52-.53*pace-.16*breath,0,0)
  if(!run){
  if(cap){a.rotation.x=right?-.29:.25;el.rotation.x=right?-.77:-.42}
- if(hulk){a.rotation.z=s*(.37+(skill>=0?power*.42:0));a.rotation.x=-.18-(skill>=0?.83*power:0);el.rotation.x=-.59-(skill>=0?.42*power:0)}
+ if(hulk){
+  const flex=skill>=0?power:0
+  a.rotation.set((right?.28:-.19)-flex*.82,-s*.28,s*((right?.24:.36)+.04*breath+flex*.42))
+  el.rotation.x=(right?-.95:-.74)-.1*breath-flex*.42
+  leg.rotation.x-=right?.15:.29
+  knee.rotation.x+=right?.21:.38
+ }
  if(pan){a.rotation.x=right?-.87:.2;a.rotation.z=s*.57;el.rotation.x=-.63}
  if(im){a.rotation.x=right?-1.06-.14*power:.128;el.rotation.x=right?-.73:-.18}
- if(doom||doc||oracle){a.rotation.z=s*(doc?.95:.53+.14*breath);a.rotation.x=-.44-.22*power;el.rotation.x=doc?(right?-1.41:-1.28):right?-1.37:-.68}
+ if(doom||doc||oracle){a.rotation.z=s*(doc?.74:.53+.14*breath);a.rotation.x=-.44-.22*power;el.rotation.x=doc?(right?-1.33:-.87):right?-1.37:-.68}
  if(titan&&right){a.rotation.x=-.88-.24*power;a.rotation.z=.46;el.rotation.x=-1.43}
- if(thor&&!right){a.rotation.x=-.83-.53*power;el.rotation.x=-.75}
+ if(thor&&!right){a.rotation.set(.04-.18*power,-.22,-.49);el.rotation.x=-.61}
  }
  if(hover){
  const u=hover
@@ -488,13 +503,13 @@ function assembleHero(parent,k,bot){
  wristPose(L,k,focus?aimWeight*(1-portrait):0)
  if(hammer&&!right)hammer.visible=!(run&&cast>.12)
  if(glyph){
- glyph.visible=doom?power>.03:!run||power>.02||boss
+ glyph.visible=doc&&root.userData.corrupt?false:doom?power>.03:!run||power>.02||boss
  glyph.rotation.z=s*t*(1.02+1.14*power)
- glyph.scale.setScalar((doc?.78:doom?.47:.61)+.18*power)
+ glyph.scale.setScalar((doc?.69:doom?.47:.61)+.18*power)
  }
  jet.visible=(im||doom)&&fly>.12
  jet.scale.y=1+.19*Math.sin(t*39+s)
- L.flex(t,power,openness)
+ L.flex(t,power,hulk&&skill===0?cast:openness)
  L.stones.forEach((m,i)=>m.scale.setScalar(i===stone?1.12+.089*breath:.95))
  }
  if(disc){
@@ -530,9 +545,9 @@ function assembleHero(parent,k,bot){
  torso.rotation.x+=h*.105;head.rotation.x-=.086*h
  },
  pose(t,f=0,stone=0,boss=false){motion(t,0,0,0,-1,f,stone,0,boss)},
- reveal(t,f,entry,portrait){motion(t,0,0,0,-1,f,Math.floor(t*1.6)%5,0,false,0,entry,portrait)},
+ reveal(t,f,entry,portrait){motion(t,0,0,0,-1,f,Math.floor(t*1.6)%6,0,false,0,entry,portrait)},
  run(t,cycle,lean,fly,skill,power,stone=0,phase=0){motion(t,cycle,lean,fly,skill,power,stone,1,false,phase)},
- demo(t,skill,power,fly=0,phase=.5){motion(t,0,0,fly,skill,power,Math.floor(t*2)%5,0,false,phase)}}
+ demo(t,skill,power,fly=0,phase=.5){motion(t,0,0,fly,skill,power,Math.floor(t*2)%6,0,false,phase)}}
 }
 export function doomRig(parent,glow,bot=false){
  const root=g(parent),model=buildHero(root,10,bot)

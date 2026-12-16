@@ -8,17 +8,17 @@ window.checkCombo=()=>{
  for(let k=0;k<21;k++){
   pick(k);$('demoCombo').click()
   ok(demoTime===0,'start')
-  let seen=[],max=0
-  for(let n=0;n<60;n++){
+  let seen=[]
+  for(let n=0;n<100;n++){
    renderGallery(.1)
    if(n===7)ok(previewIndex===-1,'stride')
-   if(n===23)ok(previewIndex===2,'movement')
-   if(n===44)ok(previewIndex===3,'ultimate')
+   if([23,43,62,82].includes(n))seen.push('QEFR'[previewIndex])
    const stat=showFX.stats()
    ok(stat.finite&&!stat.overflow,'vfx')
    const r=bosses[k].model||bosses[k]
    ok(r.head.matrixWorld.elements.every(Number.isFinite),'pose')
   }
+  ok(seen.join('')===comboKeys[k],'sequence '+seen)
   ok(demoTime<0&&previewIndex===-1&&player===original,'cleanup')
   $('demoCombo').click();renderGallery(.13);$('cards').children[1].click()
   ok(demoTime===-1&&previewIndex===1,'interrupt')
@@ -50,6 +50,6 @@ for(let [width,height] of [[320,680],[390,844],[844,390],[1152,648]]){
  if(box[0]<0||box[1]>width||box[2]>box[3]&&box[1]>box[4])throw Error('controls overlap')
 }
 if(errors.length)throw Error(errors.join(' ').slice(0,400))
-console.log('21 timelines, 1260 frames, interruptions and controls passed')
+console.log('21 timelines, 2100 frames, interruptions and controls passed')
 }finally{await b.close();fs.rmSync(dst)}
 })().catch(e=>{console.error(e.message.slice(0,450));process.exitCode=1})

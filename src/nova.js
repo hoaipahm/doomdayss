@@ -4,7 +4,7 @@ import {castDetails} from './effects/cast-details.js'
 import * as T from 'three'
 const {sin,cos,abs,max,min,sqrt,PI:P}=Math,D=2*P,cl=v=>min(1,max(0,v)),mix=(a,b,t)=>a+(b-a)*t
 const frac=x=>x-Math.floor(x),pulse=q=>sin(P*cl(q)),ease=x=>1-(1-cl(x))**3
-const sides=[-1,1],white=0xf3ffff,blue=0x56ceff,gold=0xffbd37,red=0xff3048,fire=0xff5515,night=0x0c0921,green=0x0ab856,doomInk=0x02140b
+const sides=[-1,1],white=0xf3ffff,blue=0x56ceff,gold=0xffbd37,red=0xff3048,fire=0xff5515,night=0x0c0921,green=0x00c33e,doomInk=0x000000
 const spectrum=[0xff334c,0xff9220,0xffdf57,0x57ff96,0x2bd9ff,0x685aff,0xe16eff]
 const _pool=Array.from({length:4096},()=>[0,0,0])
 let _vp=0
@@ -29,9 +29,62 @@ export function nova(scene,studio,colors,accents,stones){
  vertexShader:`attribute vec4 ink;attribute vec2 crossUV;varying vec4 pigment;varying vec2 coord;
  void main(){pigment=ink;coord=crossUV;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
  fragmentShader:`uniform float time;varying vec4 pigment;varying vec2 coord;
+ float ashHash(vec2 v){
+  vec3 q=fract(v.xyx*vec3(.1031,.103,.0973));
+  q+=dot(q,q.yzx+33.33);
+  return fract((q.x+q.y)*q.z);
+ }
+ float ashNoise(vec2 v){
+  vec2 p=floor(v),f=fract(v);
+  f=f*f*(3.-2.*f);
+  return mix(mix(ashHash(p),ashHash(p+vec2(1,0)),f.x),
+   mix(ashHash(p+vec2(0,1)),ashHash(p+vec2(1,1)),f.x),f.y);
+ }
+ // Both the filaments and the cores use the same moving density field.
+ // Densest regions absorb light. Only turbulent pockets emit emerald light.
+ vec4 obsidian(vec2 uv,float radius,float seed,float ignition,float opacity){
+  vec2 flow=uv+vec2(seed*29.,-time*1.54);
+  float coarse=ashNoise(flow);
+  vec2 warp=vec2(coarse,ashNoise(flow.yx+vec2(2.7,time*.36)))-.5;
+  flow+=warp*1.58;
+  float billow=ashNoise(flow*2.14+vec2(.43*time,seed));
+  float grain=ashNoise(flow*4.63+warp*2.);
+  float ash=ashNoise(flow*9.8+grain);
+  float turbulence=.31*coarse+.34*billow+.23*grain+.12*ash;
+  float coverage=1.-radius+1.32*(turbulence-.49);
+  float alpha=smoothstep(-.09,.49,coverage)*(1.-smoothstep(.77,1.,radius));
+  float heat=smoothstep(.52,.785,turbulence+.096*coverage+.056*(grain-.5));
+  float crack=1.-smoothstep(.018,.21,abs(billow-.62+.19*ash));
+  float fire=heat*(.23+.57*crack+.36*ash)*ignition;
+  vec3 light=vec3(0.,.003,.001)*turbulence+
+             vec3(.002,.084,.032)*fire+vec3(.04,1.12,.27)*fire*fire+
+             vec3(.87,1.22,.54)*smoothstep(.76,1.12,fire);
+  alpha*=min(1.,1.24*opacity);
+  return vec4(light*alpha,alpha);
+ }
  void main(){
   vec3 c=pigment.rgb; float a=pigment.a;
+  if(coord.y<-4.5){
+   bool smoke=coord.y<-7.5;
+   vec2 uv=coord+vec2(0.,smoke?9.:6.);
+   float r=length(uv);
+   if(r>=1.)discard;
+   gl_FragColor=obsidian(uv*2.42,r,c.b,smoke?.25:1.23,a);return;
+  }
+  if(coord.y<-1.5){
+   vec2 uv=coord+vec2(0.,3.);
+   float r=length(uv);
+   float swirl=sin(uv.y*7.+time*2.+3.*uv.x)*cos(uv.x*6.-time+uv.y);
+   float curl=sin(14.*r+swirl*2.+time*2.3)*.5+.5;
+   float fog=(1.-smoothstep(.07,1.,r+.12*swirl))*(.49+.35*curl)*a;
+   gl_FragColor=vec4(c*fog,fog);return;
+  }
   if(coord.y<-.5){gl_FragColor=vec4(c*a,a);return;}
+  if(coord.y>1.5){
+   float along=coord.y-2.;
+   vec2 flow=vec2(along*7.3-time*2.58,coord.x*1.25);
+   gl_FragColor=obsidian(flow,abs(coord.x),.72,.56,a);return;
+  }
   float lum=dot(c,vec3(.299,.587,.114));
   float u=abs(coord.x),w=clamp(fwidth(u)*.5,.015,.5);
   float k=1.-smoothstep(.09-w,.16+w,u);
@@ -102,19 +155,32 @@ export function nova(scene,studio,colors,accents,stones){
   for(const [b,count] of [[buf,n*9],[index,l]]){b.clearUpdateRanges();if(count){b.addUpdateRange(0,count);b.needsUpdate=true}}
  }
  function reset(){
+  if(rig?.castLight)rig.castLight.emitter.w=0
   tails.clear();landings.length=0;wasAir=0;prevId=-1;rig=null;lastCueT=-1
   for(let j=0;j<cuePool.length;j++)cuePool[j].on=false
   geo.setDrawRange(0,0)
  }
  function bind(o,step){
+  if(rig?.castLight)rig.castLight.emitter.w=0
   rig=o?.model||o;dt=step
+  if(rig?.castLight)rig.castLight.emitter.w=0
   if(rig)rig.root.updateWorldMatrix(true,true)
  }
  function vertex(x,y,z,col,o,u=0,mode=0){
   let v=9*n++
   arr[v++]=x;arr[v++]=y;arr[v++]=z
   arr[v++]=((col>>16)&255)/255;arr[v++]=((col>>8)&255)/255;arr[v++]=(col&255)/255
-  arr[v++]=min(1.4,power*gain*o);arr[v++]=u;arr[v]=mode
+  arr[v++]=min(1.4,power*gain*o);arr[v++]=u;arr[v]=col===doomInk&&mode>=0?mode+2:mode
+ }
+ // Soft billows share the ribbon buffer and its premultiplied alpha pass.
+ function mist(q,r,col,o,height=r,band=3){
+  if(n+4>=cap){over=true;return}
+  for(let j=0;j<4;j++){
+   const x=j&1?1:-1,y=j<2?-1:1
+   vertex(q[0]+x*r,q[1]+y*height,q[2],col,o,x,y-band)
+  }
+  idx[l++]=n-4;idx[l++]=n-3;idx[l++]=n-2
+  idx[l++]=n-2;idx[l++]=n-3;idx[l++]=n-1
  }
  function tri(a,b,c,col,o){
   if(o<.01)return
@@ -161,12 +227,21 @@ export function nova(scene,studio,colors,accents,stones){
   line(v,left,.023+r*.036,white,o);line(v,b,.028+r*.045,c,o)
  }
  function bolt(p,q,amp,c,o,seed=0,count=15){
-  const phase=Math.floor(t*(quiet?3:17))+seed*3.45
-  const at=h=>add(mid(p,q,h),sin(P*h)*amp*sin(phase+177*h),sin(P*h)*amp*cos(phase*1.3+h*137),0)
-  path(count,at,.134,c,o,1)
-  if(!low)for(let i=1;i<=3;i++){
-   const v=at(i/5)
-   path(5,h=>add(v,h*amp*2.9*sin(phase+i)+.07*sin(h*37),h*amp*2*cos(phase*4+i)+.06*sin(h*21),.1*h),.052,c,o*.84,2)
+  // Share branch roots with the discharge and keep the bright filament inside it.
+  const phase=Math.floor(t*(quiet?3:13))+seed*3.45
+  const at=h=>{
+   const bend=sin(P*h)*amp
+   return add(mid(p,q,h),bend*(.72*sin(phase+15*h)+.41*sin(phase*1.3+103*h)),
+    bend*(.51*cos(phase*.67+21*h)+.37*sin(phase+65*h)),bend*.48*cos(h*23+phase))
+  }
+  path(count,at,.115,c,o*.79,1)
+  if(!low){
+   path(count,at,.029,white,o*.86,1)
+   for(let i=1;i<=3;i++){
+    const u=Math.round(count*i/5)/count,v=at(u)
+    const end=add(mid(v,q,.32),amp*2.54*sin(phase+i*4),amp*1.77*cos(phase*4+i),.14)
+    path(7,h=>add(mid(v,end,h),h*.072*sin(h*37+phase),h*.067*sin(h*21+phase)),.041,c,o*.84,2)
+   }
   }
  }
  function burst(p,r,f,c,o,num=23,fall=0){
@@ -230,7 +305,7 @@ export function nova(scene,studio,colors,accents,stones){
    const L=model.arms[i],s=L.s,hand=joint(L.center),foot=joint(L.foot,0,-.137,0),key=unit*32+i*8
    const wind=studio?-.77:1.72
    if(id===20&&!quiet){
-    const dark=model.getVoid?.(),edge=dark?0x9756f6:0xffb029
+    const dark=model.getVoid?.(),edge=dark?0x606678:0xffb029
     stream(key,foot,s,wind*1.65,.16,dark?0x0c0617:gold,.95,1.51)
     stream(key+1,hand,s,wind*1.31,.075,edge,.84,.9)
     for(let j=0;j<3;j++){
@@ -263,10 +338,10 @@ export function nova(scene,studio,colors,accents,stones){
     if(id===2){stream(key+1,hand,s,wind*.86,.092,blue,.98,.69);glint(hand,.21,white)}
     else{arc(hand,.25,t*4*s,5.39,.072,doomInk,.9);arc(hand,.23,t*4*s,5.39,.036,green,.94);glint(hand,.21,green)}
    }
-   if(id===5&&!quiet){
+   if(id===5&&!quiet&&!model.root.userData.corrupt){
     stream(key,hand,s,wind*1.15,.085,0xff9f2e,.9,.42)
     stream(key+1,foot,s,wind,.07,0xb41029,.85,.82)
-    if(i===0){seal(ground,1.18,t*1.8,12,0x38ff98,.72,0,1);seal(add(root,0,.2,-.25),.55,-t*2.4,8,gold,.75)}
+    if(i===0){seal(ground,1.18,t*1.8,12,0xffad39,.72,0,1);seal(add(root,0,.2,-.25),.55,-t*2.4,8,gold,.75)}
     arc(hand,.3,t*4*s,5.1,.045,gold,.88)
    }
    if(id===3){
@@ -642,7 +717,7 @@ export function nova(scene,studio,colors,accents,stones){
   if(id===20){
    const voidOn=rig?.getVoid?.()
    if(!quiet){
-    const col=voidOn?0x020206:gold,edge=voidOn?0x462678:0xfff1a8
+    const col=voidOn?0x020206:gold,edge=voidOn?0x464760:0xfff1a8
     for(let j=0;j<4;j++){
      const u=frac(t*2.1+j*.25),pos=joint(rig.torso,-.39+.26*j,1.25-.5*j,-.22)
      const qv=add(pos,0,sin(t*4+j)*.06,studio?-.32:1.05)
@@ -696,6 +771,17 @@ export function nova(scene,studio,colors,accents,stones){
  // Follow the casting hand during anticipation, then move the motif to the hit.
  // All strokes share the existing dynamic buffers and depth ordering.
  const accentsForCast=castDetails({add,mid,pol,path,line,loop,arc,glint,tri,shard,cell,crest,bolt,seal})
+ // Secondary targets and Doombots use the same moving ink as the main cast.
+ function doomRay(from,to,amount,seed){
+  const origin=vec(from.x,from.y,from.z),end=vec(to.x,to.y,to.z)
+  const arc=u=>add(mid(origin,end,u),.13*sin(14*u+seed+t*7)*pulse(u),.11*cos(8*u-seed-t*5)*pulse(u))
+  path(26,arc,.215*amount,doomInk,amount,1)
+  for(let j=0;j<(low?3:5);j++){
+   const u=frac(t*1.72+j*.2+seed*.13),q=arc(u),r=(.17+.25*u)*amount
+   mist(q,r,0x040003+17*j,amount,r*1.4,9)
+   mist(q,r*.64,0x020011+33*j,amount,r*.82,6)
+  }
+ }
  function skill(s,x,y,strength,road=0){
   const previous=power
   renderCast(s,x,y,strength,road)
@@ -708,7 +794,7 @@ export function nova(scene,studio,colors,accents,stones){
   power=strength*o*(studio?.91:.93)
   const alt=accents[id],p=[x,y+1.16,0],ground=[x,studio?-1.37:.072,0]
   const aim=!studio?[target.x,target.y,target.z+.13]:id===10?
-   add(p,1.08*cos(.67+a*.41),-.37+.8*sin(a*.76),.84):
+   add(p,i===0?1.33+.11*cos(a):1.08*cos(.67+a*.41),-.28+.43*sin(a*.76),.74):
    add(p,([4,11,13,16].includes(id)?-1:1)*(.86+.14*sin(a*.5)),-.35+.23*sin(a*.76),.58)
   const centre=studio?add(p,0,.055,-.61):aim
   const altCentre=studio?add(p,0,-.15,.91):aim
@@ -720,6 +806,210 @@ export function nova(scene,studio,colors,accents,stones){
    const chest=rig?joint(rig.torso,0,.43,.247):p
    const head=rig?joint(rig.head,0,0,.17):add(p,0,.84)
    const hammer=id===4&&rig?.hammer?.visible?joint(rig.hammer,0,.4):null
+   if(rig?.castLight&&!quiet){
+    const {emitter,radiance,secondPalm}=rig.castLight
+    const intensity=strength*(id===10?.76*k+1.04*pulse((f-.21)/.31)**2:.48*pulse(f/.49)+(ult?1.82:1.26)*pulse((f-.273)/.24)**2)
+    if(intensity>emitter.w){
+     const center=secondPalm?hand(0):hammer||((id===3||id===5||i===1)?mid(hand(0),hand(1),.5):h)
+     emitter.set(center[0],center[1]+.08,center[2]+(studio?.2:-.24),intensity)
+     if(secondPalm)secondPalm.fromArray(hand(1))
+     radiance.setHex(secondPalm?0x02e642:c)
+    }
+   }
+   const shadow=s.dark||id===11||id===13||id===14||id===20&&rig?.getVoid?.()
+   if(!quiet&&(shadow||id===1||id===2||id===3||id===4||id===6||id===12||id===19)){
+    const tint=shadow?0x03020a:id===3?0x604c36:id===12?0xb2c8e6:id===6?0x510b45:id===1?0x1a092a:0x1c2432
+    for(const side of sides){
+     const palm=hand(side>0?1:0)
+     for(let j=0;j<(low?2:5);j++){
+      const u=frac(f*1.45+j*.386),b=j*2.4+side*a
+      const origin=id===3?ground:id===4||id===6?add(p,side*.68,.48,-.64):palm
+      const q=add(origin,side*(.08+.52*u+.16*cos(b)),u*.85+.19*sin(b),-.19+.17*cos(b))
+      mist(q,.25+.48*u,tint,pulse(u)*(shadow?.83:.44))
+      if((shadow&&id!==14)||id===2||id===6){
+       const ember=add(q,0,.14,.21)
+       const color=s.dark||id===13?0xc0061a:id===20?0x8a91a2:id===6?gold:0xff6a12
+       line(ember,add(ember,.043*cos(b),.095,.024),.021,color,pulse(u))
+      }
+     }
+    }
+   }
+   if(id===10){
+    const release=cl((f-.14)/.67),hit=pulse((f-.19)/.34)
+    const scale=.74+.24*k+.22*hit
+    const ember=(q,r,seed,height=r)=>{
+     mist(q,r,0x020011+(seed*37)%219,1.14,height,6)
+    }
+    const smoke=(q,r,seed,height=r)=>{
+     mist(q,r,0x040003+(seed*61)%229,1.17,height,9)
+    }
+    // The silhouettes absorb the backlight. Separate pockets of green break through.
+    for(const side of sides){
+     const j=side<0?0:1,palm=hand(j)
+     // Sweep away from the actual wrist. No screen-space clouds above the shoulders.
+     const elbow=rig?.arms?.[j]?.el
+     const forearm=elbow?joint(elbow):mid(chest,palm,.55)
+     const center=add(palm,0,.018,.058)
+     for(let m=0;m<(low?2:4);m++){
+      const b=j*2.4+m*1.56+a*.84
+      const strand=u=>{
+       const sweep=pulse(u)
+       return add(center,side*u*(.47+.35*cos(b))+.17*sin(6*u+b)*sweep,
+        u*.43*sin(b)+.12*sin(8*u+b)*sweep,.15*cos(5*u+b))
+      }
+      path(17,strand,.22+.045*sin(b),doomInk,.94,2)
+     }
+     for(let m=0;m<4;m++){
+      const u=.27+m*.23,seed=m+j*7
+      const q=add(mid(forearm,center,u),.038*sin(a+seed),.05*cos(a+seed),.06)
+      smoke(q,.18+.17*u,seed,.18+.19*u)
+      if(m===1)ember(q,.14,seed+9)
+     }
+     ember(add(center,0,0,.12),.27*scale,6+j)
+     if(i===2){
+      const boot=foot(j)
+      for(let m=3;m>=0;m--){
+       const q=add(boot,.08*sin(2*m+a),-.16-m*.22,.07)
+       smoke(q,.28+m*.05,4+m+j,.49)
+       if(m<3)ember(q,.21,m+16*j,.32)
+      }
+     }
+     if(i===3){
+      const gate=studio?[side*1.34,-1.37,-.52]:[side*2,.08,-.85]
+      for(let m=0;m<8;m++){
+       const b=m*D/8+a*.33
+       const q=pol(gate,.55,b,.28,.71)
+       smoke(q,.34,j*8+m,.36)
+       if(m%2===0){
+        const lift=frac(f*1.62+m*.32)
+        const tendril=u=>add(q,.14*sin(7*u+b),u*(.51+.65*lift),-.09*u)
+        path(16,tendril,.17,doomInk,.97,2)
+        ember(add(q,0,.06,.02),.23,j*8+m,.31)
+       }
+      }
+      arc(gate,.67+release*.42,a,4.2,.032,green,k,.18,.86,1)
+     }
+    }
+    if(i===0){
+     const end=mid(h,aim,ease(f*2.6))
+     const track=u=>add(mid(h,end,u),.055*sin(a+u*11),.087*cos(a+u*8)-.13*pulse(u),.024)
+     path(26,track,.21,doomInk,1,0)
+     const count=low?5:8
+     for(let j=0;j<count;j++){
+      const u=j/(count-1),q=track(u),r=(.25+.09*sin(j*3.67+a))*(1+u*(zoom-1))
+      smoke(q,r*1.19,j+5)
+     }
+     for(let j=0;j<5;j++){
+      const u=frac(f*1.53+.2*j),q=track(u)
+      ember(add(q,0,.07*sin(j+a),.061),.19*(1+u*(zoom-1)),j+11,.155)
+     }
+     ember(end,.29*zoom,13)
+    }else if(i===1){
+     const center=add(p,0,0,-.51)
+     for(let j=0;j<18;j++){
+      const b=j*D/18+a*.29,r=1.31+.07*sin(b*4+a)
+      const q=pol(center,r,b,1.04,.32)
+      smoke(q,.29+.045*sin(b*5),j)
+      if(j%3===0)ember(q,.215,j)
+     }
+     for(let j=0;j<6;j++)arc(center,1.14,a*.29+j*D/6,.68,.029,green,.72)
+    }
+    // Keep the existing glyphs secondary to the shadow cast.
+    power*=i===0?.026:i===1?.23:.32
+   }
+   if(id===14){
+    for(let j=0;j<6;j++){
+     const side=j%2?1:-1,root=hand(j%2)
+     const reach=u=>add(root,side*u*(.66+.28*sin(a+u*6+j)),.63*u*cos(j*2+a)+.19*sin(j+a+u*8),.23*sin(u*4+j))
+     path(18,reach,.22,0x030207,1,2)
+     path(18,u=>add(reach(u),0,.047*(1-u),.01),.019,0xc8d4e2,.76,2)
+    }
+   }
+   if(s.dark){
+    const ink=0x05020d,ruby=0xcd071e,violet=0x5a11d4
+    const focus=add(p,0,.08,-.61)
+    for(const side of sides){
+     const palm=hand(side>0?1:0)
+     for(let j=0;j<(low?3:5);j++){
+      const curl=u=>{
+       const b=side*(j*2.4+u*6.1-a*1.6),r=.09+.16*u
+       return add(palm,side*u*(.43+.1*j)+r*sin(b),r*cos(b)+u*(.32*sin(j*4)+.31),.22*sin(b+.8))
+      }
+      path(18,curl,.215,ink,1,2)
+      path(18,u=>add(curl(u),0,.046*(1-u)),.027,j%3?violet:ruby,.92,2)
+     }
+    }
+    if(i===0){
+     // Each of twelve attacks follows a broken, curved stave from its own palm.
+     for(let j=0;j<12;j++){
+      const side=j%2?1:-1,lane=Math.floor(j/2),palm=hand(j%2)
+      const u=cl((f-.038*lane)*1.58),b=side*(lane*.58+.34)
+      if(!u||u>=1)continue
+      const dest=studio?add(focus,side*(1.09+.14*sin(b)),1.06-.43*lane,.45):aim
+      const stave=v=>{
+       const q=pulse(v)
+       return add(mid(palm,dest,v),side*q*(.29+.14*sin(b+v*6)),q*(.48*cos(b)+.15*sin(a+b+v*9)),.54*q*cos(b))
+      }
+      const trail=v=>stave(u*(1-v*.89)),tip=stave(u)
+      path(22,trail,.235,ink,1,2)
+      path(22,v=>add(trail(v),0,.055*(1-v)),.062,lane%2?violet:ruby,.81,2)
+      if(!low)for(let m=0;m<4;m++)mist(trail(m*.17),.23-.027*m,ink,.79)
+      const size=.14*pulse(u)
+      const spike=pol(tip,size*1.34,b+a),left=pol(tip,size*.41,b+a+P/2),right=pol(tip,size*.41,b+a-P/2)
+      tri(spike,left,right,ink,.98)
+      line(left,spike,.033,ruby,.97)
+      line(right,spike,.028,violet,.84)
+      for(let n=0;n<3;n++){
+       const cinder=add(trail(.14+n*.19),.04*sin(j*n+a),.13*cos(b+n+a))
+       line(cinder,pol(cinder,.064,b+a+n),.016,n===1?ruby:violet,.85)
+      }
+     }
+     if(s.charged)for(let j=0;j<3;j++)arc(mid(h,aim,f),(.54+j*.29)*k,a+j,4.2,.052,j===1?ruby:c,.95)
+    }else if(i===1){
+     for(let j=0;j<8;j++){
+      const b=j*D/8+a,q=pol(focus,1.15,b,.81,.52)
+      mist(q,.35,ink,.94);loop(q,.1,.115,ink,1,1.2)
+      for(const sign of sides)glint(add(q,.055*sign,.023,.038),.069,ruby)
+      path(13,u=>pol(focus,1.15-u*.24,b-u*.72,.81,.52),.116,violet,.88,1)
+     }
+    }else if(i===2){
+     for(const side of sides){
+      const q=add(focus,side*(.53+.6*k),0)
+      arc(q,.41,-a,5.9,.06,c,.94,2.5)
+      for(let j=0;j<7;j++){
+       const tip=add(q,.27*sin(j*1.3),1.24-j*.37)
+       bolt(tip,add(tip,side*.38,-.36),.056,ruby,.94,j,5)
+      }
+     }
+    }else{
+     const sphere=studio?focus:mid(p,aim,.43),radius=(.32+1.29*pulse(f*1.25))*zoom
+     for(const side of sides){
+      const page=add(chest,side*.28,.11,studio?.23:-.23)
+      tri(chest,page,add(page,0,-.34),ink,1)
+      line(chest,page,.028,ruby,1)
+      for(let j=0;j<9;j++){
+       const q=add(sphere,(j-4)*.34*zoom,side*(radius+.65)*zoom)
+       const base=add(q,.27*zoom,0),tip=add(q,0,-side*(.22+.49*frac(j*.76))*zoom)
+       tri(q,base,tip,ink,.96);tri(tip,base,add(tip,.27*zoom,0),ink,.96)
+       line(q,tip,.032,ruby,.82)
+       line(tip,add(tip,.27*zoom,0),.018,violet,.96)
+       for(let w=1;w<4;w++){
+        const pane=add(mid(q,tip,w/4),.06*zoom,0)
+        line(pane,add(pane,.059*zoom,0),.023,w%2?ruby:c,.87)
+       }
+       if(j%3===1)line(add(tip,.11*zoom,0),add(tip,.11*zoom,-side*.21*zoom),.023,ruby,.96)
+      }
+     }
+     for(let j=0;j<14;j++){
+      const b=j*D/14+a
+      shard(pol(sphere,radius,b),.37*zoom,b+a,j%2?ruby:violet,.95)
+      bolt(pol(sphere,radius,b),sphere,.052,ruby,.8,j,6)
+     }
+     loop(sphere,radius*.31,radius*.64,ink,1)
+     loop(sphere,radius*.61,.08,ruby,1)
+    }
+    return
+   }
    accentsForCast(s,p,ground,aim,hand,foot,chest,head,f,road,low,quiet,studio,hammer)
    power*=studio?.73:.82
   }
@@ -899,30 +1189,30 @@ export function nova(scene,studio,colors,accents,stones){
    const rPalm=hand(0),lPalm=hand(1)
    const dst=studio?add(rPalm,-1.18,.12+.18*sin(a*.5),-.28):aim
    if(isVoidFx){
-    glint(rPalm,.19*zoom,amber,.45,a)
+    glint(rPalm,.19*zoom,white,.45,a)
     loop(add(rPalm,0,0,studio?-.15:0),.34+.18*k,.08,abyss,.88)
-    loop(add(rPalm,0,0,studio?-.15:0),.34+.16*k,.022,0x45267a,.65)
+    loop(add(rPalm,0,0,studio?-.15:0),.34+.16*k,.022,0x43485e,.65)
     if(i===0||i===1){
      for(let n=0;n<7;n++){
       const spread=(n-3)*.15,ang=a+n*1.05
       const bend=u=>add(mid(rPalm,dst,u),spread*(1+1.6*pulse(u)),pulse(u)*(.3*cos(ang)),-.18*u)
       const tip=cl(f*2.2-n*.04)
       path(20,v=>bend(v*tip),.145,abyss,.96,2)
-      path(20,v=>add(bend(v*tip),0,.012,0),.018,n%3?0x3a2066:amber,.7,2)
+      path(20,v=>add(bend(v*tip),0,.012,0),.018,n%3?0x242739:0xa3afcd,.7,2)
      }
      if(!studio)burst(dst,1.15*zoom,cl(f*1.8),abyss,.9,low?10:16,.3)
     }else if(i===2){
      for(let b=0;b<4;b++){
       const ang=b*P/2+a*.6
       arc(add(p,0,0,studio?-.55:0),1.1+.5*b,ang,2.4,.18,abyss,.94,.65,.45,1)
-      arc(add(p,0,0,studio?-.55:0),1.1+.5*b,ang+.15,2.1,.026,0x45267a,.72,.65,.45,1)
+      arc(add(p,0,0,studio?-.55:0),1.1+.5*b,ang+.15,2.1,.026,0x43485e,.72,.65,.45,1)
      }
     }else{
      const bg=studio?add(p,0,.05,-.65):p
      for(let j=0;j<10;j++){
       const b=j*D/10+a*.35,pos=pol(bg,1.45*ease(f)*zoom,b,.8,.5)
       line(bg,pos,.12,abyss,pulse(f)*.95)
-      line(bg,pos,.022,amber,pulse(f)*.68)
+      line(bg,pos,.022,white,pulse(f)*.68)
      }
      loop(bg,1.35*zoom*ease(f),.16,abyss,.92)
     }
@@ -1025,7 +1315,7 @@ export function nova(scene,studio,colors,accents,stones){
    if(id===17){
     for(const b of sides){
      const u=cl((f-(b>0?.19:0))*1.46)
-     slash(altCentre,1.56*zoom,b*.76,u,b===1?c:alt)
+     slash(altCentre,1.56*zoom,b*.76,u,b===1?c:white)
      const v=hand(b>0?1:0);glint(v,.39,c,k)
      if(id===17&&rig?.arms)for(let claw of rig.arms[b>0?1:0].claws){
       const tip=joint(claw.end);arc(add(tip,-b*.52,.17),.58,a*b,.89*b,.095,white,k)
@@ -1033,34 +1323,58 @@ export function nova(scene,studio,colors,accents,stones){
     }
    }
    if(id===2||id===10||id===5){
-    if(id===10)beam(h,aim,doomInk,.95,f,.24)
-    beam(h,aim,id===10?green:c,1,f,id===5?.145:id===10?.13:.21)
+    if(id===10)line(h,mid(h,aim,ease(f*3.4)),.21,doomInk,.9)
+    beam(h,aim,id===10?green:c,1,f,id===5?.145:id===10?.091:.21)
     if(id===5){
-     glyph(h,.56,a,0xffaa2e,.98);glyph(mid(h,aim,.42),.44*zoom,-a*1.3,c,.84);glyph(aim,.62*zoom,a*1.1,alt,.94)
-     bolt(h,aim,.16,0xffc354,.85,3,12)
+     glyph(h,.49,a,0xffaa2e,.85)
+     if(!studio)glyph(aim,.62*zoom,a*1.1,alt,.86)
+     for(let j of sides)path(24,u=>add(mid(h,aim,u),.13*sin(u*D+a)*j,.16*cos(u*D+a)*j,.09*pulse(u)),.042,0xffc354,.86,1)
     }
-    else if(id===10){for(let j=0;j<4;j++){const q=mid(h,aim,frac(f*2+.25*j));cell(q,.42,a+j,doomInk,.88,.18);cell(q,.33,a+j,green,.85,.06)}}
+    else if(id===10){
+     for(let j=0;j<3;j++){
+      const u=frac(f*1.85+j/3),q=mid(h,aim,u),r=.13+.105*pulse(u)
+      cell(q,r,a+j,doomInk,.54,.1);cell(q,r*.82,a+j,green,.79,.04)
+     }
+     for(const side of sides){
+      const twist=u=>add(mid(h,aim,u),0,.21*sin(9*u-a)*side,.17*cos(9*u-a)*side)
+      path(26,twist,.071,doomInk,.89,1)
+      path(26,u=>add(twist(u),0,.032*side),.032,green,.96,1)
+     }
+    }
     else{
      glint(h,.78,white);burst(aim,zoom*1.44,strike,blue,1,24,.44)
      for(let j of sides)line(add(h,.11*j),add(mid(h,aim,ease(f*3.4)),.14*j),.074,white,k)
      for(let j=0;j<3;j++)loop(mid(h,aim,frac(f*2.2+j/3)),.28+.18*k,.04,blue,.85)
     }
    }
-   if(id===3||id===9){
+   if(id===3){
+    const u=cl((f-.342)/.48),v=ease(u)
+    const focus=mid(hand(0),hand(1),.5)
+    const front=studio?add(focus,0,0,.55*v):mid(focus,aim,v)
+    const scale=studio?1:zoom
+    for(let j=0;j<3;j++){
+     const progress=cl((u-j*.082)*1.22)
+     if(progress<=0||progress>=1)continue
+     const radius=(.19+1.43*ease(progress))*scale
+     for(const dir of sides){
+      const start=dir*P/2-.97+.12*j
+      arc(front,radius,start,2.31,.086*scale,0x10291a,pulse(progress)*.76,.7,.18)
+      arc(front,radius*.975,start,2.28,.046*scale,j===1?white:c,pulse(progress),.7,.18)
+     }
+    }
+    if(u>0)burst(front,1.67*scale,u,c,.92,low?9:18,.85)
+   }
+   if(id===9){
     for(let j=0;j<3;j++){
      const u=cl(f*1.5-j*.16),v=mid(h,aim,ease(u*1.77))
-     if(id===3)for(let j of sides){
-      const b=add(v,j*(.27+u*.54),.47-u*.64)
-      shard(b,.43,j*1.3,c,pulse(u),.64,0x323736);bolt(h,b,.13,0xa4ff38,pulse(u),j,7)
-     }
-     else for(let b of sides){
+     for(let b of sides){
       const e=add(v,b*u*.73*zoom,-.18+j*.22)
       shard(e,.45,b*.68,0x9da3a9,pulse(u),.56,fire)
       line(e,add(e,b*.61,-.57),.098,fire,pulse(u),1)
      }
     }
     quake(ground,1.57*ease(f),f,c,.98);glint(h,.48,alt)
-    if(id===9)loop(h,.36,.044,fire,k*.9)
+    loop(h,.36,.044,fire,k*.9)
    }
    if(id===6){
     const v=mid(h,aim,ease(f*2.28))
@@ -1110,11 +1424,11 @@ export function nova(scene,studio,colors,accents,stones){
     for(let j=0;j<6;j++){
      const at=u=>pol(mid(h,aim,u),pulse(u)*(.54+j*.131),a+j*2.4+5*u)
      let v=cl(f*2.74-j*.12)
-     path(27,q=>at(v*q),.183,0x200c43,1,2)
-     path(27,q=>add(at(v*q),0,.048,0),.041,j%2?alt:blue,1,2)
+     path(27,q=>at(v*q),.183,0x050511,1,2)
+     path(27,q=>add(at(v*q),0,.048,0),.041,j%2?0x697887:white,.76,2)
      shard(at(v),.29,a+j,white,.75)
     }
-    burst(aim,zoom*1.1,f,0xf02b59,.88,16,.55)
+    burst(aim,zoom*1.1,f,0xb8cfe3,.88,16,.55)
    }
    if(id===15){
     web(aim,1.55*zoom*ease(f*2),.18,1)
@@ -1131,7 +1445,7 @@ export function nova(scene,studio,colors,accents,stones){
   }
   if(i===1){
    if(id===5){
-    const emerald=0x1dff7b,mint=0xa4ffd0
+    const emerald=0xff911b,mint=0xffe396
     seal(add(p,0,0,-.54),1.62,a,18,emerald,.96)
     seal(add(p,0,0,-.34),1.18,-a*1.4,12,mint,.85)
     for(const j of [0,1]){glyph(hand(j),.54,-a*1.2,emerald,.96);seal(hand(j),.38,a,6,mint,.88)}
@@ -1293,14 +1607,18 @@ export function nova(scene,studio,colors,accents,stones){
    }
    if(id===3||id===9){
     const place=studio?ground:add(ground,0,0,-1.13-6*release)
-    quake(place,(studio?2.15:3.9)*bloom,f,id===3?0x182b0c:0x220a04,.95)
-    quake(place,(studio?2.05:3.75)*bloom,f,c,.98)
-    loop(place,(studio?1.9:3.4)*ease(f),.15,id===3?0x16290a:0x220904,.88)
-    loop(place,(studio?1.88:3.36)*ease(f),.09,id===3?0x94ff47:fire,.94)
+    const fracture=id===3?cl((f-.335)/.55):f
+    if(fracture>0){
+     const crackRadius=id===3?ease(fracture*1.56):bloom
+     quake(place,(studio?2.15:3.9)*crackRadius,fracture,id===3?0x182b0c:0x220a04,.95)
+     quake(place,(studio?2.05:3.75)*crackRadius,fracture,c,.98)
+     loop(place,(studio?1.9:3.4)*ease(fracture),.15,id===3?0x16290a:0x220904,.88)
+     loop(place,(studio?1.88:3.36)*ease(fracture),.09,id===3?0x94ff47:fire,.94)
+    }
     arc(impact,size*(.7+1.1*ease(f)),a*1.4,4.2,.07,id===3?0x9cff4d:fire,pulse(f)*.88,.2,-.15,1)
     for(let j=0;j<16;j++){
      let b=j*D/16,r=(studio?1.58:2.55)*(.55+.47*release),q=pol(place,r,b,0,1)
-     const u=cl(f*1.54-(j%4)*.091),height=pulse(u)*(id===3?(studio&&sin(b)>0?.29:1.05):1.42)
+     const u=cl(fracture*1.54-(j%4)*.091),height=pulse(u)*(id===3?(studio&&sin(b)>0?.29:1.05):1.42)
      let e=add(q,.34*cos(b),height*(1.22+.94*frac(.32*j)),.28*sin(b))
      if(u>0&&u<1){
       tri(q,add(q,.30,0,.18),e,id===3?0x465931:0x763b25,.9)
@@ -1310,10 +1628,10 @@ export function nova(scene,studio,colors,accents,stones){
       else shard(add(e,0,.18),.21,b+3*a,0x7ca844,.98,.64)
      }
     }
-    for(let j of sides)path(20,u=>add(ground,j*(.65+.18*sin(65*u)),.06,-(studio?2:16)*release*u),.14,c,1)
+    for(let j of sides)path(20,u=>add(ground,j*(.65+.18*sin(65*u)),.06,-(studio?2:16)*release*u),.14,c,ease(fracture*5))
    }
    if(id===4||id===8){
-    const n=id===4?8:10
+    const n=id===4?(low?3:5):10
     if(id===4){
      for(let s=0;s<3;s++)arc(add(p,0,studio?1.9:3.1,-.3),size*(.75+.28*s),a*(s%2?-1.4:1.2),D*.78,.062,spectrum[(s*2)%7],pulse(f)*.92,.45,.35,1)
      seal(impact,size*1.48*ease(f*1.3),a*.35,12,c,pulse(f)*.92,0,1)
@@ -1339,41 +1657,25 @@ export function nova(scene,studio,colors,accents,stones){
     }
    }
    if(id===5){
-    // Shattering 3D kaleidoscopic Mirror Dimension: dual concentric bevelled glass prism rings + inward vortex + Eye of Agamotto!
-    const tilt=pulse(f)*.68,spinB=-a*.22,center=studio?impact:add(p,0,.55,-6.5)
-    glyph(center,1.48*size,-a,0xffa832,.96)
-    seal(center,.96*size,a*.6,14,0x36ff94,pulse(f)*.94,0,1)
-    loop(center,size*(.78+1.36*release),.074,0x7ce2ff,.9)
-    arc(center,size*1.68,-a*1.2,4.4,.054,0xffb844,pulse(f)*.88,.35,-.28,1)
-    for(let ring=0;ring<2;ring++){
-     const count=ring?10:12,rad=size*(ring?.95:1.62)*(.65+.55*ease(f*1.75))
-     const ang0=(ring?spinB:a*.18)
-     for(let j=0;j<count;j++){
-      const b=D*j/count+ang0,flip=j%2?1:-1
-      const cPos=pol(center,rad,b,1,.32)
-      const pw=(ring?.38:.54)*size,ph=(ring?.48:.68)*size
-      const twist=b+a*.32*flip+tilt*flip
-      const zWarp=.56*sin(a*1.4+j*1.1)*(ring?-.8:1)
-      const A=add(pol(cPos,pw,twist),0,0,zWarp)
-      const B=add(pol(cPos,ph,twist+1.12),0,0,-zWarp*.6)
-      const C=add(pol(cPos,pw,twist+2.74),0,0,zWarp*.45)
-      const E=add(pol(cPos,ph,twist+4.32),0,0,-zWarp*.75)
-      const glass=ring?(j%2?0x68d8ff:0xb288ff):(j%2?0x3b86e6:0x6e2494)
-      tri(A,B,C,glass,.62);tri(A,C,E,0x241046,.7)
-      line(A,B,.042,white,.92);line(B,C,.038,gold,.96);line(C,E,.036,0x92f0ff,.88);line(E,A,.042,gold,.92)
-      if(j%3===0)shard(pol(cPos,pw*.55,twist+a),.15*size,twist,0xd2f5ff,.92,.25,gold)
-      if(!ring&&j%2===0&&after>0)line(pol(center,rad*1.55*(1-.7*after),b),cPos,.044,0x8ef2ff,pulse(after)*.72)
+    // Two counter-wound bands tighten around the target on impact.
+    const center=studio?add(p,.14,0,-.54):aim
+    const radius=size*(1.66-.91*ease(release))
+    for(const sign of sides){
+     const palm=hand(sign<0?0:1)
+     glyph(palm,.57,-a*sign,0xffab52,.95)
+     const strand=u=>{
+      const angle=sign*(u*D*2.25+a*.5)
+      return add(center,cos(angle)*radius,(u-.5)*size*2.5+sin(angle)*.17,sin(angle)*radius)
      }
+     bolt(palm,strand(0),.08,0xff9428,.86,sign,8)
+     path(52,strand,.145,0xf07218,.96,1)
+     path(52,u=>add(strand(u),0,.055,0),.032,0xffbf59,1,1)
     }
-    for(let j of [0,1]){
-     const palm=hand(j)
-     glyph(palm,.6,a*(j?1:-1),0xffb236,.98)
-     bolt(palm,pol(center,1.25*size,j*P+a*.25),.085,0xffb844,.82,j,10)
-    }
+    seal(center,radius*.8,-a,12,0xffba42,pulse(f)*.86,0,1)
    }
    if(id===6){
-    for(let j=0;j<5;j++){
-     const b=P*.5+(j-2)*.63+a*.11,q=pol(add(p,0,-.31),1.47,b,.88,.23)
+    for(let j=0;j<6;j++){
+     const b=P*.5+(j-2.5)*.59+a*.11,q=pol(add(p,0,-.31),1.47,b,.88,.23)
      shard(q,.271,b+a,stones[j],1,.67)
      const g=studio?h:impact
      const track=u=>add(mid(q,g,u),.27*sin(b+u*9+a)*pulse(u),.17*cos(b+u*6)*pulse(u))
@@ -1470,8 +1772,9 @@ export function nova(scene,studio,colors,accents,stones){
    }
    if(id===13){
     seal(impact,size*1.48*ease(f*1.5),a*.28,12,red,pulse(f)*.85,0,1)
-    for(let j=0;j<3;j++){
-     const ang=j*D/3,v=cl((f-j*.071)*1.34)
+    const dragons=studio?3:(s.charges??3)
+    for(let j=0;j<dragons;j++){
+     const ang=j*D/dragons,v=cl((f-j*.071)*1.34)
      const at=u=>pol(studio?add(p,0,0,-.32):mid(p,aim,u),studio?1.31:1.42+1.4*pulse(u),ang+u*4.72,.9,.34)
      const q=at(v),b=ang+v*4.72
      let last=q,prev=q
@@ -1507,11 +1810,11 @@ export function nova(scene,studio,colors,accents,stones){
      for(let m=-9;m<=9;m++){
       const u=m/10,v=jaw(u),w=jaw(u+.1),tip=add(mid(v,w,.5),-.063*u,-j*(.21+.24*frac(.71*m))*size,.12)
       tri(v,w,tip,0xd6e5f3,.88);line(v,tip,.041,white,1)
-      tri(v,w,add(w,0,j*.31),0x210d31,.87)
+      tri(v,w,add(w,0,j*.31),0x030409,.87)
      }
-     path(27,u=>jaw(2*u-1),.149,0xf02b59,.95)
+     path(27,u=>jaw(2*u-1),.149,0xb8cfe3,.95)
     }
-    burst(impact,size*1.05,f,0xf02b59,.85,18,.6)
+    burst(impact,size*1.05,f,0xb8cfe3,.85,18,.6)
    }
    if(id===15){
     web(impact,1.86*size*bloom,a*.09,studio?.68:.54)
@@ -1553,8 +1856,8 @@ export function nova(scene,studio,colors,accents,stones){
    if(id===17){
     for(let j=0;j<6;j++){
      const u=cl(3.78*(f-.109*j)),b=j*2.4
-     slash(pol(altCentre,.31*size,b),1.58*size,b,u,j%2?gold:0xff6d22)
-     if(u>0&&u<1)burst(pol(altCentre,.52*size,b),size*.96,u,white,.94,13,.62)
+     slash(pol(altCentre,.31*size,b),1.58*size,b,u,j%2?white:0xd1e4f9)
+     if(u>0&&u<1)burst(pol(altCentre,.52*size,b),size*.96,u,0xff7d23,.94,13,.62)
     }
     if(after>.4)for(let j of sides)slash(altCentre,1.78*size,j*.79,cl((after-.4)*1.68),white)
    }
@@ -1562,5 +1865,5 @@ export function nova(scene,studio,colors,accents,stones){
   power=1
  }
 
- return {moving,reset,begin,bind,finish,travel,skill,cue,stats:()=>({vertices:n,triangles:l/3,overflow:over,finite:arr.subarray(0,n*9).every(Number.isFinite)})}
+ return {doomRay,moving,reset,begin,bind,finish,travel,skill,cue,stats:()=>({vertices:n,triangles:l/3,overflow:over,finite:arr.subarray(0,n*9).every(Number.isFinite)})}
 }

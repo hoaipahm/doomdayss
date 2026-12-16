@@ -47,6 +47,13 @@ export function castPose(rig,id,slot,f,scale){
  head.rotation.x-=pitch*beat*.61
  const heavy=id===3||id===9||id===14
  if(heavy)torso.position.y-=.064*load+.035*settle
+ if(id===3&&slot===0){
+  // Square the chest before the palms meet, with a short recoil into the hips.
+  const clap=Math.min(1,1.32*pulse(.368,.146))
+  aim(torso,.21,0,0,clap)
+  aim(head,-.12,0,0,clap)
+  torso.position.y-=.105*load+.086*settle
+ }
  if(id===3&&slot===3){torso.position.y-=.27*hit;torso.rotation.x+=.74*hit-.28*load;head.rotation.x-=.37*hit}
  if(id===1&&slot===2){torso.rotation.x+=.49*hit;head.rotation.x-=.34*hit}
  if(id===4&&slot===3){head.rotation.x-=.26*load;torso.rotation.z+=.17*beat}
@@ -113,6 +120,11 @@ export function castPose(rig,id,slot,f,scale){
   }
   if(id===10){
    const command=slot===3||slot===1
+   if(command){
+    aim(a,-1.1,s*.18,s*.96,wind)
+    aim(el,-1.15,0,0,wind)
+    aim(a,-1.36,s*.16,s*.58)
+   }
    a.rotation.x-=command?.5*beat:slot===2?-.55*hit:lead?.33*beat:0
    el.rotation.x+=(command?.45:.22)*hit
    a.rotation.y+=s*(command?.45:.21)*beat
@@ -161,6 +173,34 @@ export function castPose(rig,id,slot,f,scale){
     if(slot===0&&s>0){aim(a,-1.52-torso.rotation.x,0,.31);aim(el,-.12,0,0)}
     if(slot===1){a.rotation.z-=s*.45*wind;el.rotation.x-=.6*delayed}
     if(slot===3){aim(a,.29,0,s*.91);aim(el,-.29,0,0)}
+    break
+   case 3:
+    if(slot===0){
+     // Open both shoulders, clap at the contact beat, then recoil.
+     aim(a,-.82,0,s*1.26,wind)
+     const clap=Math.min(1,1.32*pulse(.368,.146))
+     aim(a,-1.166,0,-s*.431,clap)
+     aim(el,-.33,0,0,clap)
+     a.rotation.z+=s*.66*follow*(1-clap)
+     knee.rotation.x+=.24*wind+.18*follow
+    }else if(slot===1){
+     aim(a,-.56,0,s*.68)
+     aim(el,-1.44,-s*.27,0)
+    }else if(slot===2){
+     aim(a,s>0?-2.39:-1.1,0,s*.69)
+     aim(el,-.62,0,0)
+     leg.rotation.x-=s>0?.77*hit:.15*hit
+     knee.rotation.x+=s>0?.95*hit:.41*hit
+    }
+    break
+   case 4:
+    if(slot===0&&s<0){
+     aim(a,-2.63,0,-.72,wind)
+     aim(el,-.85,0,0,wind)
+     aim(a,-1.54-torso.rotation.x,.08,-.43)
+     aim(el,-.085,0,0)
+    }
+    if(slot===3&&s>0){aim(a,-.1,-.2,.95);aim(el,-.51,0,0)}
     break
    case 6:
     if(s>0){

@@ -48,7 +48,7 @@ export function cyclorama(scene){
  float seed=hash(floor(q));vec2 v=fract(q)-.5+.21*sin(seed*vec2(55.,77.));
  float star=1.-smoothstep(.004,.038,length(vec2(v.x-.49*v.y,v.y*.67)));
  col+=mix(tint,vec3(.98,.82,.42),step(.94,seed))*(.55+.42*sin(t*2.1+137.*seed))*star*step(.83,seed);}
- col*=1.-.68*smoothstep(.31,.73,length(px-.5));
+ col*=.46-.33*smoothstep(.27,.73,length(px-.5));
  gl_FragColor=vec4(col,1.);
  #include <colorspace_fragment>
  gl_FragColor.rgb+=.018*(hash(gl_FragCoord.xy)-.5);
@@ -81,6 +81,13 @@ export function stance(b,k,t,mix,accent,calm){
  const y=Math.sin(q)*scale,load=Math.sin(q-.78)*scale,weight=scale*accent
  const heavy=k===3||k===9||k===14,fast=k===1||k===15||k===17
  const dip=heavy?.24:fast?.16:.087,g=gestures[k]
+ // Shift weight onto the rear foot; keep the eyes tracking the viewer.
+ const lead=[1,-1,1,-1,1,-1,-1,1,-1,1,1,-1,1,-1,-1,1,1,-1,-1,1,1][k]
+ const open=(heavy?.16:fast?.26:hovering.has(k)?.12:.21)*mix*lead
+ torso.rotation.y+=open
+ head.rotation.y-=open*.82
+ torso.rotation.x+=mix*(fast?.095:heavy?.044:-.056)
+ head.rotation.x+=mix*(fast?-.05:.037)
  const yaw=load*.087+(gesture-.4*weight)*((k%2?1:-1)*.26)
  torso.rotation.y+=yaw;head.rotation.y-=yaw*.66
  head.rotation.x+=.074*y+.12*weight-.071*gesture
@@ -88,6 +95,12 @@ export function stance(b,k,t,mix,accent,calm){
  torso.rotation.x+=dip*(.52*y+weight-.68*gesture)
  if(hovering.has(k))b.root.position.y+=.057*load
  for(const [j,{a,el,s,leg,knee,foot}] of arms.entries()){
+  const forward=s===lead
+  a.rotation.z+=s*mix*(heavy?.17:fast?.095:.063)
+  a.rotation.x+=open*s*.58
+  el.rotation.x-=(forward?.095:.19)*mix
+  leg.rotation.x+=(forward?-.13:.11)*mix
+  knee.rotation.x+=mix*(forward?.13:.034)
   a.rotation.x+=g[j]*.68*gesture+.055*s*y
   a.rotation.z+=s*g[j+2]*.44*(gesture+.37*weight)
   el.rotation.x-=.32*gesture+.065*load
@@ -100,7 +113,11 @@ export function stance(b,k,t,mix,accent,calm){
    knee.rotation.x+=.86*dip*weight+.065*y
   }
  }
- if(hovering.has(k)||mix===0)return
+ plantFeet(b,k,mix)
+}
+export function plantFeet(b,k,mix){
+ const {arms}=b.model||b
+ if(hovering.has(k)||mix<=0)return
  const target=Math.max(...arms.map(ankleY))
  for(const L of arms){
   const {leg,knee,foot,s}=L

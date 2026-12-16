@@ -33,7 +33,7 @@ window.sim={
  check(beams.filter(b=>b.source&&b.ray.visible).length===2,'clone rays')
  step(.5);cast(0);check(bossLife===before-67,'early recast')
  step(.14);cast(2);step(1/60);check(fly>.99,'jet extension');cast(0);check(bossLife===before-134,'1s timer')
- step(5.5-1/60);cast(3);check(!charge&&bots<3.51&&bots>3.49,'cannot extend')
+ step(5.5-1/60);check(!charge&&bots<3.51&&bots>3.49,'legion clock')
  step(2.5);cast(1);cast(2);check(cds[1]===1&&cds[2]===1,'last second')
  step(1);animateActors(.016);check(!bots&&clones.every(c=>!c.root.visible)&&!charge,'ten seconds')
  cast(0);cast(1);cast(2);check(cds.join()==='3,4,4,0','normal restored')
@@ -77,31 +77,47 @@ window.sim={
  step(10);check(charge===5,'charge cap')
  pause();let prev=localStorage.doomRecord
  check(+prev>0,'score')
- begin(0,6);cast(1);damage('brute');check(energy&&barrier>0,'counter');cast(0);check(!energy,'counter spend')
- begin(1,6);cast(1);damage('wall');check(stored===28,'kinetic');cast(0);check(!stored,'consume')
+ begin(0,6);cast(1);damage('brute');check(energy&&barrier>0,'counter');cast(0);check(energy,'counter retained');cast(2);cast(3);check(!energy,'counter spend')
+ begin(1,6);cast(1);damage('wall');check(stored===28,'kinetic');cast(0);check(stored===28,'retain kinetic');cast(3);check(!stored,'consume')
+ begin(2,6);step(1.6);cast(0,true);check(energy===1&&mastery.exposed>elapsed,'charged lock')
+ cast(1);check(energy===0&&barrier===23,'allocate power')
  begin(2,6);cast(0);cast(2);check(energy===2,'reactor');cast(3);check(!energy,'unibeam')
- begin(3,6);step(2);health=91;cast(0);check(bossMax-bossLife===49,'rage')
- begin(4);cast(0);check(energy===1,'mjolnir');cast(2);check(!energy,'bifrost')
- begin(5);cast(2);check(energy===1,'portal');cast(0);check(!energy,'magic')
- begin(5,6);step(1.61);animateActors(.016)
- {
-  const s0=scroll,c0=bossTimer,w0=worldTime,hp0=maxHP-40,bx0=bossCache[6].root.position.x,by0=bossCache[6].root.position.y
-  health=hp0;cast(1)
-  check(cds[1]===9&&freezeTime===6&&flight===6&&barrier===30&&armour===6&&regenLeft===6,'strange E activation')
-  step(1.0);animateActors(.016);showObjects()
-  check(scroll===s0&&bossTimer===c0&&worldTime===w0,'strange time stop frozen world')
-  check(bossCache[6].root.position.x===bx0&&bossCache[6].root.position.y===by0,'strange boss frozen in place')
-  check(fly>.99&&hero.root.position.y>4.4,'strange E flight')
-  check(health===hp0+6,'strange continuous heal 1s')
-  damage('wall');check(health===hp0+6,'strange E flight immune')
-  cast(3);check(flight>4.9,'strange R preserves longer E flight')
-  step(5.05);animateActors(.016)
-  check(health===hp0+36&&!freezeTime&&!regenLeft&&!flight,'strange E full 6s heal and end')
-  step(.2);check(scroll>s0&&bossTimer<c0&&worldTime>w0,'strange time resume')
- }
- begin(6);for(let q=0;q<5;q++){cast(0);check(energy===(q+1)%5,'stones');step(3.1)}
+ begin(3,6);step(2);damage('wall');check(energy===1,'rage');cast(1,true);check(!energy,'rage healing')
+ begin(4);cast(0);check(energy===1,'mjolnir');cast(0);check(energy===2&&!mastery.expires,'recall');cast(3);check(!energy,'storm')
+ begin(5,6);step(1.61);cast(1)
+ check(cds[1]===7&&barrier===45&&armour===3,'Seraphim')
+ grace=0;damage('wall');check(energy===2&&mastery.stagger>elapsed,'perfect counter')
+ cast(2);check(flight===1.6&&mastery.portal>elapsed,'portal')
+ cast(2);check(!mastery.portal&&lane===mastery.anchor,'return through portal')
+ const seals=energy;cast(0,true);check(energy===seals+1&&mastery.exposed>elapsed,'charged bolt')
+ cast(3);check(!energy&&mastery.mirror>elapsed&&mastery.stagger>elapsed,'mirror dimension')
+ begin(5);energy=5;cast(3,true);check(!mastery.ritual&&energy===5,'require six seals')
+ energy=6;pressSkill(3,'r');holds.get('r').start-=1210;releaseSkill('r')
+ check(mastery.ritual===3&&!energy,'open book')
+ step(1);fx.begin(t,false,false);animateActors(.1);fx.finish()
+ check(mastery.ritual>0&&!hero.root.userData.corrupt,'ritual in progress')
+ step(2.1);check(mastery.corrupt&&hero.root.userData.corrupt,'dark form')
+ cast(2);const anchor=mastery.anchor
+ cast(0,true);cast(1);check(mastery.echoAt&&mastery.copiedWard&&mastery.souls===8,'double cast')
+ fx.begin(t,false,false);animateActors(.1);fx.finish()
+ check(dreamDouble.root.visible,'visible double')
+ cast(2);check(lane===anchor&&mastery.swapped,'swap')
+ step(.3);check(!mastery.echoAt,'delayed note')
+ cast(3);check(!mastery.corrupt&&!hero.root.userData.corrupt&&cds[3]===22,'incursion')
+ begin(5);switchSorcery(true);health=1;step(.05);check(!mastery.corrupt,'low health reversion')
+ begin(5);switchSorcery(true);mastery.until=elapsed+.01;step(.05);check(!mastery.corrupt,'expired')
+ begin(6);cast(3);check(!uses[3]&&!cds[3],'locked snap')
+ cast(0);step(3.1);cast(0);check(mastery.mask===1,'duplicate pair')
+ cast(2);cast(1);check(mastery.mask===7&&stoneSeen.size===6,'six stones')
+ for(let j=0;j<2;j++)events[j]={...events[j],bad:[-1,1],type:['drone','wall'],safe:0,lives:[8,18]}
+ for(const row of events.slice(2)){row.bad=[];row.type=[];row.lives=[]}
+ cast(3);check(!mastery.mask&&uses[3]===1,'snap consumed')
+ check(events.reduce((n,e)=>n+e.bad.length,0)===2,'snap halves non-boss targets')
+ begin(10,6);charge=5;cast(3);cast(3);check(!bots&&uses[3]===2,'early detonation')
  begin(7);cast(1);check(barrier===22,'sun')
- begin(8);cast(0);check(energy===1,'omens');cast(3);check(!energy,'tempest')
+ cast(2);move(-1);move(1);check(mastery.feathers===2,'unique feather lanes')
+ move(1);check(mastery.feathers===3,'third feather');cast(3);check(!barrier&&!mastery.feathers,'corona discharge')
+ begin(8);lane=omenLane();cast(0);check(energy===2,'omens');cast(3);check(!energy,'tempest')
  begin(9);cast(1);cast(2);check(!barrier,'iron drive')
  // Fresh encounters for early recasts, cooldown expiry, and guard/flight outcomes.
  for(let h=11;h<20;h++){
@@ -111,7 +127,7 @@ window.sim={
  cast(i)
  check(uses[i]===1&&cds[i]===s.cd&&cdMax[i]===s.cd,'cd start '+h+'/'+i)
  if(s.power)check(enemy-bossLife===dealt(s.power,s.type,13),'base damage')
- if(s.heal)check(health===hp+s.heal,'recovery')
+ if(s.heal)check(health===hp+(h===14?12:s.heal),'recovery')
  if(s.guard)check(barrier===s.guard&&armour===s.time,'shield')
  if(s.dash||s.fly){damage('brute');check(hp===health,'evade')}
  step(s.cd-.055);cast(i);check(uses[i]===1,'early recast')
@@ -134,10 +150,10 @@ window.sim={
  }
  if(h===19){
  cast(0);cast(2);step(2.4);cast(0);check(energy===3,'drone assembly')
- health=maxHP-40;cast(1);check(health===maxHP-7&&!energy&&barrier===26,'repair')
+ health=maxHP-40;cast(1);check(health===maxHP-22&&energy===2&&barrier===26,'repair')
  begin(h,13);step(1.6);health=1;energy=3;damage('brute')
  check(health===32&&!energy&&grace===1,'backup')
- const before=bossLife;energy=3;cast(3);check(before-bossLife===dealt(131,2,13)&&!energy,'imperative')
+ const before=bossLife;energy=3;cast(3,true);check(before-bossLife===dealt(170,2,13)&&!energy,'imperative')
  continue
  }
  if(h===16){
@@ -146,7 +162,7 @@ window.sim={
  check(energy===2&&health===health0&&barrier<40,'block adds metal')
  step(2.65);cast(0);check(energy===3,'metal cap')
  const before=bossLife
- cast(3);check(!energy&&slow===2&&before-bossLife===dealt(128,2,13),'EMP burst')
+ cast(3);check(!energy&&slow===2&&before-bossLife===dealt(134,2,13),'EMP burst')
  begin(16,13);step(1.61);cast(2)
  const oldScore=score
  for(let n=0;n<95;n++){lane=events[0].safe===1?-1:1;t+=1/60;update(1/60)}
@@ -158,7 +174,7 @@ window.sim={
  health-=50;cast(1);step(1.05)
  check(health===maxHP-43,'active healing')
  damage('wall');const wounded=health
- step(3.01);check(health===wounded+21&&regenLeft===0,'healing through damage')
+ step(3.01);check(health===wounded&&regenLeft===0,'damage interrupts healing')
  for(const e of events)e.medkit=false
  damage('wall');const wounded2=health
  step(3.84);check(health===wounded2,'passive delay '+[health,wounded2,restTime,regenTick])
@@ -169,18 +185,21 @@ window.sim={
  continue
  }
  if(h===12){cast(0);cast(1);cast(2)}
- else{for(let j=0;j<3;j++){cast(0);if(j<2)step(kit.skills[0].cd+.04)}}
+ else if(h===15){lane=0;cast(2);move(-1);move(1);move(1)}
+ else{for(let j=0;j<3;j++){lane=j-1;cast(0);if(j<2)step(kit.skills[0].cd+.04)}}
  check(energy===3,'passive stack '+h)
  if(h===15)cast(2)
  health=maxHP-30
  const before=bossLife
  cast(3)
  const ult=kit.skills[3]
- check(energy===0&&before-bossLife===dealt(ult.power+[42,0,30,27,36][h-11],ult.type,13),'passive impact '+h)
+ check(energy===0&&before-bossLife===dealt(ult.power+[48,42,63,45,48][h-11],ult.type,13),'passive impact '+h)
  if(h===12||h===15)check(cds[0]===0,'Q refund')
  if(h===12||h===14)check(health===maxHP-(h===12?6:9),'passive healing')
- if(h===13)check(barrier===18&&armour===4,'abyss shield')
+ if(h===13)check(!mastery.mask&&mastery.stagger>elapsed,'dragons consume nests')
  }
+ begin(20);cast(3);cast(0);cast(1);cast(2);check(mastery.stability===1&&voidForm,'void reserves')
+ cds[0]=0;cast(0);check(!voidForm&&!mastery.stability&&cds[3]===12,'forced reversion')
  begin(20,13);step(1.6)
  const hpBefore=health;grace=0;damage('wall')
  check(hpBefore-health===Math.max(1,Math.round(dealt(enemyStats.wall[1],enemyStats.wall[2],20)*.65)),'sentry 35% DR')
@@ -188,8 +207,8 @@ window.sim={
  const bBefore=bossLife
  cast(0);check(bBefore-bossLife===dealt(42,2,13),'sentry solar beam')
  const hpMid=health;cast(1);check(barrier===45&&armour===3.5&&health===Math.min(maxHP,hpMid+18),'sentry rebuild')
- cast(2);check(flight===2.3&&bossLife===bBefore-dealt(42,2,13)-dealt(28,2,13),'sentry flight')
- cast(3);check(voidForm&&hero.getVoid()&&cds[3]===12&&cds[0]===0&&cds[1]===0&&cds[2]===0,'void transform + 12s CD + reset')
+ cast(2);check(flight===2.3&&bossLife===bBefore-dealt(42,2,13)-dealt(52,2,13),'sentry flight')
+ cast(3);check(voidForm&&hero.getVoid()&&cds[3]===1.5&&cds[0]===0&&cds[1]===0&&cds[2]===0,'void transform + 1.5s CD + reset')
  health=maxHP-20
  const vBoss0=bossLife,bounty0=bounty
  events[0]={id:99,at:scroll+8,safe:1,bad:[0,-1],type:['wall','brute'],lives:[enemyStats.wall[0],enemyStats.brute[0]],medkit:false}

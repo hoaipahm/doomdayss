@@ -1,5 +1,5 @@
 import {g,pi,tau,sides,sculpt,patch,lock,cord,oval,cube,jewel,disk,ring,band,bake,black,onyx,gold,bronze,silver,steel,white,crimson,sky,metal,skin,light,hair,fabric,leather} from './tailor.js'
-export const gems=[0xaf45ff,0x278cff,0xff2342,0x21fa82,0xffd628]
+export const gems=[0xaf45ff,0x278cff,0xff2342,0x21fa82,0xffd628,0xff812b]
 export function star(p,x,y,z,r,c=white){
  let pts=Array.from({length:10},(_,i)=>[x+Math.sin(i*pi/5)*r*(i%2?.43:1),y+Math.cos(i*pi/5)*r*(i%2?.43:1)])
  patch(p,c,pts,z,.013,metal,.002)
@@ -87,7 +87,8 @@ export function hands(wrist,s,k,flesh,glove){
  cube(bone,titan?gold:c,0,-len*.55,-r*.81,r*1.44,len*.63,.011,metal)
  }else if(bare&&n===2)oval(bone,k===3?0x719948:0xe3ad90,0,-.021,-.015,.01,.013,.003,skin)
  }
- cord(palm,k===3?0x2d5b1d:bare?crease:steel,[[x,-.128,-.044],[x*.81,-.087,-.049],[x*.49,-.028,-.046]],k===3?.0032:bare?.0016:.003,m)
+ if(k===3)lock(palm,0x436339,[[x,-.128,-.029],[x*.78,-.094,-.04],[x*.52,-.048,-.041],[x*.28,-.017,-.038]],.004,skin)
+ else cord(palm,bare?crease:steel,[[x,-.128,-.041],[x*.81,-.087,-.045],[x*.49,-.028,-.042]],bare?.0016:.003,m)
  if(doc&&s<0&&(j===1||j===0))band(finger,gold,-.025,.022,.01,.022)
  if(claw||k===14||k===13)lock(tip,silver,[[0,-.018,-.008],[0,-.096,.008],[s*.005,-.147,.052]],.016,metal,1)
  fingers.push({finger,mid,tip})
@@ -108,8 +109,8 @@ export function hands(wrist,s,k,flesh,glove){
  }
  ring(back,gold,0,-.042,.067,.041,.006)
  ring(back,black,0,-.042,.068,.036,.003)
- for(let i=0;i<5;i++){
- const x=i===4?0:(i-1.5)*.044,y=i===4?-.042:-.116+Math.abs(x)*.184,r=i===4?.03:.018
+ for(let i=0;i<6;i++){
+ const x=i>=4?0:(i-1.5)*.044,y=i===5?.026:i===4?-.042:-.116+Math.abs(x)*.184,r=i===4?.03:.018
  disk(back,black,x,y,.059,r+.005,.018);ring(back,0xffd779,x,y,.074,r+.001,.004)
  const slot=g(back,x,y,.077,'Infinity '+i)
  oval(slot,gems[i],0,0,0,r*.91,r,.016,light)
@@ -128,10 +129,10 @@ export function hands(wrist,s,k,flesh,glove){
  }
  const center=g(hand,0,-.089,.061,'palm focus')
  return {hand,glyph,stones,fingers,thumb,center,flex(t,power,pose=1){
- const spread=open?pose:0
+ const spread=open||k===3?pose:0
  for(let j=0;j<4;j++){
  const {finger,mid,tip}=fingers[j]
- const gesture=doc?(s>0?[.045,.06,.79,.19]:[.08,.066,.48,.76])[j]:k===20?[.02,.01,.02,.04][j]:claw?.33:im?.035:doom?[.15,.21,.31,.4][j]:.16
+ const gesture=k===3?.074:doc?(s>0?[.045,.06,.79,.19]:[.08,.066,.48,.76])[j]:k===20?[.02,.01,.02,.04][j]:claw?.33:im?.035:doom?[.15,.21,.31,.4][j]:.16
  const bend=grip?.87:1-spread+spread*gesture
  const wave=spread*.047*Math.sin(t*2.8+s*1.38+j*.73)
  finger.rotation.z=s*spread*([.2,.061,-.105,-.288][j])*(.78+.27*power)

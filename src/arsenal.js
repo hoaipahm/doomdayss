@@ -18,62 +18,69 @@ const skill=(name,short,cd,power,type,fx,text,extra={})=>({name,short,cd,power,t
 // name, identity, HP, default world, four powers
 export const kits=[
  ['Captain America','Tiên phong',150,1,[
- skill('Shield Ricochet','Toss',2.7,33,0,'disc','Ném khiên nảy xuyên hàng địch gần nhất.'),
- skill('Vibranium Guard','Guard',5,0,0,'guard','Đỡ tối đa 42 sát thương trong 3 giây.',{guard:42,time:3}),
- skill('Charging Strike','Rush',5.2,23,0,'rush','Lao tới và miễn sát thương trong 1,2 giây.',{dash:1.2}),
- skill('Final Stand','Rally',10,78,0,'star','Quét hai hàng địch, hồi 14 HP.',{rows:2,heal:14})]],
+ skill('Shield Ricochet','Toss',2.7,33,0,'disc','Khiên xuyên hai hàng, thêm 16 sát thương khi có lệnh.'),
+ skill('Vibranium Guard','Guard',5,0,0,'guard','Chặn 42 sát thương trong 3 giây. Canh sát đòn để lấy lệnh.',{guard:42,time:3}),
+ skill('Charging Strike','Rush',5.2,23,0,'rush','Dùng trong 2,2 giây sau Q để bắt khiên, phá hố và đánh dấu.',{dash:1.2}),
+ skill('Final Stand','Rally',10,78,0,'star','Hồi 14 HP. Có lệnh sẽ ngắt boss, mạnh hơn sau khi bắt khiên.',{rows:2,heal:14})]],
  ['Black Panther','Sát thủ',112,3,[
- skill('Vibranium Claws','Claws',2.1,28,0,'slash','Cào xuyên hàng địch bằng vuốt Vibranium.'),
- skill('Kinetic Suit','Absorb',5.2,0,2,'guard','Chặn 30 sát thương trong 3 giây và tích động năng.',{guard:30,time:3,store:true}),
- skill('Shadow Pounce','Pounce',4.6,24,0,'rush','Nhảy vồ, miễn sát thương 1,1 giây. Tiêu động năng để hồi ngay Q.',{dash:1.1}),
- skill('Kinetic Release','Nova',9,65,2,'nova','Quét hai hàng. Nếu có động năng, quét ba hàng và làm chậm 1,15 giây.',{rows:2})]],
+ skill('Vibranium Claws','Claws',2.1,28,0,'slash','Rạch dấu trong 5 giây, giúp đòn sau xuyên kháng.'),
+ skill('Kinetic Suit','Absorb',5.2,0,2,'guard','Hấp thụ 30 sát thương trong 3 giây để nạp động năng.',{guard:30,time:3,store:true}),
+ skill('Shadow Pounce','Pounce',4.6,24,0,'rush','Vồ vào dấu để tăng 18 sát thương và vồ lại sau 0,48 giây.',{dash:1.1}),
+ skill('Kinetic Release','Nova',9,65,2,'nova','Xả động năng, mở rộng tối đa ba hàng nữa và làm chậm.',{rows:2})]],
  ['Iron Man','Xạ thủ',126,5,[
- skill('Repulsor','Pulse',2.4,29,2,'laser','Bắn xung từ lòng bàn tay. Khi đang bay, xuyên hai hàng.'),
- skill('Nanotech Shell','Repair',6,0,2,'guard','Hồi 12 HP và tạo 23 khiên trong 3 giây.',{guard:23,time:3,heal:12}),
- skill('Jet Boost','Boost',5,0,2,'flight','Bay vượt chướng ngại trong 2,4 giây.',{fly:2.4}),
- skill('Unibeam','Unibeam',9,108,2,'ray','Bắn xuyên ba hàng địch bằng tia năng lượng từ ngực.',{rows:3})]],
+ skill('Repulsor','Pulse',2.4,29,2,'laser','Giữ 0,35 giây hoặc bắn khi bay để khóa hai hàng và đánh dấu.'),
+ skill('Nanotech Shell','Repair',6,0,2,'guard','Dùng một vạch để hồi 12 HP và tạo 23 khiên. Hết điện chỉ còn 12 khiên.',{guard:23,time:3,heal:12}),
+ skill('Jet Boost','Boost',5,0,2,'flight','Bay 2,4 giây và nạp một vạch điện.',{fly:2.4}),
+ skill('Unibeam','Unibeam',9,108,2,'ray','Mỗi vạch thêm 15 sát thương. Đủ ba vạch xuyên năm hàng và phá hố.',{rows:3})]],
  ['Hulk','Đấu sĩ',182,4,[
- skill('Heavy Fist','Punch',3.2,43,0,'slam','Đấm vỡ hàng đầu.'),
- skill('Gamma Recovery','Regen',8,0,0,'heal','Hồi 27 HP bằng năng lượng gamma.',{heal:27}),
- skill('Meteor Leap','Leap',5.6,21,0,'jump','Bật nhảy qua vật cản trong 1,6 giây.',{fly:1.6}),
- skill('World Breaker','Smash',12,83,0,'quake','Đập vỡ hai hàng địch và cả hố sâu.',{rows:2,crush:true})]],
+ skill('Thunderclap','Clap',3.2,43,0,'slam','Vỗ tay quét hai hàng, đẩy lùi đòn boss và đập vỡ hố.'),
+ skill('Gamma Recovery','Regen',8,0,0,'heal','Hồi 18 HP. Giữ 0,35 giây để đổi một Nộ lấy 47 HP.',{heal:27}),
+ skill('Meteor Leap','Leap',5.6,21,0,'jump','Nhảy 1,6 giây, phá hố và tích Nộ khi đập vỡ vật cản.',{fly:1.6}),
+ skill('World Breaker','Smash',12,83,0,'quake','Mỗi Nộ thêm một hàng và 20 sát thương. Đầy Nộ ngắt boss.',{rows:2,crush:true})]],
  ['Thor','Thần sấm',146,1,[
- skill('Mjolnir Throw','Hammer',3,36,0,'hammer','Phóng Mjolnir xuyên hàng đầu.'),
- skill('Storm Ward','Ward',5.7,0,1,'guard','Chặn 36 sát thương trong 3 giây.',{guard:36,time:3}),
- skill('Bifrost','Bifrost',5.5,17,1,'flight','Bay lên theo cầu vồng Bifrost trong 2 giây.',{fly:2}),
- skill('God of Thunder','Storm',10,78,1,'bolt','Gọi sét đánh ba hàng địch.',{rows:3})]],
+ skill('Mjolnir Throw','Hammer',3,36,0,'hammer','Bấm Q lần nữa trong 2,4 giây để gọi về, đánh thêm hai hàng.'),
+ skill('Storm Ward','Ward',5.7,0,1,'guard','Chắn 36 sát thương. Búa ở xa sẽ quay về đánh địch.',{guard:36,time:3}),
+ skill('Storm Ride','Ride',5.5,17,1,'flight','Bay 2 giây. Dùng khi búa ở xa để tăng lực và tích điện.',{fly:2}),
+ skill('God of Thunder','Storm',10,78,1,'bolt','Sét thêm 19 sát thương mỗi nấc. Có điện sẽ ngắt boss.',{rows:3})]],
  ['Doctor Strange','Pháp sư',108,3,[
- skill('Bolts of Balthakk','Bolts',2.4,31,1,'magic','Phóng ấn phép vào hàng đầu.'),
- skill('Eye of Agamotto','Time Stop',9,0,1,'guard','Ngưng đọng thời gian khiến mọi thứ xung quanh, quái và boss đứng im, bay trên áo choàng 6 giây, tạo khiên 30 và hồi 6 HP mỗi giây.',{freeze:6,fly:6,guard:30,time:6,regen:6,regenHeal:3,regenStep:.5}),
- skill('Sling Ring','Portal',5,12,1,'portal','Xuyên qua mọi hiểm họa trong 1,6 giây.',{dash:1.6}),
- skill('Mirror Dimension','Mirror',10,165,1,'mirror','Tạo thế giới gương hút sạch quái vật, gây 165 sát thương lên boss và bay 4,2 giây.',{rows:6,slow:2.5,fly:4.2,crush:true,mirrorVortex:true})]],
+ skill('Bolts of Balthakk','Bolts',2.5,38,1,'magic','Xuyên 2 hàng. Giữ 0,8 giây để phá giáp, gây 76 sát thương. Trúng boss +1 ấn.',{rows:2}),
+ skill('Shield of the Seraphim','Shield',7,0,1,'seraphim','45 khiên trong 3 giây. Đỡ chuẩn phản 150%, choáng 1,5 giây và +2 ấn.',{guard:45,time:3}),
+ skill('Gateway of Kamar-Taj','Gate',6,35,1,'portal','Né qua cổng +1 ấn, trả đạn. Bấm lại trong 2 giây để quay về.',{dash:1.6,fly:1.6}),
+ skill('Mirror Dimension','Mirror',16,165,1,'mirror','Trói và làm chậm 80% trong 4 giây. Thêm 15 mỗi ấn. Đủ 6 ấn, giữ R để hóa thân.',{rows:4,crush:true})]],
  ['Thanos','Titan',156,3,[
- skill('Power Stone','Power',3,37,3,'nova','Phóng năng lượng vũ trụ vào hàng đầu.'),
- skill('Reality Stone','Reality',6,0,3,'guard','Bẻ cong thực tại để chặn 34 sát thương trong 3 giây.',{guard:34,time:3}),
- skill('Space & Time','Warp',5.8,17,3,'portal','Miễn sát thương 1,3 giây và làm chậm 2 giây.',{dash:1.3,slow:2}),
- skill('Five-Stone Convergence','Gauntlet',12,94,3,'stones','Kết hợp 5 viên đá, xóa ba hàng địch và hố sâu.',{rows:3,crush:true})]],
+ skill('Power & Mind','Power',3,37,3,'nova','Khóa mục tiêu và xuyên hai hàng. Tăng sức mạnh cú búng tay.'),
+ skill('Reality & Soul','Reality',6,0,3,'guard','Biến tường, cổng và quái giả dạng hàng đầu thành khiên.',{guard:34,time:3}),
+ skill('Space & Time','Warp',5.8,17,3,'portal','Bước sang làn an toàn, miễn đòn 1,3 giây và làm chậm 2 giây.',{dash:1.3,slow:2}),
+ skill('Infinity Snap','Snap',12,94,3,'stones','Tiêu sáu viên, xóa nửa số mục tiêu thường và ngắt boss.',{rows:3,crush:true})]],
  ['Solar Regent','Sứ giả',120,2,[
- skill('Dawn Spear','Spear',2.5,29,2,'laser','Phóng thương mặt trời xuyên hàng đầu.'),
- skill('Solar Renewal','Sunrise',7,0,2,'heal','Hồi 22 HP.',{heal:22}),
- skill('Wing Flare','Wings',5,15,2,'flight','Bung cánh bay trong 2 giây.',{fly:2}),
- skill('Solar Eclipse','Flare',10,87,2,'ray','Thiêu đốt hai hàng địch.',{rows:2})]],
+ skill('Dawn Spear','Spear',2.5,29,2,'laser','Ghim thương 5 giây để R thêm 17 sát thương.'),
+ skill('Solar Renewal','Sunrise',7,0,2,'heal','Hồi 22 HP. Phần dư tạo nhật hoa.',{heal:22}),
+ skill('Wing Flare','Wings',5,15,2,'flight','Bay 2 giây. Cất cánh và đổi làn tạo tối đa ba lông vũ.',{fly:2}),
+ skill('Solar Eclipse','Flare',10,87,2,'ray','Tiêu khiên và lông vũ. Mỗi lông thêm một hàng và 14 sát thương.',{rows:2})]],
  ['Storm Oracle','Thuật sư',110,5,[
- skill('Hex Spark','Spark',2.3,30,1,'bolt','Gọi tia chớp tím đánh hàng đầu.'),
- skill('Astral Veil','Veil',5.5,0,1,'guard','Chặn 32 sát thương trong 3 giây.',{guard:32,time:3}),
- skill('Ghost Walk','Ghost',5,12,1,'portal','Miễn sát thương 1,4 giây.',{dash:1.4}),
- skill('Star Tempest','Tempest',10.5,89,1,'mirror','Gọi bão sao trên ba hàng địch.',{rows:3})]],
+ skill('Hex Spark','Spark',2.3,30,1,'bolt','Tích một ấn, hoặc hai nếu đánh đúng làn báo trước.'),
+ skill('Astral Veil','Veil',5.5,0,1,'guard','Chắn 32 sát thương, báo trước hai làn an toàn. Đỡ chuẩn thêm một ấn.',{guard:32,time:3}),
+ skill('Ghost Walk','Ghost',5,12,1,'portal','Xuyên địch 1,4 giây. Có ấn sẽ thêm một hàng và 30 sát thương.',{dash:1.4}),
+ skill('Star Tempest','Tempest',10.5,89,1,'mirror','Mỗi ấn thêm 16 sát thương. Đủ ba ấn ngắt đòn boss.',{rows:3})]],
  ['Iron Colossus','Đỡ đòn',170,2,[
- skill('Iron Crush','Crush',3.3,42,0,'slam','Giáng nắm đấm thép xuống hàng đầu.'),
- skill('Bulwark','Wall',6,0,0,'guard','Chặn 48 sát thương trong 3 giây.',{guard:48,time:3}),
- skill('Overdrive','Drive',5.2,18,0,'rush','Húc thẳng, miễn sát thương trong 1,2 giây.',{dash:1.2}),
- skill('Seismic Fault','Quake',11,84,0,'quake','Tạo địa chấn phá hai hàng địch và hố sâu.',{rows:2,crush:true})]],
+ skill('Iron Crush','Crush',3.3,42,0,'slam','Trong 5 giây sau F, đánh thêm một hàng và 20 sát thương.'),
+ skill('Bulwark','Wall',6,0,0,'guard','Tạo 48 khiên trong 3 giây. Đứng nguyên làn để tăng 9 khiên mỗi giây.',{guard:48,time:3}),
+ skill('Overdrive','Drive',5.2,18,0,'rush','Húc xuyên hàng chắn. Một nửa khiên chuyển thành sát thương.',{dash:1.2}),
+ skill('Seismic Fault','Quake',11,84,0,'quake','Kích nổ mỗi vết nứt thêm 20 sát thương và ngắt boss.',{rows:2,crush:true})]],
  ['Doctor Doom','Pháp sư công nghệ',132,0,[
- skill('Arcane Beam','Beam',3,39,1,'doom','Bắn tia phép. Mỗi bản sao bắn thêm 35% sát thương.'),
- skill('Force Field','Shield',4,0,2,'guard','Tạo 24 khiên trong 2,4 giây. Mỗi bản sao thêm 8 khiên.',{guard:24,time:2.4}),
- skill('Jet Flight','Flight',4,0,2,'flight','Bay 1,8 giây. Doombot cùng bay và nhặt Rune ở hai làn còn lại.',{fly:1.8}),
- skill('Doombot Legion','Bots',6,0,2,'bots','Gọi hai bản sao trong 10 giây. Ba chiêu đầu hồi ngay, sau đó chỉ mất 1 giây mỗi lần dùng.',{bots:10})]]
+ skill('Arcane Beam','Beam',3,39,1,'doom','Máy bắn chéo xuyên kháng. Đòn bị chặn nạp thêm lực cho tia kế.'),
+ skill('Force Field','Shield',4,0,2,'guard','Tạo 24 khiên trong 2,4 giây. Mỗi máy thêm 8 khiên.',{guard:24,time:2.4}),
+ skill('Jet Flight','Flight',4,0,2,'flight','Bay 1,8 giây. Có máy sẽ đổi sang làn an toàn và nhặt Rune mọi làn.',{fly:1.8}),
+ skill('Doombot Legion','Bots',6,0,2,'bots','Gọi máy 10 giây, làm mới Q/E/F. Tự hủy gây 86 sát thương ba hàng.',{bots:10})]]
 ].map(([name,role,hp,world,skills])=>({name,role,hp,world,skills}))
 kits.push(...night)
+kits[5].darkSkills=[
+ skill('Symphony of Madness','Symphony',2,65,1,'symphony','12 nốt nhạc truy kích. Giữ 0,8 giây hợp thành sóng âm gây 130 sát thương.',{rows:3,translation:['Giao hưởng điên loạn','Nhạc ma','12 homing notes. Hold 0.8s for a 130 damage sonic wave.']}),
+ skill('Souls of the Damned','Souls',8,0,1,'damned','8 linh hồn đỡ đòn trong 4 giây. Phản công, hồi 25% sát thương gây ra.',{translation:['Linh hồn bị nguyền rủa','Oan hồn','Eight souls guard for 4s. Their retaliation heals for 25% of damage dealt.']}),
+ skill('Dreamwalking','Dreamwalk',9,90,1,'dreamwalk','Phân thân 5 giây sao chép Q/E với 60% sức mạnh. Bấm lại để đổi chỗ.',{translation:['Mộng hành đa vũ trụ','Mộng hành','A double copies Q/E at 60% for 5s. Recast to swap before it explodes.']}),
+ skill('Incursion','Incursion',22,380,3,'incursion','Xóa vật cản, choáng 3 giây. Thêm 10 mỗi giây còn lại, tối đa 550. Trở về dạng thường.',{rows:99,crush:true,translation:['Va chạm đa vũ trụ','Va chạm','Clear the road and stun for 3s. +10 per second left, capped at 550. End corruption.']})
+]
+kits[5].darkTrait=['Tha hóa','+35% phép · Mất 1,5% HP/giây. Hạ địch hồi máu, kéo dài 18 → 25 giây. Dưới 15% HP tự thoát.','Corruption','+35% spell power. Lose 1.5% HP/s. Kills heal and extend 18s to 25s. Revert below 15% HP.']
 export const hpBoss=[185,208,228,264,288,310,375,292,312,330,295,...night.map(n=>n.boss)]
 export const icons={
  knives:'M6 34L12 26 8 22 18 27 33 5 14 21 17 23M7 6L19 16M25 22L34 32M27 33L34 26',
@@ -144,7 +151,50 @@ export const icons={
  shadowRift:'M20 3L29 15l-9 10 9 12-18-13 9-9-9-12ZM6 10l6 6M34 30l-6-6',
  solarDawn:'M20 4l4 10 10-4-4 10 10 4-10 4 4 10-10-4-4 10-4-10-10 4 4-10-10-4 10-4-4-10 10 4ZM20 14a6 6 0 1 0 .01 0'
 }
-export function icon(k){return '<svg viewBox="0 0 40 40"><path d="'+icons[k]+'"/></svg>'}
+// Individual silhouettes for powers that share a gameplay effect.
+const variants={
+ '3:3':'M5 20L4 12Q4 8 9 9L10 6Q13 4 16 7Q20 3 23 7Q29 5 30 11L34 14L32 23L26 29H14ZM10 9L11 15M16 7L17 14M23 7L24 13M32 15L21 14L20 19L26 21L24 25M2 26L10 29L6 35M16 32L13 37M29 31L35 35',
+ '0:1':'M20 3L34 9V19Q32 30 20 37Q8 30 6 19V9ZM20 10L23 17H30L24 22L26 29L20 25L14 29L16 22L10 17H17Z',
+ '1:1':'M5 6L14 11H26L35 6L33 24L24 34H16L7 24ZM9 15L17 19L14 22ZM31 15L23 19L26 22ZM15 26L20 30L25 26',
+ '1:2':'M4 30Q11 9 34 6L30 15L24 12L17 18L25 17L18 26H9ZM26 24L36 17M24 30L34 23M20 36L30 29',
+ '2:1':'M20 3L35 11V28L20 37L5 28V11ZM20 10L29 15V25L20 30L11 25V15ZM5 11L11 15M35 11L29 15M20 30V37M15 17H25L20 25Z',
+ '3:0':'M4 16L11 10L17 18V29L12 30L5 23ZM36 16L29 10L23 18V29L28 30L35 23ZM20 4V13M10 6L14 10M30 6L26 10M17 36L20 31L23 36',
+ '3:1':'M14 8L20 3L26 8M6 14L4 21L9 29M34 14L36 21L31 29M14 34H26M16 10H24V16H30V24H24V30H16V24H10V16H16Z',
+ '4:1':'M20 3L34 10L32 26L20 37L8 26L6 10ZM23 8L12 22H19L16 31L28 16H21Z',
+ '4:2':'M5 29L14 5L16 22L23 4L24 20L34 7L30 28M5 35L20 25L35 35',
+ '5:0':'M6 31L17 20L10 17L34 5L22 17L30 19L6 31ZM6 6L8 13L14 11M25 29L31 26L33 33M6 20L4 22M17 32L19 30',
+ '5:1':'M20 3A17 17 0 1 0 20.01 3M20 7L33 20L20 33L7 20ZM11 11H29V29H11ZM20 15L25 20L20 25L15 20Z',
+ '5:2':'M14 5C1 6 1 32 14 35C23 31 23 10 14 5ZM26 5C39 6 39 32 26 35M10 20H30L24 14M30 20L24 26',
+ '5:3':'M20 3L35 11V29L20 37L5 29V11ZM20 3V37M5 11L35 29M35 11L5 29M11 15L20 9L29 15V25L20 31L11 25Z',
+ '6:0':'M4 13L13 4L22 13L13 25ZM18 25L27 14L36 25L27 36ZM8 32L14 29M26 9L32 6',
+ '6:1':'M3 20Q20 0 37 20Q20 40 3 20ZM20 11L27 20L20 29L13 20ZM20 15V25',
+ '6:2':'M7 5H33L30 11L21 20L30 29L33 35H7L10 29L19 20L10 11ZM13 12H27M14 29L20 25L26 29',
+ '7:0':'M5 35L27 13M18 14L35 5L26 22L23 17ZM8 8L14 12M6 18H12M24 28L29 31',
+ '7:1':'M20 5V35M5 20H35M11 11L29 29M11 29L29 11M20 10A10 10 0 1 0 20.01 10',
+ '7:2':'M20 34L4 17L3 5L17 15L20 27L23 15L37 5L36 17ZM6 13L15 21M34 13L25 21M20 4V14',
+ '7:3':'M20 7A13 13 0 1 0 20.01 7M27 9Q10 18 22 33M20 2V5M3 20H6M34 20H37M20 35V38',
+ '8:0':'M20 3L25 15L37 20L25 25L20 37L15 25L3 20L15 15ZM7 7L11 11M29 29L33 33',
+ '8:1':'M4 20Q20 2 36 20Q20 38 4 20ZM20 4L24 20L20 36L16 20Z',
+ '8:2':'M6 34L8 12Q20 -3 32 12L34 34L27 28L20 35L13 28ZM13 16L17 19M27 16L23 19',
+ '8:3':'M20 3L24 15L37 15L26 23L30 36L20 28L10 36L14 23L3 15L16 15ZM20 13V24M14 19H26',
+ '9:1':'M5 9L20 4L35 9V28L20 36L5 28ZM11 12V25L20 30L29 25V12M20 11V30',
+ '9:2':'M3 14L13 20L3 26M13 10L26 20L13 30M24 7L37 20L24 33',
+ '10:1':'M20 3L34 8L31 25L20 36L9 25L6 8ZM11 14L17 18L12 19M29 14L23 18L28 19M16 28V23H24V28M20 23V30',
+ '10:2':'M12 4H28V17L20 23L12 17ZM15 24L13 32M20 26V37M25 24L27 32M5 12L8 22M35 12L32 22'
+}
+Object.assign(icons,{
+ seraphim:variants['5:1'],
+ symphony:'M13 28V10L32 5V23M13 15L32 10M13 28A5 4 -25 1 1 12.99 27.9M32 23A5 4 -25 1 1 31.99 22.9M4 9L7 13M19 31L21 36',
+ damned:'M20 7C8 7 8 24 15 24L16 30H24L25 24C32 24 32 7 20 7ZM14 17L18 20M26 17L22 20M10 11L3 6L6 22L13 33M30 11L37 6L34 22L27 33',
+ dreamwalk:'M4 10L15 6L24 12L21 24L14 30L6 23ZM24 6L36 12L33 27L25 34L20 30M9 15L12 17M19 15L16 17M27 20L31 18',
+ incursion:'M6 9Q22 2 29 15L18 17L28 20Q35 34 19 36M34 31Q18 38 11 25L22 23L12 20Q5 6 21 4M4 28L12 25M28 15L36 12'
+})
+export function icon(k,id,slot,alternate=false){
+ const path=(!alternate&&variants[id+':'+slot])||icons[k]
+ const rim=alternate?'M3 15L8 7L16 3M25 4L35 10L37 17M36 25L29 34L23 37M15 37L6 30L3 23':
+  'M5 13A17 17 0 0 1 13 5M27 5A17 17 0 0 1 35 13M35 27A17 17 0 0 1 27 35M13 35A17 17 0 0 1 5 27'
+ return '<svg class="sigil" aria-hidden="true" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path stroke="var(--spark,currentColor)" stroke-width="1.65" d="'+rim+'"/><path transform="translate(3.5 3.5) scale(.825)" stroke-width="2.45" d="'+path+'"/></svg>'
+}
 export const enemyStats={
  gate:[24,24,1],wall:[36,28,0],fiend:[26,23,0],drone:[32,26,2],brute:[61,37,0],wisp:[19,30,1],mimic:[42,33,3],strike:[28,38,1]
 }
@@ -153,17 +203,17 @@ export const dealt=(raw,element,id)=>Math.max(1,Math.round(raw*(resist[id]===ele
 
 // Passive descriptions shown in the inspection view and guide.
 export const traits=[
- ['Phản kích','Chặn đòn để lần ném khiên kế tiếp tăng 16 sát thương và xuyên thêm một hàng.'],
- ['Tích động năng','Sát thương hấp thụ cộng vào đòn tiếp theo, tối đa 34.'],
- ['Lò phản ứng','Pulse và Boost tích tối đa 3 mức. Mỗi mức tăng 10 sát thương cho Unibeam.'],
- ['Cuồng nộ','Máu càng thấp, sát thương càng cao, tăng tối đa 30%.'],
- ['Gọi sấm','Ném búa để tăng 18 sát thương cho Bifrost hoặc Storm kế tiếp.'],
- ['Cổng đôi & Phi hành','Qua cổng để Bolts kế tiếp cộng 15 sát thương và xuyên hai hàng. Con mắt Agamotto (6 giây) và chiêu cuối cho phép bay trên áo choàng.'],
- ['Vòng đá vô cực','Mỗi lần dùng Power luân phiên tăng 12 sát thương, né đòn, tạo khiên, làm chậm hoặc hồi máu.'],
- ['Nhật hoa','Máu hồi dư từ Solar Renewal trở thành khiên trong 4 giây.'],
- ['Điềm báo','Mỗi Spark tích một dấu ấn, tối đa 3. Tempest tiêu thụ mỗi ấn để tăng 12 sát thương.'],
- ['Giáp xung kích','Drive tiêu thụ toàn bộ khiên còn lại để tăng sát thương bằng nửa số khiên.'],
- ['Quân đoàn Rune','Tích 5 Rune để dùng R. Boss chọn ngẫu nhiên giữa Doom và hai bản sao. Tích lại sau khi hết phân thân.']
+ ['Nhịp phản công','Đỡ chuẩn để giữ lệnh phản công cho R.'],
+ ['Động năng dự trữ','Giáp tích tối đa 34 động năng. Chỉ R tiêu động năng.'],
+ ['Điều phối lò phản ứng','Q và F nạp tối đa ba vạch. E và R dùng chung nguồn điện.'],
+ ['Cơn giận gamma','Nhận đòn hoặc phá vật cản bằng Q, F để tích ba nấc Nộ. Nộ giảm dần.'],
+ ['Đường dẫn thiên lôi','Ném và gọi búa về tích điện cho R, tối đa ba nấc.'],
+ ['Tinh thông huyền thuật','Tích 6 ấn. Nhấn R dùng Kính Giới, giữ R 1,2 giây để mở Darkhold.'],
+ ['Sáu viên Vô cực','Q, E, F thắp ba cặp đá khác nhau. Dùng đủ ba để mở R.'],
+ ['Nhật hoa','Máu hồi dư tạo khiên 4 giây. Giữ khiên cho R.'],
+ ['Ba điềm báo','Mũi tên chỉ làn có địch cho Q. Khi E hoạt động, mũi tên chỉ đường an toàn.'],
+ ['Giáp xung kích','F tiêu khiên để phá tuyến. Mỗi vật bị phá để lại một vết nứt, tối đa ba.'],
+ ['Quân đoàn Rune','Nhặt năm Rune để gọi hai máy. Bấm R lần nữa để tự hủy sớm.']
 ]
 
 traits.push(...night.map(n=>n.trait.slice(0,2)))

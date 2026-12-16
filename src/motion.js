@@ -51,6 +51,26 @@ export function perform(body,k,t,cycle,bank,air,phase,jump,land,slot,f,calm,stag
   else if(k===11||k===4||k===13){torso.rotation.y+=.58*pivot;head.rotation.y-=.34*pivot}
   else if(magic||k===16||k===7){torso.rotation.z+=.17*combo;head.rotation.x-=.23*pivot}
  }
+ // Delay shoulder recovery relative to foot contact. Heavier rigs settle later.
+ const transfer=stride*sin(cycle-.21*mass)
+ const settle=active?scale*beat(f,.73,.112)*sin(PI*f):0
+ const push=scale*(active?(pull*.8-snap+settle*.24):0)
+ torso.rotation.y+=transfer*lead*.19+push*(magic?.12:.2)
+ torso.rotation.x+=.045*stride*mass*cos(2*cycle-.87)+settle*.055*mass
+ head.rotation.y-=transfer*lead*.13+push*.11
+ head.rotation.z-=bankSpring*.087
+ for(const {a,el,s,knee,leg,foot} of arms){
+  const recovery=max(0,s*transfer)
+  leg.rotation.x-=s*transfer*(fast?.115:.067)
+  knee.rotation.x+=recovery*(fast?.19:.10)
+  foot.rotation.x-=recovery*.12
+  leg.rotation.z+=bankSpring*.094*stride
+  if(!active){
+   a.rotation.x+=s*stride*(fast?.19:.113)*sin(cycle-.34)
+   el.rotation.x-=.096*recovery
+  }
+  a.rotation.z+=s*(.064*settle+.08*abs(bankSpring)*stride)
+ }
  const bankAir=air*scale,wind=sin(t*3.71+phase*5)*bankAir
  if(k===2){torso.rotation.x+=.21*wind-.17*bankAir*abs(bank)-(big?.34*envelope:0);head.rotation.x-=.15*wind}
  if(k===15){torso.rotation.z+=.49*sin(phase*2*PI)*bankAir;torso.rotation.y+=.35*wind}

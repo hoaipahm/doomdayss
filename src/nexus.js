@@ -32,7 +32,7 @@ function tooling(p,s){
 }
 // Variable-radius, forward-curving antlers with an inlaid gold edge.
 function crown(p,s){
- const curve=new T.CatmullRomCurve3([[.118,.096,.106],[.186,.161,.154],[.242,.314,.208],[.249,.47,.228],[.21,.562,.246],[.15,.578,.294],[.095,.505,.389]].map(([x,y,z])=>v(x*s,y,z)))
+ const curve=new T.CatmullRomCurve3([[.118,.096,.106],[.186,.161,.154],[.227,.32,.187],[.216,.496,.192],[.181,.612,.209],[.138,.658,.243],[.111,.626,.312]].map(([x,y,z])=>v(x*s,y,z)))
  const b=new T.TubeGeometry(curve,38,.058,10,false),pos=b.attributes.position,edge=[]
  for(let j=0;j<=38;j++){
   const u=j/38,o=curve.getPointAt(u),r=(1-u)**.75*(1.13+.14*sin(u*pi))
@@ -43,7 +43,7 @@ function crown(p,s){
   if(j%2===0)edge.push([o.x-.028*s*r,o.y+.009*r,o.z+.04*r])
  }
  b.computeVertexNormals()
- shape(p,b,0x9c803d,0,0,0,1,1,1,metal)
+ shape(p,b,0xc39c42,0,0,0,1,1,1,metal)
  lock(p,gilt,edge,.007,metal)
 }
 function visage(h,loki){
@@ -167,10 +167,15 @@ function limb(root,torso,s,loki){
   A.plate(ink,[[-.184,.041],[-.123,.133],[.225,.094],[.176,-.114],[.117,-.03],[.053,-.084]],.165,.021,steel,1.75)
   A.plate(0x385043,[[-.174,.042],[-.113,.129],[.186,.091],[.061,.003]],.189,.009,steel,1.75)
   A.rib(gilt,[[-.169,.053,.189-1.75*.169**2],[.047,-.034,.196],[.218,.089,.178-1.75*.218**2],[.194,.077,-.075]],.007,metal)
+  // Overlap the sleeve plates on a continuous backing at every elbow angle.
+  sculpt(a,deep,[[-.413,.102,.105],[-.33,.121,.132],[-.21,.143,.161],[-.081,.154,.168]],silk,24)
   for(let n=0;n<4;n++){
-   let y=-.139-.069*n
-   A.fold(n%2?0x2d8055:0x459657,[[.018,y-.105,.149,.031,.014],[.022,y-.072,.155,.092,.04,.052],[.023,y,.158,.11,.064,.035]],silk)
-   A.rib(ink,[[-.068,y-.018,.132],[.021,y-.077,.164],[.133,y-.014,.084]],.006,leather)
+   const width=.155-.011*n
+   const y=-.122-.069*n
+   const cuff=band(a,n%2?0x1a5039:0x246249,y-.046,width,.082,width+.017,silk)
+   cuff.rotation.z=s*.14
+   A.fold(n%2?0x215639:0x38744b,[[0,y-.098,width+.018,.004,0],[0,y-.056,width+.033,width*.82,.049,.046],[0,y+.008,width+.028,width*.83,.051,.039]],silk)
+   A.rib(n===0?brass:ink,[[-width*.81,y-.008,width-.019],[0,y-.091,width+.026],[width*.81,y-.008,width-.019]],.006,metal)
    B.rib(n===3?brass:0x4c5e4e,[[-.087,y,.094],[0,y+.022,.133],[.099,y+.062,.077]],.007)
   }
   B.fold(deep,[[0,-.387,.094,.048,.022],[.01,-.232,.148,.096,.044],[.018,-.081,.146,.104,.076],[.025,.013,.101,.028,.03]],silk)

@@ -23,10 +23,19 @@ export function castDetails(draw){
   for(const {x,z,row} of s.contacts){
    const depth=z+elapsed
    if(depth>1.2||depth< -60)continue
-   const age=clamp((f-.14-row*.072)*2.5),alpha=pulse(age)
+   const age=clamp((f-.301-min(5,row)*.043)*2.67),alpha=pulse(age)
    if(alpha<.01)continue
    const size=min(2.3,.67-depth*.033),r=size*(.17+.65*ease(age))
    const center=[x,.79,depth]
+   // Give each struck row a readable leading edge and a trailing fragment.
+   if(!low&&age<.69){
+    const snap=pulse(age/.69)
+    glint(center,r*.97,white,snap,.21+row*.73)
+    for(const side of sides){
+     const angle=side*PI/2+.56*row
+     arc(center,r*1.12,angle-1.22,2.31,.061*size,c,snap,.78,.39)
+    }
+   }
    if(id===1){
     for(let j=-1;j<=1;j++){
      const offset=add(center,.21*j,.07*j)
@@ -60,7 +69,7 @@ export function castDetails(draw){
     seal(center,r*1.12,age*2,12,0xffb844,alpha*.9,0,1)
     for(let j=0;j<(low?4:6);j++){
      const b=j*tau/(low?4:6)+age*.8,A=pol(center,r*.86,b),B=pol(center,r*1.18,b+.55),C=pol(center,r*.64,b-.48)
-     tri(A,B,C,j%2?0x68d8ff:0xb288ff,alpha*.62);line(A,B,.034,white,alpha)
+     tri(A,B,C,j%2?0xffce62:0xff942e,alpha*.62);line(A,B,.034,white,alpha)
     }
    }else if(id===18)cell(center,r,age,c,alpha,.13)
    else{
@@ -123,7 +132,43 @@ export function castDetails(draw){
    }
   }
   // A short contact accent followed by slower debris keeps the pose legible.
-  const hit=clamp((f-.27)/.32),force=pulse(hit)
+  const hit=clamp((f-(id===3?.325:.27))/.32),force=pulse(hit)
+  // Draw incoming energy at the casting joint, then a short fan along the
+  // strike direction. Leave the centre of the silhouette clear between beats.
+  const loaded=clamp((f-.035)/.288),shock=clamp((f-.318)/.272)
+  const heavy=id===3||id===9||id===14
+  const radius=i===3?1.08:heavy?.83:.64
+  const origin=id===3&&i===0?mid(hand(0),hand(1),.5):hammer||h
+  if(loaded>0&&loaded<1){
+   for(let j=0;j<count;j++){
+    const angle=j*tau/count+loaded*(heavy?.14:.62)
+    const r=radius*(1.1-.96*loaded)
+    const center=i===1?chest:i===2?foot(j%2?1:-1):origin
+    const point=u=>pol(center,r+.35*radius*u,angle+u*(heavy?0:.23),.89,.43)
+    path(5,point,.032,j%3?c:white,pulse(loaded)*.84,2)
+   }
+  }
+  if(shock>0&&shock<1){
+   const impact=i===1?chest:i===2||heavy&&i===3?ground:origin
+   const intensity=pulse(shock)**2
+   const flat=i===2||heavy&&i===3
+   const size=radius*(flat?1.65:1)
+   if(i!==1){
+    const n=small?5:i===3?14:9
+    for(let j=0;j<n;j++){
+     const angle=j*2.4+.42*id
+     const r=size*(.43+.49*ease(shock))*(1+.32*sin(j*41))
+     const point=u=>pol(impact,r*u,angle,flat?.11:.84,flat?1:.35)
+     const base=point(.65+.19*shock),tip=point(1.32)
+     const shoulder=pol(impact,r*.82,angle+.062,flat?.11:.84,flat?1:.35)
+     tri(base,shoulder,tip,j%3?c:white,.54*intensity)
+     line(base,tip,.03,j%3?c:white,.97*intensity)
+    }
+    glint(impact,.49*size,white,intensity,.135)
+   }else{
+    for(const side of sides)arc(impact,.53+.41*ease(shock),side*PI/2-.92,1.9,.04,c,intensity,.56,.62)
+   }
+  }
   const sparks=(v,r,tint,n,gravity=0)=>{
    for(let j=0;j<n;j++){
     const angle=j*2.4+.6,scale=r*(.69+.29*cos(j*32))
@@ -226,7 +271,11 @@ export function castDetails(draw){
     break
    case 3:
     if(i===0){
-     const fist=hand(1)
+     const fist=mid(hand(0),hand(1),.5)
+     for(let j=0;j<3;j++){
+      const reach=hit*(.94+j*.47)
+      loop(add(fist,0,0,(studio?1:-1)*reach*.42),reach+.11,.039,j===1?white:0xaff070,force*.44)
+     }
      glint(fist,.64,white,force,a)
      sparks(fist,1.32,0xb8ff3e,count*2,.71)
      for(let j=0;j<3;j++){
@@ -255,7 +304,7 @@ export function castDetails(draw){
     else if(i===2){both(side=>wake(foot(side),side,0x94d638));crash(ground,1.25,c)}
     else{
      both((side,palm)=>arc(palm,.33*lead,side*a,4.3,.1,c,lead))
-     crash(studio?ground:[aim[0],.096,aim[2]],i===3?2.62:1.23,0xa8f240)
+     if(i===3)crash(studio?ground:[aim[0],.096,aim[2]],2.62,0xa8f240)
     }
     break
    case 4:
@@ -282,9 +331,19 @@ export function castDetails(draw){
     break
    case 5:
     both((side,palm)=>{
-     const timeCol=i===1?0x1dff7b:amber,coreCol=i===1?0xa8ffd2:white,sparkCol=i===1?0x3cff9c:0xff871c
+     const timeCol=amber,coreCol=white,sparkCol=0xff871c
      const radius=(i===1?.66:i===2?.28:.38)*k
      const focus=add(palm,0,0,studio?.14:-.15)
+     if(!small){
+      // Counter-rotating ticks with incandescent sparks peeling off the rim.
+      for(let j=0;j<18;j++){
+       const angle=j*tau/18-side*a*.46
+       const start=pol(focus,radius*1.09,angle)
+       const end=pol(focus,radius*(j%3?1.16:1.27),angle+.034)
+       line(start,end,j%3?.014:.026,sparkCol,opacity)
+       if(j%3===0)line(end,pol(focus,radius*1.22,angle+.18),.016,coreCol,opacity)
+      }
+     }
      for(let j=0;j<2;j++){
       const spin=side*a*(j?-.68:1.35)
       const at=n=>pol(focus,radius*(j?.76:1),spin+n*PI/2)
@@ -331,12 +390,12 @@ export function castDetails(draw){
       for(let j=0;j<count;j++){const b=j*2.4+a;line(pol(v,.8*k,b,1.41),pol(v,1.02*k,b-.12,1.41),.039,amber,k)}
      }
      }else{
-      for(let j=0;j<14;j++){
-       const b=j*PI/7+a*.22,v=pol(p,1.02,b,.95,-.42)
-       const e=pol(p,1.88,b+.21,.95,-.32),z=pol(p,1.56,b-.23,.95,-.48)
-       tri(v,e,z,j%3===0?0x7eeeff:j%2?0x4160a3:0x95d9ff,opacity*.66);line(e,v,.046,amber,k);line(v,z,.038,white,k)
+      // Keep the center open so the intersecting bands remain readable.
+      for(const side of sides){
+       const palm=hand(side>0?1:0)
+       path(20,u=>add(mid(palm,target,u),side*.28*sin(PI*u),.11*sin(u*tau+a)),.058,0xff2938,opacity,1)
+       arc(palm,.43*k,a*side,4.9,.04,0xffcd65,k)
       }
-      seal(chest,.68*k,-a*.9,8,0x36ff98,opacity*.92,0,1)
      }
     break
    case 6:
@@ -346,8 +405,8 @@ export function castDetails(draw){
      line(add(v,-.67*k),add(v,.67*k),.052,red,opacity)
     }
     if(i===2)both((side,palm)=>seal(palm,.38,side*a,12,side<0?ice:0x2bff99,k))
-    if(i===3)for(let j=0;j<5;j++){
-     const b=j*tau/5+a,q=pol(h,.67*(1-release),b)
+    if(i===3)for(let j=0;j<6;j++){
+     const b=j*tau/6+a,q=pol(h,.67*(1-release),b)
      path(12,u=>pol(mid(q,impact,u),.19*pulse(u),b+tau*u),.084,spectrum[j],k,1)
      glint(q,.19,spectrum[j],k,b)
     }
@@ -373,7 +432,7 @@ export function castDetails(draw){
     if(i===3)for(let j=0;j<3;j++)crash(add(ground,0,0,-.95*j),.94+.34*j,red)
     break
    case 10:{
-    const plasma=0x0ab856,darkInk=0x02140b
+    const plasma=0x00bd40,darkInk=0x000000
     if(i===0){
      for(let j=0;j<3;j++){
       const q=u=>pol(mid(h,impact,u),.23*pulse(u),a*2+j*2.094+u*7,.91,.37)
@@ -384,10 +443,10 @@ export function castDetails(draw){
      sparks(impact,.82,plasma,count*2)
     }else if(i===1){
      for(let j=0;j<12;j++){
-      const b=j*PI/6-a*.23
-      const pos=pol(p,1.06*k,b,1.25,.42)
+      const b=(j+.5)*PI/6-a*.23
+      const pos=pol(add(p,0,-.09,-.35),1.19*k,b,1.22,.24)
       cell(pos,.31*k,b,darkInk,k,.62)
-      cell(pos,.24*k,b,plasma,k,.38)
+      cell(pos,.21*k,b,plasma,k*.78,.38)
       if(j%3===0)bolt(chest,pos,.082,plasma,force,j,7)
      }
     }else if(i===2)both((side,palm)=>{
@@ -482,7 +541,7 @@ export function castDetails(draw){
       path(17,u=>at(u*draw),.121,ink,opacity,1)
       shard(at(draw),.133*k,b,red,pulse(draw),.53)
      }
-     sparks(bite,.69,0xff2b61,count,.18)
+     sparks(bite,.69,0xf3f6ff,count,.18)
     }
     break
    case 15:
@@ -512,7 +571,7 @@ export function castDetails(draw){
     break
    case 16:
     if(i===0)both((side,palm)=>volley(palm,target,0xc6d8f5,.64))
-    if(i===1)for(const side of sides){orbit(chest,.82+side*.067,5,0x140a24,side*.57);orbit(chest,.79+side*.067,5,side<0?red:ice,side*.57)}
+    if(i===1)for(const side of sides){orbit(chest,.82+side*.067,5,0x140a24,side*.57);orbit(chest,.79+side*.067,5,side<0?0xd347ff:ice,side*.57)}
     if(i===2)orbit(add(ground,0,.14),.81,8,0xc7d5e3,.22)
     if(i===3)for(const side of sides)for(let j=0;j<4;j++){
      const radius=.46+.22*j+.66*release
@@ -570,7 +629,7 @@ export function castDetails(draw){
     const eclipse=key==='voidShift'||key==='solarDawn'
     const sun=add(chest,0,.09,studio?-1.06:1.11)
     const sunRadius=(eclipse?1.4:i===2?1.15:.94)*(.31+.69*ease(f*3.4))*fade
-    const corona=dark?0xc25b14:0xffd856,night=0x010104,shroud=0x030207
+    const corona=dark?0xbfc9dc:0xffd856,night=0x010104,shroud=0x030207
     // Dark eclipse voids out background light; golden form illuminates with crisp corona.
     if(sunRadius>.01){
      const rays=small?18:32
@@ -594,12 +653,12 @@ export function castDetails(draw){
     if(dark){
      for(const side of sides){
       const eye=add(head,side*.059,.014,.037)
-      glint(eye,.115,0xffcf45,k)
+      glint(eye,.115,dark?0xeefaff:0xffcf45,k)
       for(let j=0;j<(small?2:4);j++){
        const v=add(chest,side*.21,.34-j*.18,rear*.35)
        const at=u=>add(v,side*(u*(1.08+.32*sin(a+j))+.21*sin(8*u+a+j)*pulse(u)),u*(.83-j*.43)+.32*pulse(u)*sin(a*1.6+j+u*6),rear*.81*u)
        path(17,at,.24,night,k,2)
-       path(17,u=>add(at(u),0,.048*(1-u)),.024,0x3c2169,k*.72,2)
+       path(17,u=>add(at(u),0,.048*(1-u)),.024,0x303341,k*.72,2)
       }
      }
     }
@@ -631,7 +690,7 @@ export function castDetails(draw){
      }
     })
     if(key==='voidShift'||key==='solarDawn'){
-     sparks(chest,1.62,dark?0x3e226e:amber,count*(dark?2:3))
+     sparks(chest,1.62,dark?0x434959:amber,count*(dark?2:3))
      for(let n=0;n<3;n++){
       const u=clamp(1.81*f-.17*n)
       loop(sun,.22+1.42*(dark?1-u:u),dark?.14:.083,dark?night:white,pulse(u),.93,.26)
@@ -648,8 +707,8 @@ export function castDetails(draw){
      const end=grab?add(studio?add(base,-.81,0,.14):impact,j*.19,.26-.06*j*j):
       studio?add(p,j*.66,.78*cos(j*2+a),.18):pol(target,.52,j*1.26)
      const branch=u=>add(mid(base,end,u*release),.27*sin(8*u+a+j)*pulse(u),.28*cos(7*u+a+j)*pulse(u))
-     path(21,branch,.215,night,k,2);path(21,u=>add(branch(u),.034),.024,0x432475,k*.78,2)
-     if(grab)shard(branch(1),.2*k,j*.32,night,opacity,.37,0xb86618)
+     path(21,branch,.215,night,k,2);path(21,u=>add(branch(u),.034),.024,0x363943,k*.78,2)
+     if(grab)shard(branch(1),.2*k,j*.32,night,opacity,.37,0x939aa4)
     }
     if(key==='shadowRift')both(side=>{
      const v=add(p,.84*side,0,rear)
@@ -657,7 +716,7 @@ export function castDetails(draw){
       const b=a+j*tau/10
       tri(v,pol(v,.58*k,b,1.91),pol(v,.58*k,b+tau/10,1.91),night,.96*k)
      }
-     arc(v,.55*k,a,tau,.205,shroud,k,1.92);arc(v,.56*k,a,tau,.036,0x492a82,k*.78,1.92)
+     arc(v,.55*k,a,tau,.205,shroud,k,1.92);arc(v,.56*k,a,tau,.036,0x515566,k*.78,1.92)
     })
     break
    }

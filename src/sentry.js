@@ -10,7 +10,7 @@ const {sin,cos,abs,min,max}=Math,clamp=x=>min(1,max(0,x)),mix=(a,b,q)=>a+(b-a)*q
 // Rich comic Saffron-Gold + Deep Midnight Cobalt + natural warm skin (zero plastic chrome on suit)
 const goldSuit=0xe39b18,goldHi=0xf5ba3e,goldSeam=0xa4620a,skinTone=0xdba27a
 const navyDeep=0x0a132c,navyYoke=0x132656,navyBelt=0x091024,goldTrim=0xf3ca58
-const voidInk=0x010103,voidEdge=0x101320,voidEye=0xffe066,voidGlint=0xfff7c2
+const voidInk=0x07070c,voidEdge=0x363943,voidEye=0xe9f6ff,voidGlint=0xffffff
 
 const mirror=(pts,s)=>pts.map(([x,...rest])=>[s*x,...rest])
 
@@ -144,6 +144,18 @@ export function sentryRig(parent,wristPose){
     [.40,.415,.216],[.52,.448,.22],[.62,.42,.198],[.72,.29,.156],[.79,.124,.12]
   ],abyss,24,.82)
   sculpt(vTorso,voidInk,[[.73,.118,.118],[.81,.114,.108],[.90,.112,.104],[.96,.118,.116]],abyss,16)
+  // Ridges wrap the void form from the ribs to the cape roots.
+  for(const side of sides){
+    const path=pts=>mirror(pts,side)
+    for(let j=0;j<3;j++){
+      const y=.47-j*.085
+      const rib=path([[.013,y-.08,.219-.012*j],[.16,y,.226-.011*j],[.316,y+.065,.161],[.398-j*.027,y+.112,.045]])
+      lock(vTorso,0x241639,rib,.022,abyss,.55)
+      cord(vTorso,0x553b79,rib,.005,metal)
+    }
+    lock(vTorso,voidInk,path([[.06,.5,.213],[.205,.585,.205],[.345,.628,.14],[.407,.652,-.04]]),.045,abyss,.58)
+    cord(vTorso,0x714c92,path([[.037,.497,.222],[.197,.571,.218],[.326,.609,.161]]),.007,metal)
+  }
   sBuckle(vTorso,null,voidEdge,voidInk,.195,abyss,abyss)
 
   // Heads
@@ -379,7 +391,7 @@ export function createVoidSpirits(scene,studio=false){
     const pulse=reduced?0:sin(pi*clamp(age/1.65))
     const ramp=reduced?1:clamp(age*3.8)
     const expand=(studio?.96:1.18)+.42*pulse
-    material.opacity=reduced?.62:(.84+.14*pulse)*ramp
+    material.opacity=(studio?.46:.65)*(reduced?.7:(.84+.14*pulse)*ramp)
     clouds.position.set(x,y,0)
     for(let i=0;i<clouds.count;i++){
       const ringLayer=i>=14
@@ -393,7 +405,7 @@ export function createVoidSpirits(scene,studio=false){
       // Envelop torso, cloak & trailing air while keeping front center face clear.
       const frontClear=abs(sx)<.34&&depth>.35?.28:0
       const sy=(ringLayer?.74:1.16)+.36*sin(i*2.3-age*.8)-.34*depth-frontClear
-      const sz=(studio?.68:.94)*depth-(ringLayer?.35:.25)
+      const sz=(studio?.68:.94)*depth-(ringLayer?.35:.25)-(studio?.48:0)
       pose.position.set(sx,sy,sz)
       pose.rotation.set(0,0,a*.35+age*(i%2?.45:-.4)+(i*1.1))
       const sc=ramp*expand*(ringLayer?1.45:1.05)*(1-.14*depth)

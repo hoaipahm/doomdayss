@@ -2,15 +2,15 @@ import {night} from './midnight.js'
 // Colors and silhouettes are adapted from the supplied reference images.
 import * as T from 'three'
 const pi=Math.PI, tau=pi*2, sides=[-1,1], vec=(...p)=>new T.Vector3(...p)
-export const stones=[0xae54ff,0x338cff,0xff324d,0x28ff9d,0xffd529]
+export const stones=[0xae54ff,0x338cff,0xff324d,0x28ff9d,0xffd529,0xff812b]
 export const data=[
  ['Captain America','Shield ricochet',0x59bfff,160,3,18,'Né đường bay của khiên. Lần ném sau có thể đổi làn.'],
  ['Black Panther','Vibranium rush',0xc081ff,510,3,18,'Tránh dấu vuốt tím trước khi xung lực bùng nổ.'],
  ['Iron Man','Repulsor barrage',0x6df2ff,930,3,19,'Tia từ lòng bàn tay có thể khóa hai làn. Đi theo Rune.'],
- ['Hulk','Gamma smash',0x95ed52,1410,4,22,'Hố gamma chặn đòn thường. Đổi làn, bật khiên hoặc bay.'],
+ ['Hulk','Gamma smash',0x58e891,1410,4,22,'Hố gamma chặn đòn thường. Đổi làn, bật khiên hoặc bay.'],
  ['Thor','Thunder strike',0x58baff,1970,4,22,'Sét xanh đánh trúng cả khi đang bay. Nhìn dấu báo trên đường.'],
  ['Doctor Strange','Mirror dimension',0xff9936,2580,4,23,'Hai cổng phép khóa hai làn cùng lúc. Đi theo Rune xanh.'],
- ['Thanos','Infinity gauntlet',0xffbf4d,3230,5,28,'Năm viên đá lần lượt tạo sóng, cổng, xung lực, sét và tia năng lượng.'],
+ ['Thanos','Infinity gauntlet',0xba67ff,3230,5,28,'Sáu viên đá luân phiên tấn công. Đọc dấu trên đường để né.'],
  ['Solar Regent','Sun pillar',0xffab40,4050,3,20,'Tránh cột sáng màu cam.'],
  ['Storm Oracle','Storm spike',0xc176ff,4620,3,20,'Tránh các tia chớp tím.'],
  ['Iron Colossus','Iron crush',0xff4515,5190,3,20,'Chuyển làn trước khi nắm đấm thép giáng xuống.'],
@@ -160,7 +160,7 @@ export function strikePool(parent){
  rune(p,0xff9f20)
  for(let j=0;j<24;j++){let a=j*tau/24;cube(p,0xffdb77,Math.sin(a)*.84,Math.cos(a)*.84,0,.025,.116+(j%3)*.06,.024,-a+.55,0,1)}
  break
- case 6:for(let j=0;j<5;j++){let a=j*tau/5;orb(p,stones[j],Math.sin(a)*.574,Math.cos(a)*.574,0,.16,.16,.16,0,0,1)}
+ case 6:for(let j=0;j<6;j++){let a=j*tau/6;orb(p,stones[j],Math.sin(a)*.574,Math.cos(a)*.574,0,.16,.16,.16,0,0,1)}
  ring(p,gold,0,0,0,.57,.04);part(p,diamond,white,0,0,0,.222,.371,.2,0,0,1);break
  }
  bake(p)
@@ -179,7 +179,7 @@ export function strikePool(parent){
  const auraInner=new T.Mesh(new T.TorusGeometry(.52,.028,6,28),aura.material)
  root.add(auraInner);auraInner.rotation.x=pi/2;auraInner.position.y=.095
  return {root,pose(z,kind,t,stone){
- let i=kind>=11?kind-4:kind===6?[3,5,6,4,2][stone]:kind
+ let i=kind>=11?kind-4:kind===6?[3,5,6,4,2,6][stone]:kind
  const color=kind===6?stones[stone]:data[kind][2]
  glowMat.color.set(color);glowMat.opacity=.3+.16*Math.sin(t*10)
  aura.material.color.set(color);aura.scale.setScalar(.88+.16*Math.cos(t*7))

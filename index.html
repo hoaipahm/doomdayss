@@ -57,7 +57,7 @@ h1{font-size:min(11.8vw,20vh);letter-spacing:-.048em;line-height:1.09;background
 .skill svg{width:63%;height:63%;z-index:1;stroke-width:1.35;color:var(--hue,#b3ffd7);filter:drop-shadow(0 0 3px #35ff72)}
 .skill b{position:absolute;z-index:1;color:white;font-size:14px;letter-spacing:.01em}
 .skill.busy svg{opacity:.2}
-.skill.active i{box-shadow:0 0 22px #21ff98,inset 0 0 8px #eafff1}
+.skill.active i{box-shadow:0 0 22px var(--hue),inset 0 0 8px var(--spark)}
 .skill kbd{position:absolute;top:-2px;right:-12px;padding:1px 5px;z-index:2;font-size:10px;background:#021b13}
 .skill:last-child{--hue:#ffdc92}
 #toast{top:27%;bottom:auto;font-size:clamp(13px,1.4vw,23px);font-weight:600;text-shadow:0 0 6px #000,0 2px 4px #000,0 0 18px #001208}
@@ -545,6 +545,9 @@ body[data-mode=play] #language{display:none}
 .achEquip{padding:3px 9px;border-radius:999px;border:1px solid rgba(232,198,122,.55);background:rgba(232,198,122,.16);color:#ffeaac;font-size:11px;font-weight:700;cursor:pointer}
 .achProgNum{font-variant-numeric:tabular-nums;color:rgba(255,255,255,.65)}
 @media(max-width:680px){#draftGrid{grid-template-columns:1fr}}
+@keyframes chargeSkill{0%{outline-color:transparent}100%{outline-color:var(--hue);box-shadow:0 0 16px var(--spark)}}
+.skill.charging i{outline:2px solid transparent;outline-offset:3px;animation:chargeSkill var(--hold,.35s) linear forwards}
+@media(prefers-reduced-motion:reduce){.skill.charging i{animation-timing-function:steps(1)}}
 </style></head>
 <body data-mode="menu">
 <div id="veil"></div><div id="art"><div class="dial"></div><img alt="" src="data:image/webp;base64,VICTORDATA"></div><div id="pulse"></div>
@@ -572,7 +575,7 @@ body[data-mode=play] #language{display:none}
 <p>Đi theo Rune xanh. Mỗi 4 Rune liên tiếp tăng một bậc nhân điểm, tối đa ×5. Trượt Rune hoặc mất máu sẽ ngắt chuỗi. Viên đỏ hồi 24 HP, hoặc cộng 45 điểm khi đầy máu.</p>
 <p><strong>Doctor Doom</strong> cần nhặt 5 Rune. Bấm R để triệu hồi hai bản sao và đặt lại ngay Q, E, F. Trong 10 giây, cả ba chiêu chỉ mất 1 giây để hồi. Mỗi Doombot bắn thêm 35% sát thương, tạo thêm 8 khiên và bay cùng Doom.</p>
 <p><strong>Dấu ngắm đỏ</strong> báo làn bị tấn công. Khi có hai bản sao, boss và quái chọn ngẫu nhiên một trong ba mục tiêu. Đòn đã nhắm vào bản sao sẽ không trừ máu Doom. Nếu bị ngắm, đổi làn hoặc bật khiên. Tường và cổng vẫn là vật cản.</p>
-<p>Chiêu cuối hồi 6 giây ngay khi dùng. Trong 10 giây phân thân, Rune vẫn cộng điểm. Khi cả hai biến mất, hãy nhặt 5 Rune mới. Các tướng khác dùng chiêu cuối theo thời gian hồi riêng.</p>
+<p>Bấm R lần nữa khi máy đang hoạt động để cho chúng tự hủy. Trong 10 giây phân thân, Rune vẫn cộng điểm. Khi cả hai biến mất, hãy nhặt 5 Rune mới. Các tướng khác dùng chiêu cuối theo thời gian hồi riêng.</p>
 <p>Kỹ năng tấn công gây sát thương lên boss và hàng địch gần nhất. Kháng đúng hệ giảm 12% sát thương cho tướng hoặc boss. Hố sâu chặn đòn thường. Sét đánh trúng cả khi bay.</p>
 <p>Trong chế độ vô hạn, Doom thay thế boss trùng tướng bạn chọn. Đấu tập có thể chọn bất kỳ cặp nào và không tính kỷ lục. Mở biểu tượng cuộn giấy để xem lịch sử và thời gian chơi.</p>
 <p><strong>Né Sát Nút & Hệ thống mới:</strong> Chuyển làn, nhảy hoặc bật khiên đúng khoảnh khắc sát đòn sẽ kích hoạt Né/Phản Hoàn Hảo (giảm hồi chiêu, cộng chuỗi & điểm). Nhặt <strong>Tinh cầu Vàng</strong> để giảm hồi chiêu mạnh, xuyên qua <strong>Cổng Tăng Tốc</strong> để bứt tốc, chọn <strong>Thánh vật Cường hóa</strong> sau mỗi Boss Vô hạn, thử sức <strong>Boss Rush (5 Boss)</strong> và mở 60 <strong>Thành tựu & Danh hiệu</strong> trong Sổ Chiến Công.</p>
