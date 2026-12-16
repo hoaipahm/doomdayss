@@ -1,4 +1,5 @@
 import {castBeat,poseTime} from './beats.js'
+import {hasPowerSignature} from './effects/power-signatures.js'
 import {nova} from './nova.js'
 import {symbol} from './glyphs.js'
 import {night} from './midnight.js'
@@ -524,7 +525,7 @@ export function radiance(scene,studio=false){
    const strength=1/Math.pow(max(1,spells.length),.46)
    detail.skill(s,px,py,strength,road)
    intensity=base*(s.id===10?(studio?.038:.095):(studio?.21:.41))*strength*(s.i===3?.77:1)
-   if(!s.dark&&s.id!==14&&s.id!==10&&s.key!=='magic')paint(s,px,py)
+   if(!hasPowerSignature(s.id)&&!s.dark&&s.id!==14&&s.id!==10&&s.key!=='magic')paint(s,px,py)
   }
  }
  intensity=base*.45

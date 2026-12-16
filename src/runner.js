@@ -2605,11 +2605,13 @@ function renderGallery(dt){
  const held=j?b.hammer:b.disc
  held.visible=false
  held.getWorldPosition(obj.position)
- obj.position.x+=dir*.43*fall
+ obj.position.x+=dir*(j?.72:.43)*fall
  obj.position.y+=fall*(j?-.48:.34)
- obj.position.z+=fall*.87
+ obj.position.z+=fall*(j?1.3:.87)
  obj.rotation.set(j?0:.53*fall,0,(j?.43:0)+Math.PI*4*u)
+ obj.updateWorldMatrix(true,true)
  }
+ b.castWeapon=selected===4&&thrown[1].visible?thrown[1]:null
  for(let j=0;j<2;j++){
  const bot=studioBots[j]
  bot.root.visible=selected===10&&previewIndex===3&&previewAction>0

@@ -495,7 +495,7 @@ export function midnightRig(parent,k,wristPose){
   for(let bone=hook.parent;bone!==root;bone=bone.parent)hook.quaternion.premultiply(bone.quaternion)
   hook.quaternion.invert()
  }
- return {root,head,torso,arms,bike,wings:wing,hand:arms[1].center,hook,fitChain:gr?fitChain:null,
+ return {root,head,torso,arms,bike,wings:wing,blade,hand:arms[1].center,hook,fitChain:gr?fitChain:null,
  reveal(t,f,e,p){motion(t,0,0,0,-1,0,0,0,e,p)},
  run(t,z,l,a,j,f,stone,phase,dash){motion(t,z,l,a,j,f,1,phase,0,0,dash)},
  demo(t,j,f,a,phase){motion(t,0,0,a,j,f,0,phase,0,0)},

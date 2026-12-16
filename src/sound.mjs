@@ -577,6 +577,110 @@ export function createSound(ctx){
     for(let j=0;j<6;j++)sweep(1540-j*112,75,.71*sinPan(j),at+.071*j,1.28,.28)
   }
  }
+ // Material-specific wind-up, transient and tail; no generic melody over combat.
+ function powerCast(k,slot,p,at){
+  if(![2,3,4,13,20,21].includes(k))return false
+  const before=Math.max(.02,at),big=slot===3
+  const sweep=(a,b,d,v,delay=0,pan=p)=>air(a,b,d,v,delay,pan,1.1,.008)
+  if(k===2){
+   // Servo latch, capacitor rise, pressurized plasma and cooling exhaust.
+   for(let j=0;j<3;j++){
+    note('triangle',410+j*133,200+j*51,.045,.035,j*.031,p)
+   }
+   wave(168,big?720:460,before+.04,.095,0,p,.045)
+   sweep(480,3100,before+.025,.22)
+   if(slot===0||big){
+    sweep(5100,730,big?.71:.29,big?.42:.32,at)
+    wave(big?142:232,48,big?.74:.3,big?.29:.2,at,p)
+    for(const side of [-1,1])wave(big?640:920,big?300:540,big?.59:.23,.048,at+.016,side*.49)
+    sweep(1600,210,big?.76:.32,.16,at+.12)
+   }else if(slot===1){
+    for(let j=0;j<8;j++){
+     const delay=at+j*.038
+     note('triangle',1700+j*113,610,.055,.033,delay,j%2?.48:-.48)
+     sweep(2300,780,.049,.075,delay)
+    }
+   }else{
+    sweep(190,2700,.25,.22,at)
+    sweep(1700,140,.88,.28,at+.06)
+    wave(87,43,.64,.21,at,p)
+   }
+  }else if(k===3){
+   layer(3,.115,slot===1?.74:.59,0,p)
+   sweep(340,95,before+.02,.19)
+   if(slot===0){
+    // Dry palm crack precedes the rolling air pressure, not another explosion.
+    sweep(6900,870,.045,.63,at)
+    layer(0,.38,.92,at+.018,p)
+    wave(112,29,.72,.32,at+.025,p)
+    for(let j=0;j<5;j++)sweep(1300-j*120,110,.12,.19,at+.07+j*.051,j%2?.56:-.56)
+   }else if(slot===1){
+    wave(63,92,.82,.15,at,p,.07)
+    for(let j=0;j<3;j++)wave(105+j*7,65,.53,.055,at+j*.12,j%2?.3:-.3,.035)
+   }else{
+    layer(0,big?.58:.33,big?.64:.87,at,p)
+    wave(big?82:119,27,big?1.21:.59,big?.36:.24,at,p)
+    for(let j=0;j<(big?9:5);j++){
+     layer(5,.09,(.68+j*.047),at+.04+j*.058,j%2?.61:-.61)
+     sweep(1500+j*190,110,.15,.15,at+.06+j*.047)
+    }
+   }
+  }else if(k===4){
+   ring(196,.047,p,0);ring(293.66,.032,-p,.04)
+   sweep(700,4900,before+.02,.17)
+   for(let j=0;j<(big?7:4);j++)sweep(8200-j*630,780,.033,.23,at+j*.017,j%2?.46:-.46)
+   if(slot===0)ring(311,.075,p,at)
+   layer(0,big?.49:.25,big?.66:.93,at+.032,p)
+   wave(big?97:145,34,big?1.3:.63,big?.29:.17,at+.034,p)
+   for(let j=0;j<(big?5:3);j++)sweep(470-j*39,67,.37,.15,at+.12+j*.1,j%2?.63:-.63)
+  }else if(k===21&&big){
+   for(const side of [-1,1]){
+    wave(73.42,293.66,before+.14,.064,0,side*.5,.05)
+    ring(293.66,.048,side*.5,at)
+   }
+   sweep(510,4200,before+.03,.2)
+   sweep(3100,180,.84,.35,at)
+   wave(146.83,36,.94,.27,at,p)
+  }else if(k===13||k===21){
+   // Bowed metal and wet fibrous tension end in a hard cut with a low tail.
+   layer(3,.12,k===13?.68:.51,0,-p)
+   wave(54,73,before+.17,.09,0,p,.06)
+   sweep(210,1360,before+.04,.22)
+   if(slot===0){
+    sweep(k===13?4700:1550,160,.12,.39,at)
+    layer(k===13?1:5,.23,.69,at,p)
+   }else for(let j=0;j<(big?7:4);j++){
+    sweep(780+j*117,91,.22,.17,at+j*.043,j%2?.57:-.57)
+   }
+   wave(big?87:112,31,big?1.17:.61,big?.28:.19,at,p)
+   layer(3,big?.22:.12,.53,at+.11,-p)
+  }else{
+   const shift=big
+   for(const side of [-1,1]){
+    wave(146.83*(side>0?1.006:.994),293.66,before+.1,.055,0,side*.47,.035)
+    tri(293.66,587.32,before+.06,.035,.02,side*.4,.04)
+   }
+   sweep(290,3200,before+.03,.22)
+   if(shift){
+    layer(3,.21,.56,at,p)
+    sweep(1200,62,.92,.32,at)
+    wave(98,29,1.24,.27,at,p)
+   }else if(slot===0){
+    sweep(3200,420,.47,.36,at)
+    wave(174,46,.67,.24,at,p)
+    ring(440,.043,p,at+.04)
+   }else if(slot===1){
+    for(let j=0;j<5;j++)ring(293.66*2**(j/7),.027,j%2?.46:-.46,at+j*.062)
+    wave(110,73,.63,.12,at,p)
+   }else{
+    for(let j=0;j<3;j++){
+     sweep(4200,180,.16,.24,at+j*.069,j%2?.48:-.48)
+     wave(121,36,.35,.12,at+j*.069,p)
+    }
+   }
+  }
+  return true
+ }
  const sinPan=j=>Math.sin(j*2.4)
  function play(name,pan=0,k=0,when=ctx.currentTime,contact){
  output=name==='music'?musicBus:effectsBus
@@ -610,6 +714,7 @@ export function createSound(ctx){
  if(/^skill[0-3]$/.test(name)){
   const slot=+name[5],at=contact??[.18,.26,.22,.48][slot]
   impactVoice(k,slot,pan,at)
+  if(powerCast(k,slot,pan,at))return
   if(k===21||k===20&&slot===3){
    layer(3,.26,.57+slot*.065,at,pan)
    layer(5,.13,.64,at+.09,-pan)

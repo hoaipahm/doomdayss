@@ -2,6 +2,7 @@ import {castDetails} from './effects/cast-details.js'
 // World-space ribbons, solid facets and glints. A single premultiplied pass
 // keeps black ink, coloured glass and additive cores in submission order.
 import * as T from 'three'
+import {powerSignatures} from './effects/power-signatures.js'
 const {sin,cos,abs,max,min,sqrt,PI:P}=Math,D=2*P,cl=v=>min(1,max(0,v)),mix=(a,b,t)=>a+(b-a)*t
 const frac=x=>x-Math.floor(x),pulse=q=>sin(P*cl(q)),ease=x=>1-(1-cl(x))**3
 const sides=[-1,1],white=0xf3ffff,blue=0x56ceff,gold=0xffbd37,red=0xff3048,fire=0xff5515,night=0x0c0921,green=0x00c33e,doomInk=0x000000,doomRune=0x009e2c
@@ -1005,6 +1006,7 @@ ${emeraldGLSL}
  // Follow the casting hand during anticipation, then move the motif to the hit.
  // All strokes share the existing dynamic buffers and depth ordering.
  const accentsForCast=castDetails({doomRune,add,mid,pol,path,line,loop,arc,glint,tri,shard,cell,crest,bolt,seal})
+ const signature=powerSignatures({add,mid,pol,path,line,loop,arc,glint,tri,shard,bolt,mist})
  // Mark the collision lane throughout wind-up; the leading edge arrives at contact.
  function hostile(id,slot,actor,x,phase,color,clock,primary,origin){
   const hand=j=>joint(actor.arms?.[j]?.center||actor.hand||actor.root)
@@ -1101,9 +1103,10 @@ ${emeraldGLSL}
   const zoom=studio?1:min(2.19,1+abs(aim[2])*.067)
   {
    const foot=side=>rig?.arms?joint(rig.arms[side>0?1:0].foot,0,-.1):add(ground,.21*side)
-   const chest=rig?joint(rig.torso,0,.43,.247):p
+   const chest=rig?joint(rig.torso,0,id===2?.474:.43,id===2?.34:.247):p
    const head=rig?joint(rig.head,0,0,.17):add(p,0,.84)
-   const hammer=id===4&&rig?.hammer?.visible?joint(rig.hammer,0,.4):null
+   const weapon=id===4?(rig?.castWeapon|| (rig?.hammer?.visible?rig.hammer:null)):null
+   const hammer=weapon?joint(weapon,0,.4):null
    if(rig?.castLight&&!quiet){
     const {emitter,radiance,secondPalm}=rig.castLight
     const intensity=strength*(id===10?.76*k+1.04*pulse((f-.21)/.31)**2:.63*pulse(f/.49)+(ult?2.12:1.61)*pulse((f-.238)/.265)**2)
@@ -1114,7 +1117,10 @@ ${emeraldGLSL}
      radiance.setHex(secondPalm?0x02e642:c)
     }
    }
-   // A short contact burst for every kit, including alternate forms and wards.
+   // Hero-specific silhouettes replace the generic burst and spell overlays.
+   if(signature({s,f,p,ground,aim,hand,foot,chest,hammer,
+    blade:rig?.blade?joint(rig.blade,0,1.1,0):null,studio,low,zoom,road}))return
+   // A short contact burst for the remaining kits and wards.
    const shock=(f-.29)/.32
    if(shock>0&&shock<1&&!isVoidFx&&!(studio&&id===20&&i===0)){
     const origin=i===2?ground:i===1?mid(hand(0),hand(1),.5):studio?hammer||h:aim

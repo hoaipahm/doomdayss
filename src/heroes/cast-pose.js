@@ -85,6 +85,23 @@ export function castPose(rig,id,slot,f,scale){
  // Keep the torso over the support leg while reaching or withdrawing.
  const wind=Math.min(1,pulse(.18,.109)*1.73)
  const follow=pulse(.55,.145)
+ // Brace the hips first; the release travels through the chest into the emitter.
+ if(id===2){
+  torso.rotation.x+=(slot===3?.24:.11)*wind-(slot===3?.19:.08)*follow
+  torso.position.y-=.055*wind
+  head.rotation.x-=.12*(wind-follow)
+ }
+ if(id===4){
+  torso.rotation.y-=.23*wind-.17*follow
+  torso.position.y-=.06*wind
+  if(slot===1)torso.rotation.z+=.14*(wind-contact)
+ }
+ if(id===13){
+  torso.rotation.y-=.38*wind-.27*follow
+  torso.rotation.x+=.14*wind-.11*contact
+  head.rotation.y+=.2*(wind-follow)
+  torso.position.y-=.075*wind+.04*follow
+ }
  if(id===14){
   const bite=slot===3
   const lunge=bite?Math.min(1,pulse(.41,.106)*1.14):contact
@@ -195,7 +212,15 @@ export function castPose(rig,id,slot,f,scale){
    case 2:
     if(slot===0&&s>0){aim(a,-1.52-torso.rotation.x,0,.31);aim(el,-.12,0,0)}
     if(slot===1){a.rotation.z-=s*.45*wind;el.rotation.x-=.6*delayed}
-    if(slot===3){aim(a,.29,0,s*.91);aim(el,-.29,0,0)}
+    if(slot===2){
+     aim(a,.42,0,s*.22);aim(el,-.16,0,0)
+     leg.rotation.x+=s*.24*contact;knee.rotation.x+=.31*wind
+    }
+    if(slot===3){
+     aim(a,-.52,0,s*.62,wind);aim(el,-1.18,0,0,wind)
+     aim(a,.21,0,s*.48);aim(el,-.23,0,0)
+     leg.rotation.z+=s*.1*contact;knee.rotation.x+=.22*wind
+    }
     break
    case 3:
     if(slot===0){
@@ -224,6 +249,16 @@ export function castPose(rig,id,slot,f,scale){
      aim(el,-.085,0,0)
     }
     if(slot===3&&s>0){aim(a,-.1,-.2,.95);aim(el,-.51,0,0)}
+    if(slot===1){
+     aim(a,s<0?-1.51:-.88,0,s*.37)
+     aim(el,s<0?-.44:-1.24,0,0)
+     knee.rotation.x+=.19*wind
+    }
+    if(slot===2){
+     aim(a,s<0?-2.63:.38,0,s*.36)
+     aim(el,s<0?-.21:-.61,0,0)
+     knee.rotation.x+=(s<0?.47:.2)*contact
+    }
     break
    case 6:
     if(s>0){
@@ -252,10 +287,28 @@ export function castPose(rig,id,slot,f,scale){
     }
     if(slot===3)a.rotation.z+=s*.47*wind
     break
-   case 12:case 13:
-    a.rotation.y+=s*(id===12?.55:.74)*(delayed-wind)
+   case 13:
+    if(slot===0){
+     if(s<0){
+      aim(a,-1.12,-.43,-.96,wind);aim(el,-1.02,0,0,wind)
+      aim(a,-1.38,.46,.37);aim(el,-.24,0,0)
+      a.rotation.y+=.52*follow
+     }else{aim(a,-.62,0,.54);aim(el,-1.05,0,0)}
+    }else if(slot===1){
+     aim(a,-.93,s*.29,s*.64);aim(el,-.87,0,0)
+    }else if(slot===2){
+     aim(a,.41,0,s*.71);aim(el,-.31,0,0)
+     knee.rotation.x+=(s<0?.32:.61)*contact
+    }else{
+     aim(a,-.69,0,s*.41,wind);aim(el,-1.27,0,0,wind)
+     aim(a,-1.28,s*.19,s*1.19);aim(el,-.27,0,0)
+     leg.rotation.z+=s*.12*contact
+    }
+    break
+   case 12:
+    a.rotation.y+=s*.55*(delayed-wind)
     if(slot===2){el.rotation.x+=.28*hit;foot.rotation.x+=.22*follow}
-    else if(slot===0)a.rotation.x+=(id===13?.68:-.47)*(delayed-follow)
+    else if(slot===0)a.rotation.x-=.47*(delayed-follow)
     break
    case 15:
     if(slot===0&&s>0){aim(a,-1.45,0,.39);aim(el,-.14,0,0)}
