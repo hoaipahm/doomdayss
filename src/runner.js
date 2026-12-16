@@ -1,4 +1,8 @@
 import {mountVisitCounter} from './visits.js'
+import {loadSettings,saveSettings} from './settings.js'
+import {createUpgradeUI} from './upgrade-ui.js'
+import {createTraining} from './training.js'
+import {recordVisit,abandonInterruptedRuns,trackMetric,trackRun,trackContract,rewardInfo,equipReward,completeTutorial} from './profile.js'
 import {doomInscription,emeraldWard} from './nova.js'
 import {spellColors,spellAccents} from './radiance.js'
 import {createPostFX} from './postfx.js'
@@ -19,10 +23,20 @@ import {createSound} from './sound.mjs'
 import {doom,fiend} from './actors.js'
 import {createVoidFX,createVoidSpirits} from './sentry.js'
 import {bumpAchievementStats,markUniqueStat,equippedTitleInfo,evaluateAchievements} from './achievements.js'
-import {createRelicState,rollBlessings,renderDraftCards,renderRelicPills} from './relics-draft.js'
+import {createRelicState,rollBlessings,renderDraftCards,renderRelicPills,applyBlessing,describeBuild} from './relics-draft.js'
 import * as T from 'three'
 const $=id=>document.getElementById(id), tau=Math.PI*2, clamp=(v,l=0,h=1)=>Math.max(l,Math.min(h,v))
 const translateVisits=mountVisitCounter()
+const settings=loadSettings(),training=createTraining(configureTraining)
+const hub=createUpgradeUI({
+ beforeOpen(){if(mode==='play')pause();stopCombo();sound?.coast()},
+ settingsChanged(){applySettings();return saveSettings(settings)},
+ rewardChanged:syncTitleUI,startTraining,endTraining,
+ build:()=>mode==='menu'?null:describeBuild(relics,player),
+ inRun:()=>mode==='play'||mode==='pause'
+},settings)
+let activeRunId='',lastDamageCause='',trackedMeters=0,trainingHero=10
+abandonInterruptedRuns();recordVisit()
 let seed=41
 function rand(){seed=seed*16807%2147483647;return seed/2147483647}
 if(!document.createElement('canvas').getContext('webgl2')){
@@ -39,7 +53,7 @@ const scene=new T.Scene(),camera=new T.PerspectiveCamera(64,1,.08,470),mirror=ca
 // their matrices for both the reflection and main passes.
 scene.matrixWorldAutoUpdate=false
 scene.fog=new T.FogExp2(0x164c3b,.0092)
-let mode='menu',t=0,worldTime=0,elapsed=0,scroll=0,lane=0,x=0,health=3,score=0,grace=0,messageTime=0,best=0,quiet=false,reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
+let mode='menu',t=0,worldTime=0,elapsed=0,scroll=0,lane=0,x=0,health=3,score=0,grace=0,messageTime=0,best=0,quiet=false,reduced=settings.reduced
 try{best=Math.max(+(localStorage.doomRecord||0),JSON.parse(localStorage['cf.chronicle.1']||'{}').high||0)}catch{}
 const V=(x,y,z)=>new T.Vector3(x,y,z),_up=V(0,1,0)
 function add(parent,item,x=0,y=0,z=0){parent.add(item);item.position.set(x,y,z);return item}
@@ -343,7 +357,7 @@ function audioInit(){
  for(let freq of [49,49.4,73.42,98.2]){
  let o=ac.createOscillator();o.type='sine';o.frequency.value=freq;o.connect(hum);o.start()
  }}
- ac.resume();sound.mute(quiet);volume.gain.value=.39
+ ac.resume();sound.mute(quiet);sound.levels(settings.music,settings.effects);volume.gain.value=.39*settings.effects
  }catch{}
 }
 function tone(freq,life=1,strength=.18,end=freq,delay=0){
@@ -384,7 +398,8 @@ let hit1200=false,hit3600=false,hit25k=false,hit60k=false,hitChain24=false,hitCh
 const achQueue=[],stoneSeen=new Set()
 const pipNodes=Array.from({length:8},()=>{const i=document.createElement('i');i.className='pip';$('pips').append(i);return i})
 function syncTitleUI(){
- const info=equippedTitleInfo()
+ const reward=rewardInfo(),info=reward?{...reward,tier:'obsidian'}:equippedTitleInfo()
+ document.body.dataset.nameplate=reward?.frame||''
  const has=Boolean(info)
  $('menuTitle').hidden=$('playerTitle').hidden=!has
  if(has){
@@ -409,12 +424,17 @@ function queueAchievements(list){
  achQueue.push(...list)
  if($('achToast').hidden)pumpAchToast()
 }
-const bumpAndToast=patch=>queueAchievements(bumpAchievementStats(patch))
-const markAndToast=(field,id)=>queueAchievements(markUniqueStat(field,id))
+const bumpAndToast=patch=>{if(!training.active)queueAchievements(bumpAchievementStats(patch))}
+const markAndToast=(field,id)=>{if(!training.active)queueAchievements(markUniqueStat(field,id))}
+const metric=(key,value=1)=>{if(!training.active)trackMetric(key,value)}
 function writeLabel(node,value){const text=String(value);if(node.textContent!==text)node.textContent=text}
 const total=()=>Math.floor(scroll)+bounty
 const multiplier=()=>Math.min(relics.chainCap,1+Math.floor(streak/4))
 function populate(){
+ if(training.active){
+  if(events.length<2)events.push({id:index++,at:Math.max(scroll+1000,(events.at(-1)?.at||0)+1000),safe:lane,bad:[],type:[],lives:[],aimed:false})
+  return
+ }
  while(nextRow<scroll+68){
  const diff=Math.min(1,nextRow/1350)
  let safe=index<4?[0,-1,0,1][index]:Math.max(-1,Math.min(1,nextSafe+(rand()<.35?-1:rand()<.64?1:0)))
@@ -972,6 +992,8 @@ function registerPerfect(kind){
  if(perfectWindowCd>0)return
  if(player===15){energy=Math.min(3,energy+1);cds[0]=0}
  perfectWindowCd=.45;perfectCount++
+ metric('perfect')
+ if(kind==='guard'&&relics.guardHeal>0)health=Math.min(maxHP,health+relics.guardHeal)
  const shave=1.2+relics.perfectCd
  for(let j=0;j<4;j++)if(cds[j]>0)cds[j]=Math.max(0,cds[j]-shave)
  if(relics.perfectHeal>0&&health<maxHP)health=Math.min(maxHP,health+relics.perfectHeal)
@@ -1028,13 +1050,15 @@ function hitBoss(points,type,spellColor){
  if(!bossLife){
  if(player===5&&mastery.corrupt)feedDarkhold()
  const defeated=warden,wasPhase2=bossPhase2,wasNoHit=noHitBoss
+ metric('bosses')
+ if(!training.active&&wasNoHit)trackContract('flawless',1)
  let reward=Math.round(bossMax*6*relics.bountyMult)
  bounty+=reward;kills++;message(names[defeated]+'  +'+reward,1.5)
  fx.impact(pos.x,pos.y,pos.z,colors[defeated],true);burst(pos.x,pos.y,pos.z,55,9);clearStrikes();bossPhase2=false
  if(trial()){won=true;practiceEnd=1.1}
  else if(rushMode){
   rushStage++
-  if(rushStage>=rushQueue.length){won=true;practiceEnd=.9;bumpAndToast({rushWins:1,bestRushTime:Math.round(elapsed)})}
+  if(rushStage>=rushQueue.length){won=true;practiceEnd=.9;bumpAndToast({rushWins:1,bestRushTime:Math.round(elapsed)});if(!training.active)trackContract('rush',1)}
   else{recover(24);nextBoss=scroll+26;pendingDraft=true}
  }else pendingDraft=true
  warden=-1;effect('win')
@@ -1394,7 +1418,7 @@ function cast(i,held=false){
 
  if(s.bots){
  if(charge<5){message('Doombot  ·  '+charge+L(' / 5 Rune',' / 5 runes'),.85);return}
- mastery.storedHit=0;bots=s.bots;charge=0;doomLegionsRun++;bumpAndToast({doomLegionsRunMax:doomLegionsRun})
+ mastery.storedHit=0;bots=s.bots;charge=0;doomLegionsRun++;bumpAndToast({doomLegionsRunMax:doomLegionsRun});if(!training.active)trackContract('legions',doomLegionsRun)
  for(let j=0;j<3;j++)cds[j]=0
  let free=[-1,0,1].filter(v=>v!==lane)
  clones.forEach((b,j)=>{b.root.position.x=free[j]*2;burst(free[j]*2,.6,-1,32,3)})
@@ -1426,7 +1450,7 @@ function cast(i,held=false){
  let target=V(lane*2,1.27,-16)
  if(s.power||s.transmute){
  const surgeDmg=surgeTimer>0?1.15:1
- const raw=Math.round((dark&&s.type===1?1.35:1)*(s.power+bonus+(botCast?2*Math.round(s.power*.35):0))*relics.dmgMult*resMult*surgeDmg)
+ const raw=Math.round((dark&&s.type===1?1.35:1)*(s.power+bonus+(botCast?2*Math.round(s.power*.35*(1+relics.botPower)):0))*relics.dmgMult*resMult*surgeDmg*(flight>0?1+relics.airPower:1))
  const canCrush=s.crush||(relics.allCrush&&(i===0||i===3))
  beamStyle=s.fx;castTime=.54;beams.forEach(b=>b.active=false)
  const eraseShadows=player===20&&(s.shadowErase||(i===3&&!curVoid))
@@ -1473,7 +1497,7 @@ function cast(i,held=false){
  const pos=bosses[warden].root.position
  target=pos.clone()
  launch(pos.x/2,pos.y,pos.z,true)
- const bossRaw=Math.round((raw+(doctor&&!dark&&f?bonus:0))*relics.bossDmgMult)
+ const bossRaw=Math.round((raw+(doctor&&!dark&&f?bonus:0))*relics.bossDmgMult*(s.type!==resist[warden]?1+relics.elementalPower:1))
  const pierce=player===6&&r||doctor&&q&&held||marked&&[0,1,5,17].includes(player)||botCast&&q
  const points=relics.pierce?(resist[warden]===s.type?Math.max(1,bossRaw):Math.round(dealt(bossRaw,s.type,warden)*1.24)):pierce?bossRaw:dealt(bossRaw,s.type,warden)
  hitBoss(points,s.type,spellColor)
@@ -1490,6 +1514,7 @@ function cast(i,held=false){
  tone(720,.25,.11,240,.075)
  }
  actionAge=0;[actionSpan,contactTime]=castBeat(player,i,curVoid);lastSkill=i;gesture=.57;uses[i]++
+ metric('casts');training.action('cast',i)
  const runCasts=uses[0]+uses[1]+uses[2]+uses[3]
  if(runCasts>=35)bumpAndToast({bestCastsRunMax:runCasts})
  U.fxColor.value.set(spellColor);U.fxLight.value.set(target.x,Math.max(-24,target.z),i===3?1.45:1.05,i===3?.55:.85)
@@ -1511,6 +1536,7 @@ function cast(i,held=false){
  display()
 }
 function damage(type,boss=-1,stone=-1,slot=0){
+ if(training.active&&!(barrier>0&&armour>0))return
  if(onBike()||player===5&&mastery.ritual>0)return
  if(player===5&&!mastery.corrupt&&mastery.portal>elapsed&&type==='strike'){
   mysticStrike(enemyStats.strike[1],mastery.anchor);return
@@ -1554,6 +1580,7 @@ function damage(type,boss=-1,stone=-1,slot=0){
  if(player===16)energy=Math.min(3,energy+1)
  if(kit.skills[1].store)stored=Math.min(34,stored+used)
  points-=used;barrier-=used
+ if(used>0)training.action('guard')
  if(!barrier)armour=0
  burst(x,1,0,27,4);effect('block',0,player)
  if(timedGuard&&used>0)registerPerfect('guard')
@@ -1566,6 +1593,7 @@ function damage(type,boss=-1,stone=-1,slot=0){
   fx.impact(x,1.16,0,0xff2144,true);burst(x,.83,0,36,4)
   showText(L('Chuyển ý thức · 32 HP','Backup online · 32 HP'),'#ff9999',true);effect('skill1',0,19);return
  }
+ if(training.active)return
  if(points>=health&&relics.revives>0){
   relics.revives--;renderRelicPills($('hudRelics'),relics)
   health=Math.max(1,Math.round(maxHP*.4));grace=1.5;streak=Math.max(1,streak)
@@ -1578,6 +1606,7 @@ function damage(type,boss=-1,stone=-1,slot=0){
  if(player===3){energy=Math.min(3,energy+1);mastery.expires=elapsed+5}
  if(player===15)energy=0
  damageTakenRun=true
+ lastDamageCause=type
  fx.impact(x,1.1,0,0xff5e43);health=Math.max(0,health-points);restTime=0;grace=.84;streak=0
  if(player===5&&mastery.corrupt&&health<.15*maxHP)switchSorcery(false)
  showText('−'+points+' HP','#ff9e83',true);impactClock=0;effect('hurt',0,player)
@@ -1672,6 +1701,8 @@ function speed(){
  return road*difficulty.pace*(onBike()?kit.skills[2].boost:1)*(surgeTimer>0?1.24:1)
 }
 function update(dt){
+ training.tick(dt)
+ if(training.active&&(training.step===2||training.step===3)&&!events.some(e=>e.type.includes('strike')))prepareTrainingStrike()
  // Split at dismount so a hazard just before the boundary is still protected.
  if(onBike()&&dt>dash+1e-8){
   const rest=dt-dash
@@ -1777,14 +1808,14 @@ function update(dt){
  }
  messageTime-=dt;if(messageTime<=0)$('toast').textContent=''
  populate();soundStep()
- while(events[0].at<=scroll){
+ while(events[0]&&events[0].at<=scroll){
  let e=events.shift()
  let zone=e.type.indexOf('strike')
  if(zone>=0)effect('strike',e.bad[zone]*.68,e.bossKind)
  const grabRange=relics.magnet?2.4:.99
  const caught=Math.abs(2*e.safe-x)<grabRange||bots>0||player===16&&flight>0
  if(caught){
- score++;bounty+=Math.round(100*multiplier()*relics.bountyMult);streak++;peak=Math.max(peak,streak)
+ score++;metric('runes');bounty+=Math.round(100*multiplier()*relics.bountyMult);streak++;peak=Math.max(peak,streak)
  if(relics.runeShield>0&&streak%4===0){barrier+=relics.runeShield;armour=Math.max(armour,3)}
  if(player===10&&!bots&&charge<5){
  charge++
@@ -1878,6 +1909,8 @@ function display(){
  const starCount=stars.children.length
  for(let i=0;i<starCount;i++){const s=stars.children[i],v=i<score%13;if(s.visible!==v)s.visible=v}
  $('boss').hidden=warden<0
+ const warning=events.find(row=>row.bossKind===warden&&row.type.includes('strike'))
+ hub.showDanger(warning,warning?(warning.at-scroll)/speed():0)
  if(warden>=0){
  writeLabel($('boss').firstElementChild,names[warden]+' · '+bossLife+'/'+bossMax+' · '+Math.ceil(bossTimer)+'s')
  $('bossElem').hidden=false
@@ -1926,8 +1959,8 @@ function openDraft(){
  if(draftOpen||!pendingDraft)return
  cancelHolds()
  pendingDraft=false
- draftChoices=rollBlessings(relics,3)
- renderDraftCards($('draftGrid'),draftChoices,pickBlessing)
+ draftChoices=rollBlessings(relics,3,player)
+ renderDraftCards($('draftGrid'),draftChoices,pickBlessing,player)
  draftOpen=true;$('draftModal').hidden=false;sound?.coast()
  effect('relic')
  $('draftGrid').firstElementChild?.focus()
@@ -1935,8 +1968,7 @@ function openDraft(){
 function pickBlessing(b){
  if(!draftOpen||!b)return
  draftOpen=false;$('draftModal').hidden=true
- relics.owned.push(b.id)
- b.apply(relics,{addMaxHp(n){maxHP+=n;health=Math.min(maxHP,health+n)}})
+ applyBlessing(relics,b,{addMaxHp(n){maxHP+=n;health=Math.min(maxHP,health+n)},heal:recover},player)
  renderRelicPills($('hudRelics'),relics)
  const uniqRelics=new Set(relics.owned).size
  bumpAndToast({maxRelicsMax:uniqRelics})
@@ -1975,8 +2007,11 @@ function updateMenu(){
  $('label').textContent=paused?L('Tiếp tục','Resume'):trial()?L('Đấu lại','Try again'):L('Chơi lại','Run again')
  }
 }
-function record(){if(trial()||rushMode)return;newBest=newBest||total()>best;best=Math.max(best,total());try{localStorage.doomRecord=best}catch{}}
+function record(){if(training.active||trial()||rushMode)return;newBest=newBest||total()>best;best=Math.max(best,total());try{localStorage.doomRecord=best}catch{}}
 function checkpointRun(status='running'){
+ if(training.active)return
+ metric('meters',Math.max(0,Math.floor(scroll)-trackedMeters));trackedMeters=Math.floor(scroll)
+ trackRun({id:activeRunId,hero:player,mode:rushMode?'rush':trial()?'practice':'endless',time:elapsed,status:status==='end'&&health<=0?'lost':status,cause:lastDamageCause,boss:warden})
  saveRun({hero:player,boss:rushMode?-2:practice,time:elapsed,points:total(),runes:score,kills,meters:Math.floor(scroll),combo:peak,uses:uses.slice(),status})
 }
 function start(){
@@ -1984,7 +2019,7 @@ function start(){
  if(mode!=='pause'){
  for(const name of ['feedback','dealt','caption']){$(name).getAnimations().forEach(a=>a.cancel());$(name).textContent=''}
  mastery=createMastery()
- strideClock=footfall=0;impactClock=actionAge=10;renderCount=0;newEntry();peak=checkpoint=0;uses.fill(0);newBest=false
+ strideClock=footfall=0;impactClock=actionAge=10;renderCount=0;activeRunId=newEntry();peak=checkpoint=trackedMeters=0;lastDamageCause='';uses.fill(0);newBest=false
  jumpLift=jumpLeft=elapsed=scroll=lane=followX=x=score=streak=bounty=charge=grace=armour=bots=flight=fly=castTime=lean=hit=bossNum=kills=index=nextSafe=worldTime=0
  difficulty=pressure(1)
  relics=createRelicState();renderRelicPills($('hudRelics'),relics)
@@ -1996,9 +2031,37 @@ function start(){
  imageTime=freezeTime=recallTime=spentUnits=mirrorTime=stepWarp=timeStopFX=0;flightSource=-1
  rageLeft=regenLeft=regenTick=regenHeal=restTime=0;regenStep=1;voidForm=false;hero?.setForm?.(false);syncThemeHue(formColor(player));refreshPowers(false);beatAt=.47;beat=lastFoot=0;health=kit.hp;level=1;barrier=stored=gesture=dash=slow=energy=0;spells.reset();fx.reset();voidFX.reset();currentWorld=-1;displayWorld();cds.fill(0);events=[];nextRow=19;particles=[];populate()
  message('',0);effect('hero',0,player)
+ if(!training.active)trackRun({id:activeRunId,hero:player,mode:rushMode?'rush':trial()?'practice':'endless',time:0,status:'running',cause:'',boss:-1})
  if(!trial())markAndToast('heroes',player)
  }
  modeSet('play');display();previous=performance.now()
+}
+function prepareTrainingStrike(){
+ const distance=speed()*2.1,safe=lane===0?1:0
+ const e={id:index++,at:scroll+distance,safe,bad:[lane],type:['strike'],lives:[enemyStats.strike[0]],aimed:true,bossKind:0,slot:0,stone:0,origins:{},locks:{},range:distance}
+ events.unshift(e)
+}
+function configureTraining(step,title,text){
+ if(step<6){
+  events=[];nextRow=scroll+1000;nextBoss=Infinity;practice=0;rushMode=false
+  warden=step===2||step===3?0:-1;bossTimer=bossLimit=999;bossLife=bossMax=hpBoss[0];practiceEnd=0
+  health=maxHP;barrier=armour=bots=fly=flight=jumpLeft=jumpLift=grace=0;charge=step===5?5:0;cds.fill(0)
+  fx.reset();spells.reset();populate()
+  if(step===2||step===3)prepareTrainingStrike()
+ }
+ hub.training((Math.min(step+1,6))+'/6 · '+title,text,step===6)
+}
+function startTraining(){
+ if(training.active)endTraining(false)
+ if(mode==='play'||mode==='pause')checkpointRun('left')
+ trainingHero=player;modeSet('menu');selectHero(10)
+ training.start();start();training.translate()
+}
+function endTraining(done=false){
+ if(!training.active)return
+ training.stop();hub.hideTraining();hub.showDanger(null,0)
+ if(done)completeTutorial()
+ modeSet('menu');selectHero(trainingHero);updateMenu()
 }
 function pause(){
  if(draftOpen)return
@@ -2007,6 +2070,7 @@ function pause(){
  record();checkpointRun();modeSet('pause')
 }
 function endRun(){
+ if(training.active){endTraining(false);return}
  record();checkpointRun(trial()||rushMode?won?'won':health?'expired':'lost':'end')
  if(!trial()&&!rushMode)bumpAndToast({runs:1,bestScoreMax:total(),bestMetersMax:Math.floor(scroll),bestChainMax:peak})
  modeSet('over')
@@ -2018,6 +2082,7 @@ function jump(){
  if(flight>0||jumpLeft>0){if(Math.max(flight,jumpLeft)<=.145)bufferJump=.146;return}
  bufferJump=0
  jumpLeft=.78;effect('jump',lane*.36,player);fx.impact(x,.06,0,formColor(player,voidForm||mastery.corrupt))
+ training.action('jump')
  checkPerfectDodge('jump',lane)
 }
 $('jump').onpointerdown=e=>{e.preventDefault();jump()}
@@ -2029,13 +2094,16 @@ function move(dir){
   if(flight>0&&player===15)energy=Math.min(3,energy+1)
   if(flight>0&&player===7&&mastery.feathers){mastery.mask|=1<<(lane+dir+1);mastery.feathers=popcount(mastery.mask)}
   lane+=dir;stepWarp=.13;effect('move',dir*.51,player)
+  training.action('move')
+  const threat=events.find(e=>e.type.includes('strike'))
+  if(threat&&threat.bad.includes(prev)&&!threat.bad.includes(lane)&&(threat.at-scroll)/speed()<2.5)training.action('dodge')
   if(!reduced)burst(x,.18,.1,6,2.4)
   checkPerfectDodge('move',prev)
  }
 }
 $('start').onclick=()=>{if(mode==='menu')rushMode=false;start()}
 $('rushBtn').onclick=()=>{practice=-1;rushMode=true;rushQueue=[4,6,13,10,20,5].filter(i=>i!==player).slice(0,5);start()}
-$('pause').onclick=pause;$('abandon').onclick=()=>{if(mode==='pause')checkpointRun('left');rushMode=false;modeSet('menu')}
+$('pause').onclick=pause;$('abandon').onclick=()=>{if(training.active){endTraining(false);return}if(mode==='pause')checkpointRun('left');rushMode=false;modeSet('menu')}
 $('help').onclick=()=>{$('sheet').hidden=false;$('close').focus()}
 $('close').onclick=()=>{$('sheet').hidden=true;$('start').focus()}
 $('audio').onclick=()=>{
@@ -2044,7 +2112,7 @@ $('audio').onclick=()=>{
  $('audio').setAttribute('aria-pressed',String(!quiet))
 }
 function motionIcon(){$('motion').style.color=reduced?'#52ff93':'';$('motion').setAttribute('aria-pressed',String(reduced));document.querySelector('.dial').style.animationPlayState=reduced?'paused':'running'}
-$('motion').onclick=()=>{reduced=!reduced;motionIcon()}
+$('motion').onclick=()=>{settings.reduced=!reduced;applySettings();saveSettings(settings)}
 // Only the three charged casts wait for release. Normal taps stay on pointerdown.
 const holds=new Map()
 function pressSkill(i,key){
@@ -2083,7 +2151,7 @@ window.addEventListener('pointerdown',e=>{
 function swipe(e,end){
  if(!touch||touch.id!==e.pointerId)return
  let dx=e.clientX-touch.x,dy=e.clientY-touch.y
- const threshold=Math.max(13,Math.min(22,innerWidth*.042))
+ const threshold=Math.max(13,Math.min(22,innerWidth*.042))/settings.swipe
  if(dy< -threshold&&-dy>Math.abs(dx))jump()
  else if(Math.abs(dx)>threshold&&Math.abs(dx)>=Math.abs(dy))move(Math.sign(dx))
  else if(!end)return
@@ -2094,6 +2162,7 @@ window.addEventListener('pointermove',e=>swipe(e,false))
 window.addEventListener('pointerup',e=>swipe(e,true))
 window.addEventListener('pointercancel',e=>{if(touch?.id===e.pointerId)touch=null})
 window.addEventListener('keydown',ev=>{
+ if(hub.isOpen())return
  if(ev.repeat){if(ev.code==='Space'&&mode==='play')ev.preventDefault();return}
  if(draftOpen){
   const idx=['1','2','3'].indexOf(ev.key)
@@ -2162,8 +2231,9 @@ function draw(dt){
  const strikeTime=actionAge-actionSpan*contactTime
  const weight=lastSkill===3?1:lastSkill===0?.39:lastSkill===2?.18:.09
  const impact=weight*(heavy?1.24:1)*Math.exp(-((strikeTime/(heavy?.132:.091))**2))
- const bob=reduced?0:.044*impact*Math.cos(strikeTime*45)-footfall*.058+.054*Math.exp(-impactClock*11)*Math.sin(impactClock*46)
+ const bob=reduced?0:settings.shake*(.044*impact*Math.cos(strikeTime*45)-footfall*.058+.054*Math.exp(-impactClock*11)*Math.sin(impactClock*46))
  camera.zoom=reduced?1:1-.11*throttle()-.052*fly-.038*Math.min(1,dash*4)-(surgeTimer>0?.042:0)+.056*impact
+ camera.zoom=1+(camera.zoom-1)*settings.shake
  U.fxLight.value.z=Math.max(0,U.fxLight.value.z-dt*1.55)
  if(!U.fxLight.value.z&&onBike()){U.fxColor.value.set(0xff6b22);U.fxLight.value.set(x,-1.2,throttle()*1.1,.85)}
  if(!U.fxLight.value.z&&player===5&&mastery.vision>elapsed){U.fxColor.value.set(0xffaa39);U.fxLight.value.set(x,0,1.05,.65)}
@@ -2200,13 +2270,13 @@ function draw(dt){
  const dashWarp=reduced?0:Math.max(throttle()*.65,Math.min(1,dash*2)*.42,fly*.26,surgeTimer>0?.28:0,stepWarp)
  const hitPulse=reduced?0:Math.max(.19*impact,1-impactClock/.35)
  postFX(scene,camera,0,0,innerWidth,innerHeight,{
-  bloom:reduced?.10:player===10?.13+ultGlow*.28:.22+ultGlow*.78,
+  bloom:(reduced?.10:player===10?.13+ultGlow*.28:.22+ultGlow*.78)*(settings.readable?.78:1),
   threshold:.95,
   exposure:1.09,
   clarity:reduced?.15:.32,
   vignette:.24,
-  warp:dashWarp,
-  hitPulse,
+  warp:dashWarp*settings.shake,
+  hitPulse:hitPulse*settings.shake,
   mirrorFX:mirrorTime>0?Math.sin(Math.PI*Math.min(1,mirrorTime/1.15)):0,
   timeFX:timeStopFX,
   darkness:(player===10?.16*clamp(gesture*3):0)+(player===5&&mastery.corrupt?.26:0)+(player===20&&voidForm?.34:0)+voidFX.getDim()*.52,
@@ -2217,6 +2287,20 @@ function draw(dt){
  })
 }
 let perfTier=isCoarse?1:0,renderCount=0,reflectionRate=isCoarse?3:2,previous=performance.now(),frames=0,frameSum=0,resScale=isCoarse?.86:1,galleryLow=isCoarse,gFrames=0,gSum=0
+function applyQuality(tier){
+ perfTier=tier;resScale=[1,.86,.72][tier];reflectionRate=[2,4,0][tier];U.lowPerf.value=tier
+ rubble.count=[240,140,80][tier];sparksGeo.setDrawRange(0,[1100,620,320][tier])
+}
+function applySettings(){
+ reduced=settings.reduced;document.body.dataset.readable=String(settings.readable)
+ document.documentElement.style.setProperty('--control-size',settings.controls)
+ if(settings.quality!=='auto')applyQuality({high:0,medium:1,low:2}[settings.quality])
+ galleryLow=settings.quality==='auto'?isCoarse:settings.quality!=='high'
+ sound?.levels(settings.music,settings.effects)
+ if(volume)volume.gain.value=.39*settings.effects
+ motionIcon();resize()
+ if(mode==='pause')draw(0)
+}
 rubble.count=[240,140,80][perfTier]
 sparksGeo.setDrawRange(0,[1100,620,320][perfTier])
 function frame(now){
@@ -2225,7 +2309,7 @@ function frame(now){
  if(mode==='gallery'&&!document.hidden&&$('history').hidden){
   renderGallery(dt)
   gSum+=dt
-  if(++gFrames===24){galleryLow=isCoarse||gSum>.62?true:gSum<.42?false:galleryLow;gFrames=0;gSum=0}
+  if(++gFrames===24){if(settings.quality==='auto')galleryLow=isCoarse||gSum>.62?true:gSum<.42?false:galleryLow;gFrames=0;gSum=0}
  }
  if(mode==='play'){
   if(pendingDraft&&!draftOpen&&!trial()&&!practiceEnd)openDraft()
@@ -2240,11 +2324,9 @@ function frame(now){
   display();draw(draftOpen?0:dt)
   frameSum+=dt
  if(++frames===24){
-  const next=frameSum>.56?Math.min(2,perfTier+1):frameSum<.42?Math.max(0,perfTier-1):perfTier
+  const next=settings.quality==='auto'?(frameSum>.56?Math.min(2,perfTier+1):frameSum<.42?Math.max(0,perfTier-1):perfTier):perfTier
   if(next!==perfTier){
-   perfTier=next;resScale=[1,.86,.72][next];reflectionRate=[2,4,0][next];U.lowPerf.value=next
-   rubble.count=[240,140,80][next]
-   sparksGeo.setDrawRange(0,[1100,620,320][next])
+   applyQuality(next)
   }
   frames=0;frameSum=0
  }
@@ -2603,6 +2685,7 @@ $('back').onclick=closeGallery;$('trial').onclick=applyGallery
 const originalHelp=document.querySelector('#sheet article').innerHTML.split('<button')[0]
 function setWords(){
  translateVisits()
+ hub.translate()
  document.documentElement.lang=language()
  $('language').innerHTML=L('<span>VI</span> EN','VI <span>EN</span>')
  $('themes').innerHTML='<option value="-1">'+L('Tự động theo tướng','Auto · Hero realm')+'</option>'+worlds.map((a,i)=>'<option value="'+i+'">'+zone(i)+'</option>').join('')
@@ -2613,7 +2696,7 @@ function setWords(){
  $('draftTitle').textContent=L('Chọn Thánh vật Cường hóa','Choose a Roguelite Blessing')
  $('draftHint').textContent=L('Nhấn phím 1, 2, 3 hoặc chạm vào thẻ để nhận hiệu ứng vĩnh viễn trong ván','Press 1, 2, 3 or tap a card to empower this run')
  syncTitleUI()
- $('help').lastChild.textContent=L(' Cách chơi',' How to play')
+ $('help').lastChild.textContent=L(' Học chơi / Cách chơi',' Training / How to play')
  $('abandon').textContent=L('Về menu','Main menu')
  $('back').textContent=L('‹   Quay lại','‹   Back')
  describeZoom()
@@ -2621,6 +2704,7 @@ function setWords(){
  $('tips').lastChild.textContent=L(' ĐỔI LÀN',' MOVE')
  const close=$('close'),article=document.querySelector('#sheet article')
  article.innerHTML=L(originalHelp,helpEN);article.appendChild(close)
+ const learn=document.createElement('button');learn.id='learnButton';learn.textContent=L('Bắt đầu hướng dẫn tương tác','Start interactive training');learn.onclick=()=>{$('sheet').hidden=true;startTraining()};article.prepend(learn)
  close.textContent=L('Đã hiểu','Got it')
  for(const [id,word] of Object.entries({themes:L('Bối cảnh','Realm'),audio:L('Âm thanh','Sound'),motion:L('Giảm chuyển động','Reduce motion'),pause:L('Tạm dừng','Pause'),journal:L('Sổ chiến tích','Run chronicle'),hideBook:L('Đóng','Close'),prev:L('Trước','Previous'),next:L('Sau','Next')})){
  $(id).title=word;$(id).setAttribute('aria-label',word)
@@ -2640,7 +2724,7 @@ function closeBook(){
 function toggleBook(){
  if(!$('history').hidden){closeBook();return}
  if(mode==='play')pause()
- stopCombo();sound?.coast();journal(best,syncTitleUI);$('history').hidden=false;$('chooser').inert=true
+ stopCombo();sound?.coast();journal(best,()=>{equipReward('');syncTitleUI()});$('history').hidden=false;$('chooser').inert=true
  $('tools').inert=$('menu').inert=true
  $('hideBook').focus()
 }
@@ -2654,7 +2738,7 @@ $('stage').onpointermove=e=>{if(dragX!==null){spin+=(e.clientX-dragX)*.014;dragX
 $('stage').onlostpointercapture=()=>dragX=null
 
 evaluateAchievements()
-selectHero(player);setWords();motionIcon();modeSet('menu');resize()
+selectHero(player);setWords();modeSet('menu');applySettings()
 // Open a read-only gallery selection without changing the saved runner.
 const galleryLink=/^#hero-(\d{1,2})(?:-([0123]))?$/.exec(location.hash)
 if(galleryLink&&Number(galleryLink[1])<=22){
