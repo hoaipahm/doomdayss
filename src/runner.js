@@ -1,3 +1,4 @@
+import {doomInscription} from './nova.js'
 import {spellColors,spellAccents} from './radiance.js'
 import {createPostFX} from './postfx.js'
 import {cyclorama,stance,plantFeet} from './stage.js'
@@ -571,9 +572,9 @@ mesh(force,new T.SphereGeometry(1.36,40,24),shell)
 function magicRing(parent,scale,mat=dials[0].material){
  let p=mesh(parent,plane,mat);p.scale.setScalar(scale);return p
 }
-const doomDial=dials[0].material.clone()
-doomDial.color.set(0x00bb38)
-const sealShield=magicRing(force,2.78,dials[0].material.clone()),sealInner=magicRing(force,2.04,dials[1].material.clone()),circles=clones.map(()=>magicRing(scene,2.22,doomDial))
+const doomDial=doomInscription(dials[0].material.map,tm,.96)
+const standardShield=dials[0].material.clone()
+const sealShield=magicRing(force,2.78,doomDial),sealInner=magicRing(force,2.04,dials[1].material.clone()),circles=clones.map(()=>magicRing(scene,2.22,doomDial))
 const starCast=magicRing(scene,1.46)
 const sparksAtImpact=beamsFactory()
 function beamsFactory(){
@@ -781,8 +782,8 @@ function animateActors(dt){
  const timeActive=player===5&&mastery.vision>elapsed
  force.visible=(armour>0||timeActive)&&(player===5||player===10);force.position.set(x,ay+1.095,0)
  shell.uniforms.hue.value.set(player===10?0x009832:timeActive?0x22ff80:colors[player])
- if(player===10)sealShield.material.color.copy(doomDial.color)
- else sealShield.material.color.set(timeActive?0x2aff88:0xffffff)
+ sealShield.material=player===10?doomDial:standardShield
+ standardShield.color.set(timeActive?0x2aff88:0xffffff)
  sealInner.visible=timeActive;sealInner.material.color.set(0x9effc8);sealInner.rotation.z=-t*1.15
  sealShield.rotation.z=t*.61;sealShield.position.z=.08
  force.scale.setScalar(.97+.025*Math.sin(t*6))
@@ -2271,6 +2272,9 @@ plinthRing.rotation.x=Math.PI/2
 let halo=mesh(studio,plane,dials[0].material.clone(),0,0,-1.78)
 halo.material.opacity=.34;halo.scale.setScalar(4.37)
 let podium=mesh(studio,plane,dials[1].material.clone(),0,-1.61,0)
+const galleryClock={value:0},standardHalo=halo.material,standardPodium=podium.material
+const doomHalo=doomInscription(standardHalo.map,galleryClock,.82)
+const doomPodium=doomInscription(standardPodium.map,galleryClock,.88)
 podium.rotation.x=-Math.PI/2;podium.scale.setScalar(5.4)
 const thrown=[shieldModel(studio),hammerModel(studio)]
 const studioBots=[-1,1].map(dir=>{
@@ -2341,8 +2345,10 @@ function pick(i){
  bosses[selected].setForm?.(false)
  audioInit();effect('hero',0,selected)
  halo.visible=podium.visible=selected===5||selected===10
- halo.material.color.set(selected===10?0x00b52b:colors[selected]).lerp(new T.Color(selected===10?0x02170b:0xffd394),selected===10?.28:.35)
- podium.material.color.copy(halo.material.color);podium.material.opacity=selected===10?.49:.27
+ halo.material=selected===10?doomHalo:standardHalo
+ podium.material=selected===10?doomPodium:standardPodium
+ standardHalo.color.set(colors[selected]).lerp(new T.Color(0xffd394),.35)
+ standardPodium.color.copy(standardHalo.color);standardPodium.opacity=.27
  const model=bosses[selected].root,d=data[selected],stats=kits[selected]
  studio.add(model);model.visible=true;model.rotation.set(0,0,0);model.scale.setScalar(selected===14?.91:selected===3?.91:selected===9?.86:selected===10?1.19:1)
  model.position.set(0,selected===10?-1.21:.12,0)
@@ -2482,7 +2488,7 @@ function renderGallery(dt){
  showFX.moving(selected,b,dodge,lift,0,0,0,pace,phase*1.91,previewIndex)
  showFX.signature(selected,b.model||b,enter,introTime,amount,portraitMix)
  showFX.finish()
- halo.rotation.z=studioTime*.07+turn*.5;halo.material.opacity=(selected===10?.46:.29)+enter*.17;podium.rotation.z=-studioTime*.19
+ halo.rotation.z=studioTime*.07+turn*.5;galleryClock.value=studioTime;standardHalo.opacity=.29+enter*.17;podium.rotation.z=-studioTime*.19
  studioCam.aspect=box.width/box.height
  focusMix+=(Number(zoom)-focusMix)*(reduced?1:1-Math.exp(-dt*12))
  const dist=1.31*lift+(previewIndex===3?.53*amount:0)+Math.max(selected>=11?[7.5,6.65,8.21,6.93,7.36,7.25,7.16,7.62,6.95,7.25][selected-11]:selected===4?7.67:selected===7?7.13:6.6,selected>=11?(selected===13?7.93:selected===11?7.35:6.65)/studioCam.aspect:0,(selected===5?6.35:5.25)/studioCam.aspect)

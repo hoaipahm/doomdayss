@@ -17,18 +17,8 @@ function joint(o,x=0,y=0,z=0){
  tmp.set(x,y,z).applyMatrix4(o.matrixWorld)
  return vec(tmp.x,tmp.y,tmp.z)
 }
-export function nova(scene,studio,colors,accents,stones){
- const cap=32768,arr=new Float32Array(cap*9),idx=new Uint16Array(cap*3)
- const geo=new T.BufferGeometry(),buf=new T.InterleavedBuffer(arr,9).setUsage(T.DynamicDrawUsage)
- for(const [key,n,i] of [['position',3,0],['ink',4,3],['crossUV',2,7]])geo.setAttribute(key,new T.InterleavedBufferAttribute(buf,n,i))
- const index=new T.BufferAttribute(idx,1).setUsage(T.DynamicDrawUsage)
- geo.setIndex(index);geo.setDrawRange(0,0)
- const timeU={value:0}
- const mat=new T.ShaderMaterial({side:T.DoubleSide,transparent:true,depthWrite:false,uniforms:{time:timeU},
- blending:T.CustomBlending,blendSrc:T.OneFactor,blendDst:T.OneMinusSrcAlphaFactor,
- vertexShader:`attribute vec4 ink;attribute vec2 crossUV;varying vec4 pigment;varying vec2 coord;
- void main(){pigment=ink;coord=crossUV;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
- fragmentShader:`uniform float time;varying vec4 pigment;varying vec2 coord;
+// The spell and inscription passes share the same spectrum and moving grain.
+const emeraldGLSL=`
  float ashHash(vec2 v){
   vec3 q=fract(v.xyx*vec3(.1031,.103,.0973));
   q+=dot(q,q.yzx+33.33);
@@ -40,6 +30,51 @@ export function nova(scene,studio,colors,accents,stones){
   return mix(mix(ashHash(p),ashHash(p+vec2(1,0)),f.x),
    mix(ashHash(p+vec2(0,1)),ashHash(p+vec2(1,1)),f.x),f.y);
  }
+ vec3 emeraldLight(float fire,float turbulence){
+  return vec3(0.,.003,.001)*turbulence+
+             vec3(.002,.084,.032)*fire+vec3(.04,1.12,.27)*fire*fire+
+             vec3(.87,1.22,.54)*smoothstep(.76,1.12,fire);
+ }
+ vec3 runeLight(vec2 p,float core){
+  vec2 flow=p+vec2(time*.44,-time*.72);
+  float vein=ashNoise(flow);
+  float grain=ashNoise(flow*3.7+vein*2.);
+  float heat=smoothstep(.29,.83,.69*vein+.31*grain);
+  float fire=core*(.24+.63*heat+.17*grain);
+  return emeraldLight(fire,grain);
+ }
+`
+
+export function doomInscription(map,clock,opacity){
+ return new T.ShaderMaterial({
+  transparent:true,depthWrite:false,
+  uniforms:{mask:{value:map},time:clock,strength:{value:opacity}},
+  vertexShader:`varying vec2 st;
+   void main(){st=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+  fragmentShader:`uniform float time,strength;uniform sampler2D mask;varying vec2 st;
+   ${emeraldGLSL}
+   void main(){
+    float stroke=texture2D(mask,st).a;
+    if(stroke<.015)discard;
+    float core=smoothstep(.09,.67,stroke);
+    gl_FragColor=vec4(runeLight(st*22.,core),strength*smoothstep(.02,.39,stroke));
+   }`
+ })
+}
+
+export function nova(scene,studio,colors,accents,stones){
+ const cap=32768,arr=new Float32Array(cap*9),idx=new Uint16Array(cap*3)
+ const geo=new T.BufferGeometry(),buf=new T.InterleavedBuffer(arr,9).setUsage(T.DynamicDrawUsage)
+ for(const [key,n,i] of [['position',3,0],['ink',4,3],['crossUV',2,7]])geo.setAttribute(key,new T.InterleavedBufferAttribute(buf,n,i))
+ const index=new T.BufferAttribute(idx,1).setUsage(T.DynamicDrawUsage)
+ geo.setIndex(index);geo.setDrawRange(0,0)
+ const timeU={value:0}
+ const mat=new T.ShaderMaterial({side:T.DoubleSide,transparent:true,depthWrite:false,uniforms:{time:timeU},
+ blending:T.CustomBlending,blendSrc:T.OneFactor,blendDst:T.OneMinusSrcAlphaFactor,
+ vertexShader:`attribute vec4 ink;attribute vec2 crossUV;varying vec4 pigment;varying vec2 coord;varying vec3 runePos;
+ void main(){runePos=position; pigment=ink;coord=crossUV;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+ fragmentShader:`uniform float time;varying vec4 pigment;varying vec2 coord;varying vec3 runePos;
+${emeraldGLSL}
  // Both the filaments and the cores use the same moving density field.
  // Densest regions absorb light. Only turbulent pockets emit emerald light.
  vec4 obsidian(vec2 uv,float radius,float seed,float ignition,float opacity){
@@ -56,9 +91,7 @@ export function nova(scene,studio,colors,accents,stones){
   float heat=smoothstep(.52,.785,turbulence+.096*coverage+.056*(grain-.5));
   float crack=1.-smoothstep(.018,.21,abs(billow-.62+.19*ash));
   float fire=heat*(.23+.57*crack+.36*ash)*ignition;
-  vec3 light=vec3(0.,.003,.001)*turbulence+
-             vec3(.002,.084,.032)*fire+vec3(.04,1.12,.27)*fire*fire+
-             vec3(.87,1.22,.54)*smoothstep(.76,1.12,fire);
+  vec3 light=emeraldLight(fire,turbulence);
   alpha*=min(1.,1.24*opacity);
   return vec4(light*alpha,alpha);
  }
@@ -83,10 +116,11 @@ export function nova(scene,studio,colors,accents,stones){
   // Emerald inscriptions absorb the background where strokes overlap.
   if(coord.y>3.5){
    float d=abs(coord.x);
-   float core=1.-smoothstep(.08,.49,d);
-   float glow=1.-smoothstep(.12,1.,d);
-   float opacity=min(.96,a*3.1)*(.84*core+.16*glow);
-   gl_FragColor=vec4(c*opacity*(.85+.34*core)+c*glow*min(a,.36)*.46,opacity);
+   float core=1.-smoothstep(.09,.59,d);
+   float opacity=min(.98,a*3.9)*(1.-smoothstep(.56,1.,d));
+   vec2 field=runePos.xy+vec2(.41,.83)*runePos.z;
+   vec3 emission=runeLight(field*6.,core);
+   gl_FragColor=vec4(emission*opacity,opacity);
    return;
   }
   if(coord.y>1.5){
