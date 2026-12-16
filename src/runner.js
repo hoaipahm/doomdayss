@@ -1,4 +1,5 @@
 import {mountVisitCounter} from './visits.js'
+import {installInterfaceFonts} from './interface-fonts.js'
 import {loadSettings,saveSettings} from './settings.js'
 import {createUpgradeUI} from './upgrade-ui.js'
 import {createTraining} from './training.js'
@@ -26,6 +27,7 @@ import {bumpAchievementStats,markUniqueStat,equippedTitleInfo,evaluateAchievemen
 import {createRelicState,rollBlessings,renderDraftCards,renderRelicPills,applyBlessing,describeBuild} from './relics-draft.js'
 import * as T from 'three'
 const $=id=>document.getElementById(id), tau=Math.PI*2, clamp=(v,l=0,h=1)=>Math.max(l,Math.min(h,v))
+installInterfaceFonts()
 const translateVisits=mountVisitCounter()
 const settings=loadSettings(),training=createTraining(configureTraining)
 const hub=createUpgradeUI({
