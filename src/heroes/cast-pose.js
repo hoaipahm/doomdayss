@@ -40,6 +40,29 @@ export function castPose(rig,id,slot,f,scale){
   const r=joint.rotation
   r.set(r.x+(x-r.x)*w,r.y+(y-r.y)*w,r.z+(z-r.z)*w)
  }
+ // Shoulder drive, staggered recoil and weight transfer.
+ if(id!==10){
+  const magic=id===5||id===6||id===8||id===16||id===18
+  const recoil=pulse(.472,.084),returning=pulse(.71,.14)
+  const force=slot===3?1.28:slot===2?.83:1
+  const tilt=(magic?-.08:.14)*(load-recoil)*force
+  torso.rotation.x+=tilt
+  head.rotation.x-=tilt*.74
+  torso.rotation.z+=twist*(load-.76*recoil+.28*returning)
+  for(const {s,a,el,knee} of arms){
+   const lag=pulse(s>0?.485:.527,.106)
+   a.rotation.x+=force*(.21*load-.17*hit+.14*lag)
+   a.rotation.z+=s*force*(magic?.32:.18)*(hit-.62*lag)
+   el.rotation.x+=force*(.24*hit-.22*lag)
+   if(!magic&&slot!==2)knee.rotation.x+=.12*(load+lag)
+   if(id===5&&rig.root.userData.corrupt){
+    const spiral=Math.sin(f*Math.PI*(slot===0?6:3)+s)*envelope
+    a.rotation.z+=s*(spiral*.42+.32*load)
+    a.rotation.y+=s*.36*(hit-returning)
+    el.rotation.x-=.42*load+.27*spiral
+   }
+  }
+ }
  const roll=twist*beat
  torso.rotation.y+=roll
  torso.rotation.x+=pitch*beat

@@ -10,7 +10,7 @@ const {sin,cos,abs,min,max}=Math,clamp=x=>min(1,max(0,x)),mix=(a,b,q)=>a+(b-a)*q
 // Rich comic Saffron-Gold + Deep Midnight Cobalt + natural warm skin (zero plastic chrome on suit)
 const goldSuit=0xe39b18,goldHi=0xf5ba3e,goldSeam=0xa4620a,skinTone=0xdba27a
 const navyDeep=0x0a132c,navyYoke=0x132656,navyBelt=0x091024,goldTrim=0xf3ca58
-const voidInk=0x07070c,voidEdge=0x363943,voidEye=0xe9f6ff,voidGlint=0xffffff
+const voidInk=0x010101,voidEdge=0x191919,voidEye=0xe9f6ff,voidGlint=0xffffff
 
 const mirror=(pts,s)=>pts.map(([x,...rest])=>[s*x,...rest])
 
@@ -43,8 +43,8 @@ function voidHeadSculpt(h){
   mane(h,true)
   for(const s of sides){
     // Fine violet fissures frame the eyes without lifting the black silhouette.
-    lock(h,0x6743a8,[[s*.096,.014,.169],[s*.118,.037,.13],[s*.102,.066,.115],[s*.131,.097,.067]],.0035,light)
-    lock(h,0x59308d,[[s*.054,-.007,.166],[s*.071,-.034,.155],[s*.058,-.054,.151],[s*.079,-.098,.128]],.0026,light)
+    lock(h,0x383838,[[s*.096,.014,.169],[s*.118,.037,.13],[s*.102,.066,.115],[s*.131,.097,.067]],.0035,light)
+    lock(h,0x252525,[[s*.054,-.007,.166],[s*.071,-.034,.155],[s*.058,-.054,.151],[s*.079,-.098,.128]],.0026,light)
     patch(h,voidEye,mirror([[.028,.006],[.064,.020],[.102,.025],[.090,-.004],[.046,-.009]],s),.166,.006,light,.001)
     oval(h,voidGlint,.064*s,.009,.173,.017,.009,.004,light,s*.22)
   }
@@ -150,11 +150,11 @@ export function sentryRig(parent,wristPose){
     for(let j=0;j<3;j++){
       const y=.47-j*.085
       const rib=path([[.013,y-.08,.219-.012*j],[.16,y,.226-.011*j],[.316,y+.065,.161],[.398-j*.027,y+.112,.045]])
-      lock(vTorso,0x241639,rib,.022,abyss,.55)
-      cord(vTorso,0x553b79,rib,.005,metal)
+      lock(vTorso,0x070707,rib,.022,abyss,.55)
+      cord(vTorso,0x181818,rib,.005,metal)
     }
     lock(vTorso,voidInk,path([[.06,.5,.213],[.205,.585,.205],[.345,.628,.14],[.407,.652,-.04]]),.045,abyss,.58)
-    cord(vTorso,0x714c92,path([[.037,.497,.222],[.197,.571,.218],[.326,.609,.161]]),.007,metal)
+    cord(vTorso,0x202020,path([[.037,.497,.222],[.197,.571,.218],[.326,.609,.161]]),.007,metal)
   }
   sBuckle(vTorso,null,voidEdge,voidInk,.195,abyss,abyss)
 
@@ -228,9 +228,11 @@ export function sentryRig(parent,wristPose){
   })
 
   for(const grp of [...goldGroups,...voidGroups])bake(grp)
+  const shadowForm={value:0}
   let isVoid=false
   function setForm(v){
     isVoid=!!v
+    shadowForm.value=isVoid?2:0
     for(const o of goldGroups)o.visible=!isVoid
     for(const o of voidGroups)o.visible=isVoid
     goldCape.mesh.visible=!isVoid
@@ -327,7 +329,7 @@ export function sentryRig(parent,wristPose){
   }
 
   return {
-    root,torso,head,arms,wings:[],hand:anchor,setForm,getVoid:()=>isVoid,
+    root,torso,head,arms,wings:[],hand:anchor,shadowForm,setForm,getVoid:()=>isVoid,
     tuck(h){
       for(const {s,leg,knee,foot,a} of arms){
         leg.rotation.x=mix(leg.rotation.x,s<0?-1.05:.18,h)
@@ -359,9 +361,9 @@ function darkCloudTexture(){
   ]
   for(const [cx,cy,r,alpha] of puffs){
     const grad=ctx.createRadialGradient(cx,cy,r*.08,cx,cy,r)
-    grad.addColorStop(0,`rgba(2,2,5,${alpha})`)
-    grad.addColorStop(.45,`rgba(5,4,10,${(alpha*.84).toFixed(2)})`)
-    grad.addColorStop(.78,`rgba(11,9,20,${(alpha*.32).toFixed(2)})`)
+    grad.addColorStop(0,`rgba(0,0,0,${alpha})`)
+    grad.addColorStop(.45,`rgba(1,1,1,${(alpha*.84).toFixed(2)})`)
+    grad.addColorStop(.78,`rgba(2,2,2,${(alpha*.32).toFixed(2)})`)
     grad.addColorStop(1,'rgba(0,0,0,0)')
     ctx.fillStyle=grad
     ctx.beginPath();ctx.arc(cx,cy,r,0,tau);ctx.fill()

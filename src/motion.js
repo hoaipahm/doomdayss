@@ -36,6 +36,20 @@ export function perform(body,k,t,cycle,bank,air,phase,jump,land,slot,f,calm,stag
  head.rotation.y-=.54*turn+.052*stride*w+.44*slide
  head.rotation.z-=.64*slide
  head.rotation.x-=.124*sink+.058*snap-launchLift*.45
+ // Delayed settling after contact. Zero displacement and velocity at both ends.
+ if(active&&f>.4){
+  const u=(f-.4)/.6
+  const settle=sin(PI*u)**2*sin((2.65-.37*mass)*PI*u)*scale
+  const sway=settle*(big?.115:strike?.078:defend?.049:.061)
+  torso.rotation.x-=sway*mass
+  torso.rotation.y+=sway*lead*(slash?-1:1)
+  torso.position.y-=.17*sway*mass
+  head.rotation.x+=.54*sway*mass
+  for(const {a,el,s} of arms){
+   a.rotation.x+=sway*(1+.35*s)
+   el.rotation.x-=sway*(magic?.56:.92)
+  }
+ }
  const sweep=stride*sin(cycle-.38),press=(.5+.5*cos(2*cycle+.52))*stride
  const chase=bank*stride,pivot=(snap-pull)*envelope
  const fast=k===1||k===15||k===17,heavy=k===3||k===9||k===14

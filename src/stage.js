@@ -121,16 +121,21 @@ export function plantFeet(b,k,mix){
  const target=Math.max(...arms.map(ankleY))
  for(const L of arms){
   const {leg,knee,foot,s}=L
-  const initial=knee.rotation.x
-  if(ankleY(L)<target-.001){
-   let lo=initial,hi=initial+1.54
-   for(let n=0;n<10;n++){
-    knee.rotation.x=(lo+hi)*.5
-    if(ankleY(L)<target)lo=knee.rotation.x
-    else hi=knee.rotation.x
-   }
-   knee.rotation.x=initial+(hi-initial)*mix
+  const initial=knee.rotation.x,hip=leg.rotation.x
+  // Solve locally. A binary search can jump to the other side of a straight
+  // knee when the feet swap support. Damping keeps the correction continuous.
+  for(let n=0;n<5;n++){
+   const height=ankleY(L),error=target-height
+   const angle=knee.rotation.x
+   knee.rotation.x=angle+.001
+   leg.rotation.x-=.0005
+   const slope=(ankleY(L)-height)*1000
+   const step=Math.max(-.12,Math.min(.12,error/Math.max(.085,slope)))
+   knee.rotation.x=angle+step
+   leg.rotation.x=hip-.5*(knee.rotation.x-initial)
   }
+  knee.rotation.x=initial+(knee.rotation.x-initial)*mix
+  leg.rotation.x=hip-.5*(knee.rotation.x-initial)
   footQ.copy(leg.quaternion).multiply(knee.quaternion).invert()
   foot.quaternion.slerp(footQ.multiply(yawQ.setFromAxisAngle(vertical,.24*s)),mix)
  }

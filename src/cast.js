@@ -360,6 +360,15 @@ function assembleHero(parent,k,bot){
  const animateOutfit=solar?regalia(torso,arms,wings):oracle?oracleRig(torso,arms,wings):null
  bake(root)
  const discOffset=new T.Vector3(),gripMatrix=new T.Matrix4()
+ let heldDisc=false
+ function fitDisc(){
+  if(!heldDisc)return
+  const {a,el,wrist,hand}=arms[1]
+  gripMatrix.identity()
+  for(const joint of [a,el,wrist,hand]){joint.updateMatrix();gripMatrix.multiply(joint.matrix)}
+  disc.position.set(0,-.092,.06).applyMatrix4(gripMatrix)
+  disc.position.add(discOffset.set(0,0,.165).applyQuaternion(disc.quaternion))
+ }
  const anchor=thor?g(hammer,0,.397,0):im?g(arms[1].hand,0,-.073,.074):g(arms[1].hand,0,-.121,.023)
  function motion(t,cycle,lean,fly,skill,power,stone,run,boss=false,phase=0,entry=0,portrait=0){
  const w=Math.sin(cycle)*run*(1-fly),breath=Math.sin(2.46*t+k),cast=skill===0||boss?power:0,guard=skill===1?power:0,move=skill===2?power:0,ult=skill===3?power:0
@@ -503,9 +512,9 @@ function assembleHero(parent,k,bot){
  wristPose(L,k,focus?aimWeight*(1-portrait):0)
  if(hammer&&!right)hammer.visible=!(run&&cast>.12)
  if(glyph){
- glyph.visible=doc&&root.userData.corrupt?false:doom?power>.03:!run||power>.02||boss
- glyph.rotation.z=s*t*(1.02+1.14*power)
- glyph.scale.setScalar((doc?.69:doom?.47:.61)+.18*power)
+ glyph.visible=doom?power>.03&&(skill>=0||boss):!(doc&&root.userData.corrupt)&&(!run||power>.02||boss)
+ glyph.rotation.z=doom?.22*power:s*t*(1.02+1.14*power)
+ glyph.scale.setScalar(doom?(.56+.21*power)*clamp(power*5):(doc?.69:.61)+.18*power)
  }
  jet.visible=(im||doom)&&fly>.12
  jet.scale.y=1+.19*Math.sin(t*39+s)
@@ -515,14 +524,10 @@ function assembleHero(parent,k,bot){
  if(disc){
  const attack=cast>.06&&run
  disc.visible=!attack
- if(!run||guard){
- // The grip is measured from the moving palm in torso space, not a fixed pose.
- const {a,el,wrist,hand}=arms[1]
- gripMatrix.identity()
- for(const joint of [a,el,wrist,hand]){joint.updateMatrix();gripMatrix.multiply(joint.matrix)}
- disc.position.set(0,-.092,.06).applyMatrix4(gripMatrix)
+ heldDisc=!run||guard>0
+ if(heldDisc){
  disc.rotation.set(-.11,.24-.21*guard,-.079)
- disc.position.add(discOffset.set(0,0,.165).applyQuaternion(disc.quaternion))
+ fitDisc()
  }else{
  disc.position.set(0,.344,-.26)
  disc.rotation.set(.055,pi,.025*breath)
@@ -535,7 +540,7 @@ function assembleHero(parent,k,bot){
  wing.rotation.set(.07+.25*fly,s*.11,s*.13)
  })
  }
- return {root,hand:anchor,arms,wings,head,torso,disc,hammer,
+ return {root,hand:anchor,arms,wings,head,torso,disc,hammer,fitDisc:disc?fitDisc:null,
  tuck(h){
  for(const {s,a,leg,knee,foot} of arms){
  leg.rotation.x=mix(leg.rotation.x,s>0?-1.14:.14,h)

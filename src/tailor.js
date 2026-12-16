@@ -46,6 +46,9 @@ void main(){
 uniform sampler2D grain;
 uniform vec3 finish,edgeTint;
 #ifdef CAST_LIGHT
+uniform float shadowForm;
+#endif
+#ifdef CAST_LIGHT
 uniform vec4 emitter;
 uniform vec3 radiance;
 varying vec3 toEmitter;
@@ -95,7 +98,8 @@ void main(){
   float u=min(tex.x,1.-tex.x), hem=tex.y;
   float trim=band(u*8.,.055,.091)+band(u*8.,.149,.19)+band(hem*5.,.05,.095)+band(hem*5.,.135,.165);
   float pattern=abs(fract(tex.x*34.)-.5)+abs(fract(tex.y*38.)-.5);
-  value*=.87+.12*smoothstep(.45,.53,pattern);
+  float weave=1.-smoothstep(.14,.49,34.*fwidth(tex.x));
+  value*=.98-.035*weave*(1.-smoothstep(.41,.56,pattern));
   vec3 goldTrim=(
    abs(style-6.005)<.004?vec3(.78,.86,.97):
    abs(style-6.015)<.004?vec3(.62,.24,.72):
@@ -148,6 +152,14 @@ void main(){
     value*=.86+.13*fold;
     value=mix(value,goldTrim*(tone+.22),gold*.86);
   }
+  if(abs(style-6.005)<.004){
+    vec2 moon=vec2((tex.x-.5)*1.13,(hem-.648)*1.89);
+    float crescent=(1.-smoothstep(.124,.129,length(moon)))*smoothstep(.102,.108,length(moon-vec2(.041,.034)));
+    float seam=1.-smoothstep(.003,.007,abs(hem-.085-.32*x));
+    float pleats=pow(abs(sin(21.99*tex.x+hem*.7)),6.);
+    value*=vec3(.81,.876,.94)*(.9+.1*pleats);
+    value=mix(value,vec3(.23,.36,.54)*(tone+.45),max(crescent,seam)*.84);
+  }
   if(abs(style-6.08)<.01){
     float q=x+.68*abs(y);
     float badge=1.-smoothstep(.002,.005,abs(q-.117));
@@ -157,15 +169,18 @@ void main(){
   }
   if(abs(style-5.9)<.01){
     float miasma=sin(tex.x*19.+tex.y*11.)*cos(tex.x*13.-tex.y*17.);
-    value=vec3(.002,.002,.005)+vec3(.006,.004,.012)*smoothstep(-.3,.6,miasma)+vec3(.018,.014,.032)*pow(max(0.,1.-facing),4.2)+vec3(.009,.007,.018)*backRim;
+    float fissure=abs(sin(tex.x*41.+sin(hem*6.+miasma)*1.27+sin(tex.x*19.)*3.));
+    float tendril=(1.-smoothstep(.018,.12,fissure))*smoothstep(.19,.85,abs(miasma));
+    float fold=.0014*smoothstep(-.3,.6,miasma)+.017*pow(1.-facing,3.1)+.007*backRim;
+    value=vec3(fold+.026*tendril+.016*(1.-smoothstep(.0,.017,min(u,hem))));
   }else{
     value+=base*pow(max(0.,1.-facing),2.2)*.22+vec3(.035,.045,.065)*rim;
   }
  }
  if(style>9.5){
   float rimEdge=pow(max(0.,1.-facing),4.2);
-  value=vec3(.006,.006,.017)+vec3(.21,.15,.34)*rimEdge+vec3(.12,.08,.21)*backRim;
-  value+=vec3(.044,.032,.076)*key;
+  // Keep the silhouette readable against the night sky without a coloured fill.
+  value=vec3(.00018+.037*rimEdge+.013*backRim+.0026*key);
  }else if(style>8.5){
   float weave=sin(uv.x*611.+uv.y*204.)*sin(uv.y*568.-uv.x*147.);
   float sheen=pow(max(0.,1.-facing),2.2);
@@ -256,6 +271,15 @@ void main(){
   float luma=dot(value,vec3(.299,.587,.114));
   value=mix(vec3(luma),value,1.11);
  }
+ #ifdef CAST_LIGHT
+ // Grade after edge lighting so the solar suit cannot tint the Void.
+ if(shadowForm>1.5&&abs(style-4.)>.25){
+  value=vec3(dot(value,vec3(.21,.72,.07))*(style>9.5?.48:.62));
+ }else if(shadowForm>.5&&shadowForm<1.5&&abs(style-1.)>.25&&abs(style-4.)>.25){
+  float luminance=dot(value,vec3(.21,.72,.07));
+  value=mix(value,vec3(.41,.092,1.)*luminance,style>5.5&&style<6.5?.93:.59);
+ }
+ #endif
  gl_FragColor=vec4(value,1.);
  #include <colorspace_fragment>
 }`})
@@ -294,12 +318,13 @@ export function finishHero(body,id){
  const [tint,pitch,polish,edge]=profile
  const emitter=new T.Vector4(0,0,0,0),radiance=new T.Color()
  const secondPalm=id===10?new T.Vector3():null
- body.castLight={emitter,radiance,secondPalm}
+ const shadowForm=body.shadowForm||{value:0}
+ body.castLight={emitter,radiance,secondPalm,shadowForm}
  const material=new T.ShaderMaterial({
   side:T.DoubleSide,vertexShader:paint.vertexShader,fragmentShader:paint.fragmentShader,
   defines:id===10?{CAST_LIGHT:1,FORGE_LIGHT:1}:{CAST_LIGHT:1},
   uniforms:{grain:paint.uniforms.grain,edgeTint:{value:new T.Color(tint)},finish:{value:new T.Vector3(pitch,polish,edge)},
-   emitter:{value:emitter},radiance:{value:radiance},secondPalm:{value:secondPalm}}
+   shadowForm,emitter:{value:emitter},radiance:{value:radiance},secondPalm:{value:secondPalm}}
  })
  body.root.traverse(obj=>{if(obj.material===paint)obj.material=material})
  fitJoints(body,material,id)
@@ -431,6 +456,8 @@ let capeDefer=false
 export const beginCapePass=defer=>{capeDefer=!!defer}
 export function fitCape(body,jump=0,landing=0){
  const rig=body.model||body
+ rig.fitChain?.()
+ rig.fitDisc?.()
  activeCapes.get(rig.torso)?.(rig.arms,jump,landing)
 }
 
@@ -449,7 +476,7 @@ export function mantle(p,id,color){
   20:[.26,.90,.735,.115,-.13,.04,2.12,.13,.48,color===0x030306?5.9:6.055]
  }
  const [wTop,wHem,yNeck,yDrop,zNeck,zWrap,capeLen,hemCurve,edgeLift,style]=spec[id]||[.33,.86,.72,.11,-.12,.15,2.05,.13,.41,cloak]
- const geom=new T.PlaneGeometry(1,1,id===7||id===8?32:special?44:28,id===7||id===8?22:special?26:20),uv=geom.attributes.uv,A=geom.attributes.position
+ const geom=new T.PlaneGeometry(1,1,id===20?48:special?44:36,special?26:24),uv=geom.attributes.uv,A=geom.attributes.position
  const rgb=new T.Color(color),sur=[]
  for(let j=0;j<A.count;j++){
   const u=uv.getX(j),v=1-uv.getY(j)
@@ -458,7 +485,7 @@ export function mantle(p,id,color){
  }
  geom.setAttribute('surface',new T.Float32BufferAttribute(sur,4))
  const cape=new T.Mesh(geom,paint);cape.frustumCulled=false;p.add(cape)
- const pan=id===1,doc=id===5,doom=id===10
+ const pan=id===1,doc=id===5,doom=id===10,voidCape=style===5.9
  // Compute wave propagation once per row and the cross folds once per column.
  const {widthSegments:cols,heightSegments:rows}=geom.parameters
  const pleat=new Float32Array(cols+1),curl=new Float32Array(cols+1),uCol=new Float32Array(cols+1),edgeCol=new Float32Array(cols+1),yokeCol=new Float32Array(cols+1),tipCol=new Float32Array(cols+1)
@@ -550,7 +577,7 @@ export function mantle(p,id,color){
   uCol[j]=u;edgeCol[j]=edge;yokeCol[j]=zNeck+zWrap*edge
   pleat[j]=Math.sin(16*u+.43*Math.sin(time*2.1+u*4))
   curl[j]=Math.sin(6*u-time*3.7)*weight
-  tipCol[j]=id===8?.25*u2+.047*Math.cos(u*16):id===7?.32*u2+.044*Math.cos(u*12):pan?.19*(1-Math.abs(Math.sin(u*pi*3.5))):hemCurve*u2+(id===4?.018:.044)*Math.cos(u*8)
+  tipCol[j]=voidCape?.17*u2+.21*Math.abs(Math.sin(j*1.41))**5+.08*Math.sin(u*21):id===12?.21*u2+.108*(1-Math.abs(Math.cos(u*pi*3.5))):id===8?.25*u2+.047*Math.cos(u*16):id===7?.32*u2+.044*Math.cos(u*12):pan?.19*(1-Math.abs(Math.sin(u*pi*3.5))):hemCurve*u2+(id===4?.018:.044)*Math.cos(u*8)
  }
  const air=run*.52+fly*.76+wind*.28
  const spanW=wHem-wTop,liftScale=doc?.23:doom?.045:.085,lenScale=pan?1.52:capeLen
@@ -567,7 +594,7 @@ export function mantle(p,id,color){
    const u=uCol[col],u2=u*u,edge=edgeCol[col],yoke=yokeCol[col]
    const ripple=pin*(rowRippleBase*Math.sin(9.5*v-clock+u*2.2)+.028*Math.sin(u*6.5-time*2.8+v*3.2))
    const wave=(id===4?.29:.79)*(.088*Math.sin(6*u+time*4.2-3.2*v)+.044*Math.cos(4.2*u-time*2.2))
-   const billow=pin*(pleat[col]*(.035+.034*v)+vDrag)
+   const billow=pin*(pleat[col]*(.035+.034*v)+vDrag+.027*Math.sin(27*u-4*v+surge[row]*.72))
    const e2=w*u2,whip=e2*curl[col]*(.046+.052*air)
    const lift=flare*(.18*w+.36*e2)+liftScale*e2*wind
    const drift=rowSway*(.65+.12*curl[col])+baseDrift

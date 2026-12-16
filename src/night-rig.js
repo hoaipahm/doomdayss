@@ -424,7 +424,7 @@ export function midnightRig(parent,k,wristPose){
  const cape=mk?mantle(torso,12,0xe8f0fe):null
  const wing=kn?wings(torso):[],blade=kn?sword(arms[0].hand):null
  const extras=ven?Array.from({length:6},(_,i)=>tendril(torso,i,false)):sp?[0,1,2,3].map(i=>mech(torso,i)):[]
- const hook=gr?g(root):null,chain=gr?tendril(hook,0,true):null,bike=gr?cycle(root,arms):null
+ const hook=gr?g(arms[0].center):null,chain=gr?tendril(hook,0,true):null,bike=gr?cycle(root,arms):null
  const darts=mk?arms.map(({hand,s})=>crescent(hand,0,-.18,.09,.164)):null
  forge(k,suit,head,arms)
  bake(root)
@@ -485,14 +485,17 @@ export function midnightRig(parent,k,wristPose){
  face?.(t,max(pose,q,u),run,j,phase)
  for(let fn of extras)fn(t,pose,sp?u:q,sp?q:u)
  if(gr){
-  const {a,el,wrist,hand}=arms[0]
-  hook.position.set(0,-.091,.063)
-  for(const bone of [hand,wrist,el,a,torso]){bone.updateMatrix();hook.position.applyMatrix4(bone.matrix)}
+  // The first link inherits every pose adjustment from the gripping hand.
   hook.scale.setScalar((1-.86*ride)*(1-.35*run))
-  chain(t,pose,q,u);bike(t,ride,run)
+  chain(t,pose,q,u);bike(t,ride,run);fitChain()
  }
  }
- return {root,head,torso,arms,bike,wings:wing,hand:arms[1].center,
+ function fitChain(){
+  hook.quaternion.identity()
+  for(let bone=hook.parent;bone!==root;bone=bone.parent)hook.quaternion.premultiply(bone.quaternion)
+  hook.quaternion.invert()
+ }
+ return {root,head,torso,arms,bike,wings:wing,hand:arms[1].center,hook,fitChain:gr?fitChain:null,
  reveal(t,f,e,p){motion(t,0,0,0,-1,0,0,0,e,p)},
  run(t,z,l,a,j,f,stone,phase,dash){motion(t,z,l,a,j,f,1,phase,0,0,dash)},
  demo(t,j,f,a,phase){motion(t,0,0,a,j,f,0,phase,0,0)},

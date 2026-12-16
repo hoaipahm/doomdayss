@@ -11,15 +11,20 @@ export const bendShader=`
  }
  vec4 partial(vec4 q,float amount){
   vec4 ref=vec4(0.,0.,0.,1.);
-  return normalize(mix(ref,q.w<0.?-q:q,amount));
+  // Fade out the correction at a half turn, where the shortest arc reverses.
+  float stable=smoothstep(.0,.19,abs(q.w));
+  return normalize(mix(ref,q.w<0.?-q:q,amount*stable));
  }
  void deform(inout vec3 v,inout vec3 n){
-  if(abs(surface.w-2.)<.1||abs(surface.w-4.)<.1||abs(surface.w-8.)<.1)return;
+  // Use the same hinge weights for trim, armour and its underlying sleeve.
+  // Keeping different material classes rigid opens cracks at a bent joint.
   vec3 p=v*boneScale;
   float start=smoothstep(-reach.x,reach.x,p.y);
   float end=1.-smoothstep(-reach.y,reach.y,p.y-tip.y);
-  vec4 q=partial(proximal,start);
-  if(end>start)q=partial(distal,end);
+  float weight=max(start,end);
+  vec4 q=partial(end>start?distal:proximal,weight);
+  float flex=1.-q.w*q.w;
+  p.xz*=1.+.12*flex*(1.-abs(2.*weight-1.));
   vec3 pivot=end>start?tip:vec3(0.);
   v=(pivot+rotateJoint(p-pivot,q))/boneScale;
   n=rotateJoint(n/boneScale,q)*boneScale;
