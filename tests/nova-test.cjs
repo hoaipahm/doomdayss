@@ -33,7 +33,8 @@ window.testBatch=()=>{
    }
    fx.reset()
    for(const i of [3,2,1,0])cast(i)
-   for(let f=0;f<87;f++){
+   const steps=Math.max(87,Math.ceil((flight+.25)*30))
+   for(let f=0;f<steps;f++){
     t+=1/30;lane=events[0].safe;update(1/30);fx.begin(t,reduced,reduced);animateActors(1/30);fx.finish()
     checkBatch(k,f,true)
     if(f===23&&airborne.includes(k)){

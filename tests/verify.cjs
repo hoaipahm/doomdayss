@@ -83,6 +83,22 @@ window.sim={
  begin(3,6);step(2);health=91;cast(0);check(bossMax-bossLife===49,'rage')
  begin(4);cast(0);check(energy===1,'mjolnir');cast(2);check(!energy,'bifrost')
  begin(5);cast(2);check(energy===1,'portal');cast(0);check(!energy,'magic')
+ begin(5,6);step(1.61);animateActors(.016)
+ {
+  const s0=scroll,c0=bossTimer,w0=worldTime,hp0=maxHP-40,bx0=bossCache[6].root.position.x,by0=bossCache[6].root.position.y
+  health=hp0;cast(1)
+  check(cds[1]===9&&freezeTime===6&&flight===6&&barrier===30&&armour===6&&regenLeft===6,'strange E activation')
+  step(1.0);animateActors(.016);showObjects()
+  check(scroll===s0&&bossTimer===c0&&worldTime===w0,'strange time stop frozen world')
+  check(bossCache[6].root.position.x===bx0&&bossCache[6].root.position.y===by0,'strange boss frozen in place')
+  check(fly>.99&&hero.root.position.y>4.4,'strange E flight')
+  check(health===hp0+6,'strange continuous heal 1s')
+  damage('wall');check(health===hp0+6,'strange E flight immune')
+  cast(3);check(flight>4.9,'strange R preserves longer E flight')
+  step(5.05);animateActors(.016)
+  check(health===hp0+36&&!freezeTime&&!regenLeft&&!flight,'strange E full 6s heal and end')
+  step(.2);check(scroll>s0&&bossTimer<c0&&worldTime>w0,'strange time resume')
+ }
  begin(6);for(let q=0;q<5;q++){cast(0);check(energy===(q+1)%5,'stones');step(3.1)}
  begin(7);cast(1);check(barrier===22,'sun')
  begin(8);cast(0);check(energy===1,'omens');cast(3);check(!energy,'tempest')
