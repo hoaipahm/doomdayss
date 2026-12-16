@@ -563,7 +563,7 @@ export function radiance(scene,studio=false){
   }
  }else for(let j=-1;j<=1;j++){
   const a=j*tau/3+time*1.65,h=sin(a)
-  sprite(4,x+cos(a)*1.09,y+1.17+.29*cos(a*2),z+1.04*h,.88,.88,c,power*.47,a)
+  sprite(4,x+cos(a)*1.09,y+1.17+.29*cos(a*2),z+1.04*h,.88,.88,0x00ae32,power*.58,a)
  }
  }
  if(id===5&&heal>0){

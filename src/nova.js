@@ -4,7 +4,7 @@ import {castDetails} from './effects/cast-details.js'
 import * as T from 'three'
 const {sin,cos,abs,max,min,sqrt,PI:P}=Math,D=2*P,cl=v=>min(1,max(0,v)),mix=(a,b,t)=>a+(b-a)*t
 const frac=x=>x-Math.floor(x),pulse=q=>sin(P*cl(q)),ease=x=>1-(1-cl(x))**3
-const sides=[-1,1],white=0xf3ffff,blue=0x56ceff,gold=0xffbd37,red=0xff3048,fire=0xff5515,night=0x0c0921,green=0x00c33e,doomInk=0x000000
+const sides=[-1,1],white=0xf3ffff,blue=0x56ceff,gold=0xffbd37,red=0xff3048,fire=0xff5515,night=0x0c0921,green=0x00c33e,doomInk=0x000000,doomRune=0x009e2c
 const spectrum=[0xff334c,0xff9220,0xffdf57,0x57ff96,0x2bd9ff,0x685aff,0xe16eff]
 const _pool=Array.from({length:4096},()=>[0,0,0])
 let _vp=0
@@ -80,6 +80,15 @@ export function nova(scene,studio,colors,accents,stones){
    gl_FragColor=vec4(c*fog,fog);return;
   }
   if(coord.y<-.5){gl_FragColor=vec4(c*a,a);return;}
+  // Emerald inscriptions absorb the background where strokes overlap.
+  if(coord.y>3.5){
+   float d=abs(coord.x);
+   float core=1.-smoothstep(.08,.49,d);
+   float glow=1.-smoothstep(.12,1.,d);
+   float opacity=min(.96,a*3.1)*(.84*core+.16*glow);
+   gl_FragColor=vec4(c*opacity*(.85+.34*core)+c*glow*min(a,.36)*.46,opacity);
+   return;
+  }
   if(coord.y>1.5){
    float along=coord.y-2.;
    vec2 flow=vec2(along*7.3-time*2.58,coord.x*1.25);
@@ -170,7 +179,7 @@ export function nova(scene,studio,colors,accents,stones){
   let v=9*n++
   arr[v++]=x;arr[v++]=y;arr[v++]=z
   arr[v++]=((col>>16)&255)/255;arr[v++]=((col>>8)&255)/255;arr[v++]=(col&255)/255
-  arr[v++]=min(1.4,power*gain*o);arr[v++]=u;arr[v]=col===doomInk&&mode>=0?mode+2:mode
+  arr[v++]=min(1.4,power*gain*o);arr[v++]=u;arr[v]=mode<0?mode:mode+(col===doomInk?2:col===doomRune?4:0)
  }
  // Soft billows share the ribbon buffer and its premultiplied alpha pass.
  function mist(q,r,col,o,height=r,band=3){
@@ -260,7 +269,7 @@ export function nova(scene,studio,colors,accents,stones){
   for(let j=0;j<num;j++){
    const b=a+j*D/num,u=pol(p,r*.93,b,h,z)
    line(u,pol(p,r*(j%3?1.022:1.128),b,h,z),.036,c,o)
-   if(j%3===0)line(pol(p,r*.81,b-.105,h,z),u,.03,white,o*.83)
+   if(j%3===0)line(pol(p,r*.81,b-.105,h,z),u,.03,c===doomRune||c===doomInk?doomRune:white,o*.83)
   }
  }
  function stream(key,p,side,reach,width,c,o,sink=0){
@@ -292,7 +301,7 @@ export function nova(scene,studio,colors,accents,stones){
    prevId=id;wasAir=lift
    if(phase<.29||phase>.78){
     let f=phase<.29?phase/.29:(1-phase)/.22
-    if(id===10)seal(ground,.69+ease(f)*1.45,t,15,col,1-f*.66,0,1)
+    if(id===10)seal(ground,.69+ease(f)*1.45,t,15,doomRune,1-f*.66,0,1)
     burst(ground,1.36,f,col,1,17,.27)
    }
    if(!studio&&!quiet)for(let j=0;j<(low?9:19);j++){
@@ -336,7 +345,7 @@ export function nova(scene,studio,colors,accents,stones){
     glint(foot,.35,jet,1.05)
     stream(key,foot,s,wind*1.29,.112,id===10?doomInk:jet,.86,.98*scale)
     if(id===2){stream(key+1,hand,s,wind*.86,.092,blue,.98,.69);glint(hand,.21,white)}
-    else{arc(hand,.25,t*4*s,5.39,.072,doomInk,.9);arc(hand,.23,t*4*s,5.39,.036,green,.94);glint(hand,.21,green)}
+    else{arc(hand,.25,t*4*s,5.39,.072,doomInk,.9);arc(hand,.23,t*4*s,5.39,.036,doomRune,.94);glint(hand,.21,green)}
    }
    if(id===5&&!quiet&&!model.root.userData.corrupt){
     stream(key,hand,s,wind*1.15,.085,0xff9f2e,.9,.42)
@@ -424,7 +433,7 @@ export function nova(scene,studio,colors,accents,stones){
    const o=landings[j],u=(o.age+=dt)/(o.id===3?.69:.49)
    if(u>=1){landings.splice(j,1);continue}
    const at=[o.x,.078,0],r=(o.id===3?3.48:2.24)*ease(u)
-   if(o.id===10)loop(at,r,.14*(1-u),colors[o.id],1-u*u,0,1)
+   if(o.id===10)loop(at,r,.14*(1-u),doomRune,1-u*u,0,1)
    if(o.id===4)for(let j of sides)bolt(at,add(at,j*r,.062,.11),.14,blue,1-u,j)
    if(o.id===2)for(let j of sides)path(17,h=>add(at,j*(.17+h*r),.12*pulse(h),.59*h),.111,blue,1-u,2)
    burst(at,r,u,accents[o.id],1-u*u,26,1.07)
@@ -770,7 +779,7 @@ export function nova(scene,studio,colors,accents,stones){
  // predictable preview endpoint when the player is looking at the front.
  // Follow the casting hand during anticipation, then move the motif to the hit.
  // All strokes share the existing dynamic buffers and depth ordering.
- const accentsForCast=castDetails({add,mid,pol,path,line,loop,arc,glint,tri,shard,cell,crest,bolt,seal})
+ const accentsForCast=castDetails({doomRune,add,mid,pol,path,line,loop,arc,glint,tri,shard,cell,crest,bolt,seal})
  // Secondary targets and Doombots use the same moving ink as the main cast.
  function doomRay(from,to,amount,seed){
   const origin=vec(from.x,from.y,from.z),end=vec(to.x,to.y,to.z)
@@ -887,7 +896,7 @@ export function nova(scene,studio,colors,accents,stones){
         ember(add(q,0,.06,.02),.23,j*8+m,.31)
        }
       }
-      arc(gate,.67+release*.42,a,4.2,.032,green,k,.18,.86,1)
+      arc(gate,.67+release*.42,a,4.2,.032,doomRune,k,.18,.86,1)
      }
     }
     if(i===0){
@@ -912,7 +921,7 @@ export function nova(scene,studio,colors,accents,stones){
       smoke(q,.29+.045*sin(b*5),j)
       if(j%3===0)ember(q,.215,j)
      }
-     for(let j=0;j<6;j++)arc(center,1.14,a*.29+j*D/6,.68,.029,green,.72)
+     for(let j=0;j<6;j++)arc(center,1.14,a*.29+j*D/6,.68,.029,doomRune,.72)
     }
     // Keep the existing glyphs secondary to the shadow cast.
     power*=i===0?.026:i===1?.23:.32
@@ -1333,7 +1342,7 @@ export function nova(scene,studio,colors,accents,stones){
     else if(id===10){
      for(let j=0;j<3;j++){
       const u=frac(f*1.85+j/3),q=mid(h,aim,u),r=.13+.105*pulse(u)
-      cell(q,r,a+j,doomInk,.54,.1);cell(q,r*.82,a+j,green,.79,.04)
+      cell(q,r,a+j,doomInk,.54,.1);cell(q,r*.82,a+j,doomRune,.79,.04)
      }
      for(const side of sides){
       const twist=u=>add(mid(h,aim,u),0,.21*sin(9*u-a)*side,.17*cos(9*u-a)*side)
@@ -1452,8 +1461,8 @@ export function nova(scene,studio,colors,accents,stones){
    }
    else if(id===10){
     seal(add(p,0,0,-.47),1.42,-a,24,doomInk,.94,.04)
-    seal(add(p,0,0,-.45),1.36,-a,24,green,1)
-    for(const j of [0,1]){glyph(hand(j),.52,a,doomInk,.9);glyph(hand(j),.46,a,green,1);bolt(hand(j),pol(p,1.38,a+j*P),.12,green,.76,j)}
+    seal(add(p,0,0,-.45),1.36,-a,24,doomRune,1)
+    for(const j of [0,1]){glyph(hand(j),.52,a,doomInk,.9);glyph(hand(j),.46,a,doomRune,1);bolt(hand(j),pol(p,1.38,a+j*P),.12,green,.76,j)}
    }
    else if(id!==15)guardFX(id,p,f,c,alt)
    if(id===15){
@@ -1482,7 +1491,7 @@ export function nova(scene,studio,colors,accents,stones){
      }
     }
     if(q<1){
-     if(id===10)seal(ground,.42+1.34*ease(q),a*.3,18,c,1-q,0,1)
+     if(id===10)seal(ground,.42+1.34*ease(q),a*.3,18,doomRune,1-q,0,1)
      if(id===4)seal(ground,1.46*ease(q),a*.45,12,white,pulse(q)*.9,0,1)
      if(id===3)quake(ground,2.21*ease(q),q,c,1-q)
      if(id===4||id===10)for(let j=0;j<14;j++){
@@ -1719,15 +1728,15 @@ export function nova(scene,studio,colors,accents,stones){
      const base=studio?[j*1.34,-1.41,-.52]:[j*2,.08,-.85]
      const u=cl(f*1.89),q=add(base,0,2.48*ease(u),0)
      seal(base,.9,a*j,18,doomInk,.96,.04,1)
-     seal(base,.82,a*j,18,green,.94,.03,1)
+     seal(base,.82,a*j,18,doomRune,.94,.03,1)
      seal(q,.82,-a*j,15,doomInk,.94,.07,1)
-     seal(q,.74,-a*j,15,green,.91,.06,1)
+     seal(q,.74,-a*j,15,doomRune,.91,.06,1)
      for(let l=0;l<6;l++){
       const b=D*l/6+a*.54,v=pol(base,.71,b,.03,1),top=pol(q,.71,b,.03,1)
       line(v,top,.12,doomInk,.9-u*.6)
-      line(v,top,.048,green,1-u*.74)
+      line(v,top,.048,doomRune,1-u*.74)
       cell(add(v,0,2.43*frac(f*1.58+l/6)),.15,b,doomInk,.88)
-      cell(add(v,0,2.43*frac(f*1.58+l/6)),.11,b,green,.87)
+      cell(add(v,0,2.43*frac(f*1.58+l/6)),.11,b,doomRune,.87)
      }
      bolt(hand(j>0?0:1),add(q,0,-.67),.104,green,.76,j,11)
     }

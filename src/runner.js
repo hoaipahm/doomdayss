@@ -571,7 +571,9 @@ mesh(force,new T.SphereGeometry(1.36,40,24),shell)
 function magicRing(parent,scale,mat=dials[0].material){
  let p=mesh(parent,plane,mat);p.scale.setScalar(scale);return p
 }
-const sealShield=magicRing(force,2.78,dials[0].material.clone()),sealInner=magicRing(force,2.04,dials[1].material.clone()),circles=clones.map(()=>magicRing(scene,2.22))
+const doomDial=dials[0].material.clone()
+doomDial.color.set(0x00bb38)
+const sealShield=magicRing(force,2.78,dials[0].material.clone()),sealInner=magicRing(force,2.04,dials[1].material.clone()),circles=clones.map(()=>magicRing(scene,2.22,doomDial))
 const starCast=magicRing(scene,1.46)
 const sparksAtImpact=beamsFactory()
 function beamsFactory(){
@@ -637,6 +639,7 @@ function syncThemeHue(col){
  document.body.style.setProperty('--accent',css)
  shell.uniforms.hue.value.set(col)
  const doomOn=player===10
+ starCast.material=doomOn?doomDial:dials[0].material
  rayMaterial.color.set(doomOn?0x0ed468:col)
  pulseMaterial.color.set(doomOn?0x032614:col)
  pulseMaterial.blending=doomOn?T.NormalBlending:T.AdditiveBlending
@@ -777,8 +780,9 @@ function animateActors(dt){
  shadowFX.position.set(x,.12,0);shadowFX.material.opacity=fly*.67+summon*.45
  const timeActive=player===5&&mastery.vision>elapsed
  force.visible=(armour>0||timeActive)&&(player===5||player===10);force.position.set(x,ay+1.095,0)
- shell.uniforms.hue.value.set(timeActive?0x22ff80:colors[player])
- sealShield.material.color.set(timeActive?0x2aff88:0xffffff)
+ shell.uniforms.hue.value.set(player===10?0x009832:timeActive?0x22ff80:colors[player])
+ if(player===10)sealShield.material.color.copy(doomDial.color)
+ else sealShield.material.color.set(timeActive?0x2aff88:0xffffff)
  sealInner.visible=timeActive;sealInner.material.color.set(0x9effc8);sealInner.rotation.z=-t*1.15
  sealShield.rotation.z=t*.61;sealShield.position.z=.08
  force.scale.setScalar(.97+.025*Math.sin(t*6))
@@ -2337,8 +2341,8 @@ function pick(i){
  bosses[selected].setForm?.(false)
  audioInit();effect('hero',0,selected)
  halo.visible=podium.visible=selected===5||selected===10
- halo.material.color.set(selected===10?0x089645:colors[selected]).lerp(new T.Color(selected===10?0x02170b:0xffd394),selected===10?.28:.35)
- podium.material.color.copy(halo.material.color);podium.material.opacity=selected===10?.31:.27
+ halo.material.color.set(selected===10?0x00b52b:colors[selected]).lerp(new T.Color(selected===10?0x02170b:0xffd394),selected===10?.28:.35)
+ podium.material.color.copy(halo.material.color);podium.material.opacity=selected===10?.49:.27
  const model=bosses[selected].root,d=data[selected],stats=kits[selected]
  studio.add(model);model.visible=true;model.rotation.set(0,0,0);model.scale.setScalar(selected===14?.91:selected===3?.91:selected===9?.86:selected===10?1.19:1)
  model.position.set(0,selected===10?-1.21:.12,0)
@@ -2478,7 +2482,7 @@ function renderGallery(dt){
  showFX.moving(selected,b,dodge,lift,0,0,0,pace,phase*1.91,previewIndex)
  showFX.signature(selected,b.model||b,enter,introTime,amount,portraitMix)
  showFX.finish()
- halo.rotation.z=studioTime*.07+turn*.5;halo.material.opacity=.29+enter*.17;podium.rotation.z=-studioTime*.19
+ halo.rotation.z=studioTime*.07+turn*.5;halo.material.opacity=(selected===10?.46:.29)+enter*.17;podium.rotation.z=-studioTime*.19
  studioCam.aspect=box.width/box.height
  focusMix+=(Number(zoom)-focusMix)*(reduced?1:1-Math.exp(-dt*12))
  const dist=1.31*lift+(previewIndex===3?.53*amount:0)+Math.max(selected>=11?[7.5,6.65,8.21,6.93,7.36,7.25,7.16,7.62,6.95,7.25][selected-11]:selected===4?7.67:selected===7?7.13:6.6,selected>=11?(selected===13?7.93:selected===11?7.35:6.65)/studioCam.aspect:0,(selected===5?6.35:5.25)/studioCam.aspect)

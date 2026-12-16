@@ -432,21 +432,21 @@ export function castDetails(draw){
     if(i===3)for(let j=0;j<3;j++)crash(add(ground,0,0,-.95*j),.94+.34*j,red)
     break
    case 10:{
-    const plasma=0x00bd40,darkInk=0x000000
+    const plasma=0x00bd40,darkInk=0x000000,rune=draw.doomRune
     if(i===0){
      for(let j=0;j<3;j++){
       const q=u=>pol(mid(h,impact,u),.23*pulse(u),a*2+j*2.094+u*7,.91,.37)
       path(16,q,.105,darkInk,k,2)
       path(16,q,.048,plasma,k,1)
      }
-     crest(h,.44*k,6,-a,darkInk,k);crest(h,.36*k,6,-a,plasma,k)
+     crest(h,.44*k,6,-a,darkInk,k);crest(h,.36*k,6,-a,rune,k)
      sparks(impact,.82,plasma,count*2)
     }else if(i===1){
      for(let j=0;j<12;j++){
       const b=(j+.5)*PI/6-a*.23
       const pos=pol(add(p,0,-.09,-.35),1.19*k,b,1.22,.24)
       cell(pos,.31*k,b,darkInk,k,.62)
-      cell(pos,.21*k,b,plasma,k*.78,.38)
+      cell(pos,.21*k,b,rune,k*.78,.38)
       if(j%3===0)bolt(chest,pos,.082,plasma,force,j,7)
      }
     }else if(i===2)both((side,palm)=>{
@@ -460,7 +460,7 @@ export function castDetails(draw){
      for(let j=0;j<3;j++){
       const v=add(center,0,2.28*((f*1.54+j/3)%1)-1.1)
       arc(v,.54,side*a,5.82,.09,darkInk,k,.23,.75)
-      arc(v,.51,side*a,5.82,.042,plasma,k,.23,.75)
+      arc(v,.51,side*a,5.82,.042,rune,k,.23,.75)
      }
      path(15,u=>add(mid(palm,center,u),0,.44*pulse(u)),.16,darkInk,force,2)
      path(15,u=>add(mid(palm,center,u),0,.44*pulse(u)),.072,plasma,force,1)
