@@ -63,6 +63,7 @@ export function createPostFX(renderer) {
       hitPulse: { value: 0.0 },
       darkness: { value: 0.0 },
       mirrorFX: { value: 0.0 },
+      timeFX: { value: 0.0 },
       clarity: { value: 0.30 }
     },
     vertexShader: `varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}`,
@@ -80,7 +81,7 @@ export function createPostFX(renderer) {
         // Opposing samples reject planes tilted toward the camera.
         return dot(nearSurface,vec2(.5))*smoothstep(.001,.015,delta.x+delta.y);
       }
-      uniform float bloomStrength,exposure,vignette,warp,hitPulse,darkness,mirrorFX,clarity;
+      uniform float bloomStrength,exposure,vignette,warp,hitPulse,darkness,mirrorFX,timeFX,clarity;
       vec3 aces(vec3 x){return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);}
       void main(){
         vec2 cUv=vUv-.5;
@@ -112,6 +113,13 @@ export function createPostFX(renderer) {
         if(darkness>.001){
           float lum=dot(col,vec3(.299,.587,.114));
           col=mix(col,col*(.18+.66*smoothstep(.45,1.28,lum)),clamp(darkness,0.,1.));
+        }
+        if(timeFX>.001){
+          float edge=smoothstep(.16,.74,length(cUv));
+          float lumT=dot(col,vec3(.299,.587,.114));
+          vec3 frozen=mix(col,vec3(lumT)*vec3(.68,1.06,.86),.42*edge*timeFX);
+          frozen+=vec3(.02,.18,.09)*pow(edge,1.8)*timeFX;
+          col=mix(col,frozen,clamp(timeFX,0.,1.));
         }
         if(mirrorFX>.01){
           float facets=sin((vUv.x+vUv.y)*18.+mirrorFX*4.)*cos((vUv.x-vUv.y)*18.-mirrorFX*3.);
@@ -204,6 +212,7 @@ export function createPostFX(renderer) {
     compMat.uniforms.hitPulse.value = opts.hitPulse ?? 0
     compMat.uniforms.darkness.value = opts.darkness ?? 0
     compMat.uniforms.mirrorFX.value = opts.mirrorFX ?? 0
+    compMat.uniforms.timeFX.value = opts.timeFX ?? 0
     compMat.uniforms.clarity.value = opts.skipClarity ? 0 : (opts.clarity ?? (opts.low ? 0.14 : 0.30))
 
     renderer.setRenderTarget(null)

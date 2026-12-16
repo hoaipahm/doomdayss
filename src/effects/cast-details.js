@@ -316,6 +316,12 @@ export function castDetails(draw){
       line(pol(rc,.08*k,b+1.57),pol(rc,-.08*k,b+1.57),.022,mintGlow,opacity*.92)
       line(pol(rc,.08*k,b+1.57),pol(rc,.06*k,b+(j%2?0:PI)),.02,emerald,opacity*.9)
       if(j%2===0)line(rc,pol(rc,.07*k,b-.9),.018,mintGlow,opacity*.86)
+      const q=(f*1.8+j/6)%1,liftPt=pol(add(p,0,-.55+q*1.9),(.55+.25*sin(q*PI))*k,b+q*2.2,.82,.45)
+      line(add(liftPt,-.055,0),add(liftPt,.055,0),.022,mintGlow,opacity*sin(q*PI))
+      line(add(liftPt,0,-.055),add(liftPt,0,.055),.022,mintGlow,opacity*sin(q*PI))
+     }
+     for(const side of sides){
+      arc(add(p,side*.46,-.22),(.75+.2*k),.2*side+PI*.5,1.8,.038,amber,opacity*.72,.7,.35)
      }
     }
     else if(i===2){

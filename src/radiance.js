@@ -109,7 +109,7 @@ export function radiance(scene,studio=false){
  fragmentShader:'uniform sampler2D atlas;varying vec4 v;varying vec2 st;void main(){float a=texture2D(atlas,st).a;gl_FragColor=vec4(v.rgb,a*v.a);}'})
  mat.forceSinglePass=true
  const obj=new T.Mesh(geo,mat);obj.frustumCulled=false;obj.renderOrder=8;scene.add(obj)
- let cursor=0,time=0,calm=false,low=false,intensity=1
+ let cursor=0,time=0,wTime=0,calm=false,low=false,intensity=1
  const spells=[],impacts=[]
  function quad(id,x,y,z,ax,ay,az,bx,by,bz,c,opacity){
  if(cursor>=COUNT*36||opacity<.009)return
@@ -148,7 +148,7 @@ export function radiance(scene,studio=false){
  sprite(j%5===0?1:0,u,v,d,.094+.14*fract(j*.36),.29+.36*fract(j*.59),j%4?c:ice,o,a-pi/2)
  }
  }
- function begin(t,reduce,small){detail.begin(t,reduce,small);cursor=0;time=t;calm=reduce;low=reduce||small;intensity=reduce?.57:1}
+ function begin(t,reduce,small,wt=t){detail.begin(t,reduce,small);cursor=0;time=t;wTime=wt;calm=reduce;low=reduce||small;intensity=reduce?.57:1}
  function finish(){detail.finish();
  geo.setDrawRange(0,cursor/6);buffer.clearUpdateRanges();if(cursor)buffer.addUpdateRange(0,cursor);buffer.needsUpdate=true;return cursor/36
  }
@@ -552,7 +552,7 @@ export function radiance(scene,studio=false){
  }
  intensity=base
  }
- function sustain(id,x,y,z,fly,guard,dash,power=1){
+ function sustain(id,x,y,z,fly,guard,dash,power=1,heal=0){
  let c=colors[id],alt=accents[id]
  if(guard&&(id===5||id===10)){
  if(id===5){
@@ -568,6 +568,15 @@ export function radiance(scene,studio=false){
   const a=j*tau/3+time*1.65,h=sin(a)
   sprite(4,x+cos(a)*1.09,y+1.17+.29*cos(a*2),z+1.04*h,.88,.88,c,power*.47,a)
  }
+ }
+ if(id===5&&heal>0){
+  const n=low?6:10
+  for(let j=0;j<n;j++){
+   const q=fract(j*.618+time*.75),b=j*2.399+time*2.2,rad=.68+.28*sin(j+time*3)
+   const px=x+cos(b)*rad,py=y+.18+q*2.15,pz=z+sin(b)*rad*.65
+   sprite(10,px,py,pz,.18,.18,j%3?0x5effa8:0xb4ffda,power*.88*sin(q*pi))
+   if(j%2===0)glow(px,py,pz,.48,0x1eff7c,power*.42*sin(q*pi))
+  }
  }
  if(fly>0)return
  if(id===20){
@@ -606,7 +615,7 @@ export function radiance(scene,studio=false){
  }
  }
  function enemy(kind,x,y,z,phase,c){
- const a=phase+time*3
+ const a=phase+wTime*3
  if(kind==='boss'||kind==='strike'){
  const isBoss=kind==='boss'
  glow(x,y,z,isBoss?4.8:1.92,c,.5)
@@ -634,7 +643,7 @@ export function radiance(scene,studio=false){
  const offset=drone?.67:spirit?.35:.53
  let u=x+side*offset,v=y+(drone?.14:spirit?.04:-.22),d=z
  if(drone){
- const ratio=sin(time*4.1+phase)*.09
+ const ratio=sin(wTime*4.1+phase)*.09
  seg(u,v,d,u+side*.11,v-.72+ratio,d-.25,.32,ice,.98)
  seg(u,v,d,u+side*.13,v-.83+ratio,d-.42,.67,c,.81)
  }
@@ -661,7 +670,7 @@ export function radiance(scene,studio=false){
  seg(dx,dy,z,dx+b*h*.7,dy-.48-h*.32,z-1.7-j*.46,.32-j*.05,j?c:ice,.8-j*.15)
  }
  for(let j=0;j<8;j++){
- let v=fract(j*.341+time*1.31)
+ let v=fract(j*.341+wTime*1.31)
  sprite(1,dx+b*(.14*sin(a+j)+v*.51),dy-v*.49+.18*sin(j),z-v*2.47,.12,.34,c,1-v,b)
  }
  }
@@ -669,15 +678,15 @@ export function radiance(scene,studio=false){
  }else{
  sprite(11,x,.03,z,1.96,1.96,c,.68,a,true)
  for(let j=0;j<7;j++){
- let v=fract(j*.37+time*1.27)
+ let v=fract(j*.37+wTime*1.27)
  glow(x+cos(j*1.16)*.79,.1+v*.48,z-v*1.61,.36,c,1-v)
  }
  }
  }
  // Gallery effects follow actual animated attachment points in world coordinates.
  const att=Array.from({length:8},()=>new T.Vector3())
- function signature(id,rig,entry,age,skill,close,rage=0,heal=0){
- const c=colors[id],alt=accents[id],a=time,glint=.76+.21*sin(a*3.9)
+ function signature(id,rig,entry,age,skill,close,rage=0,heal=0,useWorld=false){
+ const c=colors[id],alt=accents[id],a=useWorld?wTime:time,glint=.76+.21*sin(a*3.9)
  const strength=(1-.69*skill)*(1-.84*close)*(studio?1:.71)
  const prev=intensity
  intensity*=strength

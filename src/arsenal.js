@@ -44,7 +44,7 @@ export const kits=[
  skill('God of Thunder','Storm',10,78,1,'bolt','Gọi sét đánh ba hàng địch.',{rows:3})]],
  ['Doctor Strange','Pháp sư',108,3,[
  skill('Bolts of Balthakk','Bolts',2.4,31,1,'magic','Phóng ấn phép vào hàng đầu.'),
- skill('Eye of Agamotto','Time Stop',6,0,1,'guard','Ngưng đọng thời gian 4 giây với vòng rune xanh và tạo khiên 30 sát thương.',{freeze:4,guard:30,time:4}),
+ skill('Eye of Agamotto','Time Stop',9,0,1,'guard','Ngưng đọng thời gian khiến mọi thứ xung quanh, quái và boss đứng im, bay trên áo choàng 6 giây, tạo khiên 30 và hồi 6 HP mỗi giây.',{freeze:6,fly:6,guard:30,time:6,regen:6,regenHeal:3,regenStep:.5}),
  skill('Sling Ring','Portal',5,12,1,'portal','Xuyên qua mọi hiểm họa trong 1,6 giây.',{dash:1.6}),
  skill('Mirror Dimension','Mirror',10,165,1,'mirror','Tạo thế giới gương hút sạch quái vật, gây 165 sát thương lên boss và bay 4,2 giây.',{rows:6,slow:2.5,fly:4.2,crush:true,mirrorVortex:true})]],
  ['Thanos','Titan',156,3,[
@@ -158,7 +158,7 @@ export const traits=[
  ['Lò phản ứng','Pulse và Boost tích tối đa 3 mức. Mỗi mức tăng 10 sát thương cho Unibeam.'],
  ['Cuồng nộ','Máu càng thấp, sát thương càng cao, tăng tối đa 30%.'],
  ['Gọi sấm','Ném búa để tăng 18 sát thương cho Bifrost hoặc Storm kế tiếp.'],
- ['Cổng đôi & Phi hành','Qua cổng để Bolts kế tiếp cộng 15 sát thương và xuyên hai hàng. Sau chiêu cuối được bay trên áo choàng 4,2 giây.'],
+ ['Cổng đôi & Phi hành','Qua cổng để Bolts kế tiếp cộng 15 sát thương và xuyên hai hàng. Con mắt Agamotto (6 giây) và chiêu cuối cho phép bay trên áo choàng.'],
  ['Vòng đá vô cực','Mỗi lần dùng Power luân phiên tăng 12 sát thương, né đòn, tạo khiên, làm chậm hoặc hồi máu.'],
  ['Nhật hoa','Máu hồi dư từ Solar Renewal trở thành khiên trong 4 giây.'],
  ['Điềm báo','Mỗi Spark tích một dấu ấn, tối đa 3. Tempest tiêu thụ mỗi ấn để tăng 12 sát thương.'],

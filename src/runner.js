@@ -35,7 +35,7 @@ const scene=new T.Scene(),camera=new T.PerspectiveCamera(64,1,.08,470),mirror=ca
 // their matrices for both the reflection and main passes.
 scene.matrixWorldAutoUpdate=false
 scene.fog=new T.FogExp2(0x164c3b,.0092)
-let mode='menu',t=0,elapsed=0,scroll=0,lane=0,x=0,health=3,score=0,grace=0,messageTime=0,best=0,quiet=false,reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
+let mode='menu',t=0,worldTime=0,elapsed=0,scroll=0,lane=0,x=0,health=3,score=0,grace=0,messageTime=0,best=0,quiet=false,reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
 try{best=Math.max(+(localStorage.doomRecord||0),JSON.parse(localStorage['cf.chronicle.1']||'{}').high||0)}catch{}
 const V=(x,y,z)=>new T.Vector3(x,y,z),_up=V(0,1,0)
 function add(parent,item,x=0,y=0,z=0){parent.add(item);item.position.set(x,y,z);return item}
@@ -276,8 +276,8 @@ function seal(){
  glow(p,0x00fe73,1.7,.24,.88,0,-1.24,0)
  return p
 }
-const tm={value:0}
-const curseMat=new T.ShaderMaterial({uniforms:{tm,grain:{value:tex}},transparent:true,vertexShader:`varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,fragmentShader:`
+const tm={value:0},worldTm={value:0}
+const curseMat=new T.ShaderMaterial({uniforms:{tm:worldTm,grain:{value:tex}},transparent:true,vertexShader:`varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,fragmentShader:`
 varying vec2 v;uniform sampler2D grain;uniform float tm;
 void main(){
  vec2 p=v-.5;
@@ -358,8 +358,8 @@ const bufferSkills=[0,0,0,0]
 let hero,player=10,kit=kits[player],maxHP=132,barrier=0,stored=0,slow=0,dash=0,bossMax=1,gesture=0,lastSkill=0,flightTime=1,currentWorld=-1,theme=-1
 try{player=Number(localStorage.cfHero??10);if(!kits[player])player=10;theme=Number(localStorage.cfTheme??-1);if(!worlds[theme])theme=-1}catch{}
 const cdMax=[0,0,0,0]
-let imageTime=0,freezeTime=0,recallTime=0,spentUnits=0,mirrorTime=0,stepWarp=0
-let rageLeft=0,regenLeft=0,regenTick=0,restTime=0
+let imageTime=0,freezeTime=0,recallTime=0,spentUnits=0,mirrorTime=0,stepWarp=0,timeStopFX=0,flightSource=-1
+let rageLeft=0,regenLeft=0,regenTick=0,regenHeal=0,regenStep=1,restTime=0
 let beamStyle='',energy=0,voidForm=false,previewVoid=false
 const cds=[0,0,0,0],names=data.map(d=>d[0]),colors=data.map(d=>d[2])
 const formColor=(h,v=false)=>h===20&&v?0xffaa2e:colors[h]
@@ -469,7 +469,7 @@ function legacyStrike(){
  bolt.visible=kind===0;storm.visible=kind===1;crush.visible=kind===2
  crush.position.y=.6+3*clamp((z-.44)/6)
  paint.color.set([0xff5424,0xa743f0,0xfa321a][kind])
- storm.rotation.y=t*7;circle.rotation.z=t*3;bolt.scale.x=bolt.scale.z=.11+(z<5?.9:.02);paint.opacity=.43+.13*Math.sin(t*15)}}
+ storm.rotation.y=worldTime*7;circle.rotation.z=worldTime*3;bolt.scale.x=bolt.scale.z=.11+(z<5?.9:.02);paint.opacity=.43+.13*Math.sin(worldTime*15)}}
 }
 function obstacle(){
  let enemy=fiend(scene),trap=legacyStrike()
@@ -498,38 +498,38 @@ function showObjects(){
  if(z< -60)continue
  let {drop,goldOrb,surgeGate,rune,hazards}=slots[i]
  rune.visible=true
- rune.position.set(2*e.safe+(player===16&&flight>0?(x-2*e.safe)*clamp(1+z/10):0),1.26+.09*Math.sin(t*3+e.id)+Math.max(jumpLift,fly*3.07)*clamp(1+z/14),z)
- rune.glyph.material=sealMaterials[e.id%12];rune.loop.rotation.y=t*1.9;if(rune.outer)rune.outer.rotation.set(.55,-t*2.4,t*.9)
+ rune.position.set(2*e.safe+(player===16&&flight>0?(x-2*e.safe)*clamp(1+z/10):0),1.26+.09*Math.sin(worldTime*3+e.id)+Math.max(jumpLift,fly*3.07)*clamp(1+z/14),z)
+ rune.glyph.material=sealMaterials[e.id%12];rune.loop.rotation.y=worldTime*1.9;if(rune.outer)rune.outer.rotation.set(.55,-worldTime*2.4,worldTime*.9)
  if(e.medkit){
- drop.visible=true;drop.position.copy(rune.position);drop.position.y+=.47;drop.rotation.y=.44*Math.sin(t*4)
+ drop.visible=true;drop.position.copy(rune.position);drop.position.y+=.47;drop.rotation.y=.44*Math.sin(worldTime*4)
  rune.position.y-=.48;rune.scale.setScalar(.47)
  }else if(e.goldOrb){
- goldOrb.visible=true;goldOrb.position.copy(rune.position);goldOrb.position.y+=.52;goldOrb.rotation.y=t*2.4;goldOrb.rotation.x=.32*Math.sin(t*3)
+ goldOrb.visible=true;goldOrb.position.copy(rune.position);goldOrb.position.y+=.52;goldOrb.rotation.y=worldTime*2.4;goldOrb.rotation.x=.32*Math.sin(worldTime*3)
  rune.position.y-=.48;rune.scale.setScalar(.48)
  }else rune.scale.setScalar(1)
  if(e.rushGate){
  surgeGate.visible=true;surgeGate.position.set(2*e.safe,0,z)
- surgeGate.scale.setScalar(1+.035*Math.sin(t*7+e.id))
+ surgeGate.scale.setScalar(1+.035*Math.sin(worldTime*7+e.id))
  }
  U.lights.value[i].set(e.safe*2,z,.86)
  for(let j=0;j<e.bad.length;j++){
  const b=e.bad[j],h=hazards[j],type=e.type[j],a=h[type]
- if(type==='strike')fx.enemy('strike',2*b,1.1,z,t,e.bossKind===6?stones[e.stone]:colors[e.bossKind])
+ if(type==='strike')fx.enemy('strike',2*b,1.1,z,worldTime,e.bossKind===6?stones[e.stone]:colors[e.bossKind])
  if(h.mobs[type]){
- const m=h.mobs[type];m.root.visible=true;m.root.position.set(b*2,0,z);m.pose(t,z,e.id+b);fx.enemy(type,2*b+m.core.position.x,m.core.position.y,z,e.id,m.hue)
+ const m=h.mobs[type];m.root.visible=true;m.root.position.set(b*2,0,z);m.pose(worldTime,z,e.id+b);fx.enemy(type,2*b+m.core.position.x,m.core.position.y,z,e.id,m.hue)
  h.bar.set(b*2,type==='mimic'?1.57:2.55,z,rowRatio(e,j));continue
  }
  if(type==='fiend')h.bar.set(b*2,2.15,z,rowRatio(e,j))
  if(type==='strike'&&(e.bossKind<7||e.bossKind>=10)){
  let fxs=specials[fxSlot++];fxs.root.visible=true;fxs.root.position.set(b*2,0,z)
- fxs.pose(-z,e.bossKind===10?5:e.bossKind,t,e.stone);continue
+ fxs.pose(-z,e.bossKind===10?5:e.bossKind,worldTime,e.stone);continue
  }
- a.visible=true;a.position.set(b*2,type==='gate'?1.57:type==='fiend'?1.16+.23*Math.sin(t*4):0,z)
+ a.visible=true;a.position.set(b*2,type==='gate'?1.57:type==='fiend'?1.16+.23*Math.sin(worldTime*4):0,z)
  if(type==='fiend'){
- const u=t*3+e.id
+ const u=worldTime*3+e.id
  a.position.x+=.21*Math.sin(u);a.position.y+=.14*Math.sin(u*.93)
  a.rotation.z=.16*Math.sin(u);a.rotation.x=-.15+.23*clamp(1+z/7)
- h.enemy.pose(t,clamp(1+z/7))
+ h.enemy.pose(worldTime,clamp(1+z/7))
  fx.enemy(type,a.position.x,a.position.y,z,e.id,0xff622d)
  }
  if(type==='strike')h.trap.pose(-z,e.bossKind-7)
@@ -748,7 +748,7 @@ function animateActors(dt){
  spells.update(dt,x,ay)
  fx.animate(dt,x,ay,hero,scroll)
  fx.travel(player,hero,x,ay,0,fly,1-flight/flightTime,lean)
- fx.sustain(player,x,ay,0,fly,Math.max(armour,player===5?freezeTime:0),dash)
+ fx.sustain(player,x,ay,0,fly,Math.max(armour,player===5?freezeTime:0),dash,1,player===5?regenLeft:0)
  fx.moving(player,hero,lean,fly,dash,footfall,armour,strideClock,actionAge, lastSkill)
  if(player>=11)fx.signature(player,hero,0,0,amp,0,rageLeft,regenLeft)
  fill.position.set(x+1,ay+3,2.1);rim.position.set(x-.65,ay+1.7,-1.8)
@@ -809,17 +809,17 @@ function animateActors(dt){
  const until=targeted?(targeted.at-scroll)/speed():4
  const f=clamp(1-Math.abs(until-.25)/difficulty.windup)
  const surge=i===17?f*3.5:i===1?f*3:i===3?f*1.6:0
- let xpos=(portrait?1.72:3.16)*Math.sin(t*(i===1?1.2:.7))
- const ypos=(i===3?4.52:4.89)+.215*Math.sin(t*2.8)+hit*.61+(i===3?.23*Math.sin(6*t):0)
+ let xpos=(portrait?1.72:3.16)*Math.sin(worldTime*(i===1?1.2:.7))
+ const ypos=(i===3?4.52:4.89)+.215*Math.sin(worldTime*2.8)+hit*.61+(i===3?.23*Math.sin(6*worldTime):0)
  b.root.position.set(xpos,ypos,-12.3-13*(1-k)+surge)
- b.root.rotation.set(hit*.52,Math.sin(t*1.7)*.17-xpos*.06,hit*.21)
+ b.root.rotation.set(hit*.52,Math.sin(worldTime*1.7)*.17-xpos*.06,hit*.21)
  fx.enemy("boss",xpos,ypos,b.root.position.z,f,i===6?stones[stoneIndex]:colors[i])
  forceAura.position.copy(b.root.position);forceAura.position.z-=1.15
  forceAura.material.color.set(i===6?stones[stoneIndex]:colors[i])
- if(i===10){b.root.position.y-=1.85;b.root.rotation.y+=Math.PI;b.pose(t,0,0,0,.55,f,0);b.shadow.visible=false}
- else{if(i===20)b.setForm?.(f>.42||hit>.08);b.pose(t,hit?.5:f,stoneIndex,true)}
+ if(i===10){b.root.position.y-=1.85;b.root.rotation.y+=Math.PI;b.pose(worldTime,0,0,0,.55,f,0);b.shadow.visible=false}
+ else{if(i===20)b.setForm?.(f>.42||hit>.08);b.pose(worldTime,hit?.5:f,stoneIndex,true)}
  fitCape(b)
- if(i>=11)fx.signature(i,b,f,0,f,0)
+ if(i>=11)fx.signature(i,b,f,0,f,0,0,0,true)
  }
  beginCapePass(false)
  particleStep(dt)
@@ -827,7 +827,7 @@ function animateActors(dt){
 function recover(amount){
  const gain=Math.min(maxHP-health,amount)
  if(gain>0){
- health+=gain;showText('+'+gain+' HP','#85ffab',true);bell(659);burst(x,1,0,21,2)
+ health+=gain;showText('+'+gain+' HP','#85ffab',true);bell(659);burst(x,1+Math.max(jumpLift,fly*3.47),0,21,2)
  }else{message(L('Đầy máu','Full health'),.68)}
 }
 function showText(str,color,onPlayer=false){
@@ -844,7 +844,7 @@ function traitLabel(){
  case 2:return L('Tích điện ','Reactor ')+energy+' / 3'
  case 3:return L('Cuồng nộ +','Rage +')+Math.round(30*(1-health/maxHP))+'%'
  case 4:return energy?L('Gọi sấm +18','Thunder +18'):''
- case 5:return [freezeTime>0?L('Ngưng đọng ','Time stop ')+freezeTime.toFixed(1)+'s':'',energy?L('Cổng đôi +15','Twin gate +15'):''].filter(Boolean).join(' · ')
+ case 5:return [freezeTime>0?L('Ngưng đọng ','Time stop ')+freezeTime.toFixed(1)+'s':'',regenLeft>0?L('Hồi máu ','Heal ')+regenLeft.toFixed(1)+'s':'',energy?L('Cổng đôi +15','Twin gate +15'):''].filter(Boolean).join(' · ')
  case 6:return L('Kế · ','Next · ')+L(['Sức mạnh','Dịch chuyển','Khiên','Thời gian','Hồi máu'],['Power','Phase','Shield','Time','Heal'])[energy]
  case 7:return barrier?L('Nhật hoa +','Corona +')+barrier:''
  case 8:return L('Dấu ấn ','Omens ')+energy+' / 3'
@@ -946,7 +946,7 @@ function cast(i){
  }
  if(player===17){
   if(i===0&&rageLeft>0)extraRow=1
-  if(i===1){regenLeft=4;regenTick=0}
+  if(i===1){regenLeft=4;regenTick=0;regenHeal=7;regenStep=1}
   if(i===3){rageLeft=4;cds[0]=0}
  }
  switch(player){
@@ -1029,16 +1029,19 @@ function cast(i){
  burst(x,1,0,20,2)
  }
  if(s.heal&&(player!==7||health<maxHP))recover(s.heal)
+ if(s.regen){regenLeft=s.regen;regenTick=0;regenHeal=s.regenHeal||7;regenStep=s.regenStep||1}
  if(s.dash){dash=Math.max(dash,s.dash*(relics.airMult>1&&player!==11?relics.airMult:1))}
  if(s.boost){impactClock=10;footfall=0;burst(x,.17,.16,25,3.4)}
  if(s.slow)slow=Math.max(slow,s.slow)
  if(s.freeze){freezeTime=Math.max(freezeTime,s.freeze);fx.cue?.('perfect',x,1.25+Math.max(jumpLift,fly*3.47),0,0x1eff7c,.62)}
  if(s.mirrorVortex)mirrorTime=1.15
  if(s.fly){
- // Recasting in midair extends the jet burn without restarting the ascent.
+ // Recasting in midair extends the flight without restarting the ascent or cutting longer flight short.
  const lift=flight>0?Math.min(.3125,flightTime-flight,flight):0
  const airDur=s.fly*relics.airMult
- flightTime=airDur+lift;flight=airDur;burst(x,.18,0,24,4)}
+ if(airDur>=flight){flightTime=airDur+lift;flight=airDur;flightSource=i}
+ else{flightTime=Math.max(flightTime,flight+lift)}
+ burst(x,.18,0,24,4)}
  const contacts=[]
  let target=V(lane*2,1.27,-16)
  if(s.power){
@@ -1273,6 +1276,8 @@ function update(dt){
  }
  const riding=onBike()
  const trackDt=Math.max(0,dt-freezeTime)
+ worldTime+=trackDt*(reduced?.23:1)*(slow>0&&!riding?.57:1)
+ timeStopFX+=((player===5&&freezeTime>0?1:0)-timeStopFX)*Math.min(1,dt*8)
  surgeTimer=Math.max(0,surgeTimer-dt);perfectWindowCd=Math.max(0,perfectWindowCd-dt)
  freezeTime=Math.max(0,freezeTime-dt);recallTime=Math.max(0,recallTime-dt)
  mirrorTime=Math.max(0,mirrorTime-dt*1.15);stepWarp=Math.max(0,stepWarp-dt*4.5)
@@ -1307,12 +1312,25 @@ function update(dt){
  if(player===17&&!practiceEnd){
   rageLeft=Math.max(0,rageLeft-dt)
   restTime+=dt
+ }
+ if(!practiceEnd){
   if(regenLeft>0){
    regenTick+=dt
    regenLeft=Math.max(0,regenLeft-dt)
-   if(regenTick>=1-1e-7){regenTick-=1;if(health<maxHP)recover(7)}
+   const interval=regenStep||1,healAmt=regenHeal||7
+   if(regenTick>=interval-1e-7){
+    regenTick-=interval
+    if(health<maxHP){
+     if(player===5){
+      const gain=Math.min(maxHP-health,healAmt)
+      health+=gain;showText('+'+gain+' HP','#85ffab',true)
+      burst(x,1+Math.max(jumpLift,fly*3.47),0,18,2.2)
+      tone(740,.28,.075,1108)
+     }else recover(healAmt)
+    }
+   }
    if(regenLeft<1e-7){regenLeft=0;regenTick=0}
-  }else if(restTime>=3&&health<maxHP){
+  }else if(player===17&&restTime>=3&&health<maxHP){
    regenTick+=dt
    if(regenTick>=1-1e-7){regenTick-=1;health=Math.min(health+2,maxHP);showText('+2 HP','#8affb5',true)}
   }else regenTick=0
@@ -1323,7 +1341,7 @@ function update(dt){
  // Smooth only the camera. Collision and input still use the exact lane position.
  followX+=(x-followX)*(1-Math.exp(-15*dt))
  for(let j=0;j<4;j++)cds[j]=Math.max(0,cds[j]-dt*difficulty.haste)
- grace=Math.max(0,grace-dt);armour=Math.max(0,armour-dt);if(!armour)barrier=0;bots=bots>dt+.000001?bots-dt:0;if(flight>0&&flight<=dt){footfall=1;if(player!==20)effect('land',0,player);fx.impact(x,.15,0,formColor(player,voidForm),player===3);if(player===3){effect('stomp');burst(x,.23,0,32,4)}if(relics.landShock)emitLandingShockwave()};flight=Math.max(0,flight-dt)
+ grace=Math.max(0,grace-dt);armour=Math.max(0,armour-dt);if(!armour)barrier=0;bots=bots>dt+.000001?bots-dt:0;if(flight>0&&flight<=dt){footfall=1;if(player!==20)effect('land',0,player);fx.impact(x,.15,0,formColor(player,voidForm),player===3);if(player===3){effect('stomp');burst(x,.23,0,32,4)}if(relics.landShock)emitLandingShockwave()};flight=Math.max(0,flight-dt);if(!flight)flightSource=-1
  castTime=Math.max(0,castTime-dt);hit=Math.max(0,hit-dt)
  fly=clamp(Math.min(flightTime-flight,flight)*3.2)
  fly=fly*fly*(3-2*fly)
@@ -1459,7 +1477,7 @@ function display(){
  if(warden===6)for(let i=0;i<gemDots.length;i++)gemDots[i].classList.toggle('chosen',i===stoneIndex)
  }
  $('jump').classList.toggle('lift',!!(flight||jumpLeft))
- let active=player===18?[0,imageTime,dash,freezeTime]:player===19?[0,armour,flight,recallTime&&lastSkill===3]:player===17?[0,regenLeft,dash,rageLeft]:player===5?[castTime,Math.max(armour,freezeTime),dash,flight]:player>=11?[0,player===15?dash:armour,Math.max(player===15?0:dash,flight),0]:[castTime,armour,Math.max(dash,flight),bots]
+ let active=player===18?[0,imageTime,dash,freezeTime]:player===19?[0,armour,flight,recallTime&&lastSkill===3]:player===17?[0,regenLeft,dash,rageLeft]:player===5?[castTime,Math.max(armour,freezeTime,regenLeft),dash,flight>0&&flightSource===3?flight:0]:player>=11?[0,player===15?dash:armour,Math.max(player===15?0:dash,flight),0]:[castTime,armour,Math.max(dash,flight),bots]
  skills.forEach((el,i)=>{
  const legion=player===10&&i===3
  const locked=legion&&(charge<5||bots>0)
@@ -1474,7 +1492,7 @@ function display(){
  const bTxt=locked?(bots?Math.ceil(bots)+'s':charge+'/5'):cooldown?(cds[i]<1?(Math.ceil(cds[i]*10)/10).toFixed(1):Math.ceil(cds[i])):''
  if(skillCache.badge[i]!==bTxt){skillCache.badge[i]=bTxt;skillBadges[i].textContent=bTxt}
  })
- const pBg=grace?'radial-gradient(transparent 39%,rgba(238,70,19,'+grace*.52+'))':armour?'radial-gradient(transparent 55%,color-mix(in srgb,var(--accent) 22%, transparent))':''
+ const pBg=grace?'radial-gradient(transparent 39%,rgba(238,70,19,'+grace*.52+'))':player===5&&freezeTime>0?'radial-gradient(transparent 52%,rgba(28,255,132,.18))':armour?'radial-gradient(transparent 55%,color-mix(in srgb,var(--accent) 22%, transparent))':''
  if(pBg!==lastPulseBg){lastPulseBg=pBg;$('pulse').style.background=pBg}
 }
 function openDraft(){
@@ -1537,7 +1555,7 @@ function start(){
  if(mode!=='pause'){
  for(const name of ['feedback','dealt','caption']){$(name).getAnimations().forEach(a=>a.cancel());$(name).textContent=''}
  strideClock=footfall=0;impactClock=actionAge=10;renderCount=0;newEntry();peak=checkpoint=0;uses.fill(0);newBest=false
- jumpLift=jumpLeft=elapsed=scroll=lane=followX=x=score=streak=bounty=charge=grace=armour=bots=flight=fly=castTime=lean=hit=bossNum=kills=index=nextSafe=0
+ jumpLift=jumpLeft=elapsed=scroll=lane=followX=x=score=streak=bounty=charge=grace=armour=bots=flight=fly=castTime=lean=hit=bossNum=kills=index=nextSafe=worldTime=0
  difficulty=pressure(1)
  relics=createRelicState();renderRelicPills($('hudRelics'),relics)
  rushStage=0;surgeTimer=perfectCount=0;bossPhase2=false;noHitBoss=true;perfectWindowCd=0;guardCastAt=-99
@@ -1545,8 +1563,8 @@ function start(){
  thanosStoneRun=doomLegionsRun=0;stoneSeen.clear();hit1200=hit3600=hit25k=hit60k=hitChain24=hitChain48=damageTakenRun=usedEThisBoss=unscathed600Done=false
  lastPipKey='';lastElemTxt=''
  warden=-1;nextBoss=rushMode?22:trial()?16:bossOrder(0);bossTimer=0;practiceEnd=0;won=false
- imageTime=freezeTime=recallTime=spentUnits=mirrorTime=stepWarp=0
- rageLeft=regenLeft=regenTick=restTime=0;voidForm=false;hero?.setForm?.(false);syncThemeHue(colors[player]);refreshPowers(false);beatAt=.47;beat=lastFoot=0;health=kit.hp;level=1;barrier=stored=gesture=dash=slow=energy=0;spells.reset();fx.reset();voidFX.reset();currentWorld=-1;displayWorld();cds.fill(0);events=[];nextRow=19;particles=[];populate()
+ imageTime=freezeTime=recallTime=spentUnits=mirrorTime=stepWarp=timeStopFX=0;flightSource=-1
+ rageLeft=regenLeft=regenTick=regenHeal=restTime=0;regenStep=1;voidForm=false;hero?.setForm?.(false);syncThemeHue(colors[player]);refreshPowers(false);beatAt=.47;beat=lastFoot=0;health=kit.hp;level=1;barrier=stored=gesture=dash=slow=energy=0;spells.reset();fx.reset();voidFX.reset();currentWorld=-1;displayWorld();cds.fill(0);events=[];nextRow=19;particles=[];populate()
  message('',0);effect('hero',0,player)
  if(!trial())markAndToast('heroes',player)
  }
@@ -1696,15 +1714,15 @@ function draw(dt){
  eye+bob+Math.max(jumpLift*(reduced?.16:.37),fly*(reduced?3.56:3.78))+(1.96-eye)*close*(1-fly),camZ+(reduced?0:.27*throttle())+(focus-camZ)*close*(1-fly)+fly*(reduced?.42:1.07))
  camera.setViewOffset(innerWidth,innerHeight,0,(.5-sight)*innerHeight,innerWidth,innerHeight)
  bridge.position.z=scroll%8;biome.scroll(scroll)
- arch.visible=warden<0;arch.position.z=0;archPortal.rotation.z=t*.35
- tm.value=t;U.shift.value=scroll;U.trailX.value=x;U.power.value=armour?.44:fly
- dials[0].rotation.z=t*.052;dials[1].rotation.z=-t*.075
- sparks.position.set(Math.sin(t*.21),.45*Math.sin(t*.51),scroll%10)
+ arch.visible=warden<0;arch.position.z=0;archPortal.rotation.z=worldTime*.35
+ tm.value=t;worldTm.value=worldTime;U.shift.value=scroll;U.trailX.value=x;U.power.value=armour?.44:fly
+ dials[0].rotation.z=worldTime*.052;dials[1].rotation.z=-worldTime*.075
+ sparks.position.set(Math.sin(worldTime*.21),.45*Math.sin(worldTime*.51),scroll%10)
  for(let i=0;i<rubble.count;i++){const [d,xx,y,w,a]=debris[i]
- dummy.position.set(xx,y+Math.sin(t*.51+a)*.6,-d)
- dummy.rotation.set(a+t*.24,a,a*3+t*.14);dummy.scale.set(w,.67*w,w*1.45);dummy.updateMatrix();rubble.setMatrixAt(i,dummy.matrix)}
+ dummy.position.set(xx,y+Math.sin(worldTime*.51+a)*.6,-d)
+ dummy.rotation.set(a+worldTime*.24,a,a*3+worldTime*.14);dummy.scale.set(w,.67*w,w*1.45);dummy.updateMatrix();rubble.setMatrixAt(i,dummy.matrix)}
  rubble.instanceMatrix.needsUpdate=true
- fx.begin(t,reduced,perfTier>0||innerWidth<490);showObjects();animateActors(dt);fx.finish()
+ fx.begin(t,reduced,perfTier>0||innerWidth<490,worldTime);showObjects();animateActors(dt);fx.finish()
  for(const child of scene.children)if(child.visible)child.updateMatrixWorld()
  if((perfTier<2&&++renderCount%reflectionRate===0)||renderCount<=2){
   mirror.copy(camera);mirror.position.y=-camera.position.y
@@ -1728,6 +1746,7 @@ function draw(dt){
   warp:dashWarp,
   hitPulse,
   mirrorFX:mirrorTime>0?Math.sin(Math.PI*Math.min(1,mirrorTime/1.15)):0,
+  timeFX:timeStopFX,
   darkness:(player===20&&voidForm?.34:0)+voidFX.getDim()*.52,
   renderScale:resScale,
   skipClarity:perfTier>=1,
@@ -1957,7 +1976,9 @@ function renderGallery(dt){
  let b=bosses[selected],box=$('stage').getBoundingClientRect()
  b.root.rotation.y=spin+.124*Math.sin(studioTime*.77)+turn+(demoTime<0||reduced?0:.46*Math.sin(demoTime*1.12)+.31*dodge)
  const phase=poseTime(1-previewAction,previewContact),amount=previewAction>0?Math.min(1,phase*6,previewAction*3.4):0
- const lift=(previewIndex===2&&(kits[selected].skills[2].fly||selected===1||selected===14||selected===17))||(previewIndex===3&&selected===5)?Math.sin(Math.PI*phase):0
+ const curSkill=previewIndex>=0?activeKit(selected,selected===20&&previewVoid)[previewIndex]:null
+ const previewLift=!!(curSkill?.fly||(previewIndex===2&&(selected===1||selected===14||selected===17)))
+ const lift=previewLift?Math.sin(Math.PI*phase):0
  const up=lift*(selected===3?.77:.62)+enter*([2,5,7,8,10,16,20].includes(selected)?.114:selected===3?-.08:0)+(selected===20?.16:0)
  const framing=(sprint?0:1-portraitMix)*(1-amount)
  b.root.position.y=(selected===10?-1.21:.12)+up
@@ -1989,7 +2010,7 @@ function renderGallery(dt){
  if(sound&&!quiet){
   const voice=selected===20&&previewVoid?21:selected
   if(sprint)sound.motion(voice,.81,0,dodge,0,0)
-  else if(previewIndex===2)sound.motion(voice,.63,kits[selected].skills[2].fly?lift:0,0,kits[selected].skills[2].fly?0:amount,0,phase)
+  else if(previewIndex===2||(selected===5&&previewIndex===1))sound.motion(voice,.63,curSkill?.fly?lift:0,0,curSkill?.fly?0:amount,0,phase)
   else sound.coast()
  }
  for(let j=0;j<2;j++){
@@ -2019,7 +2040,8 @@ function renderGallery(dt){
  if(previewIndex>=0&&!previewAction){previewIndex=-1;for(const el of $('cards').children)el.classList.remove('playing')}
  previewSpirits(selected===20&&previewVoid,dt,0,-1.15+up,reduced)
  showFX.begin(studioTime,reduced,isCoarse||galleryLow||innerWidth<490);showFX.animate(dt,0,-1.15+up,b)
- if(previewIndex===2&&kits[selected].skills[2].fly)showFX.travel(selected,b,0,-1.34+up,0,lift,phase)
+ if(curSkill?.fly&&(previewIndex===2||(selected===5&&previewIndex===1)))showFX.travel(selected,b,0,-1.34+up,0,lift,phase)
+ if(selected===5&&previewIndex===1)showFX.sustain(selected,0,-1.34+up,0,lift,previewAction,0,Math.sin(Math.PI*phase),previewAction)
  showFX.moving(selected,b,dodge,lift,0,0,0,pace,phase*1.91,previewIndex)
  showFX.signature(selected,b.model||b,enter,introTime,amount,portraitMix)
  showFX.finish()
