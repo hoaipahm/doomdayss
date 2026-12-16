@@ -117,8 +117,8 @@ export function createPostFX(renderer) {
         if(timeFX>.001){
           float edge=smoothstep(.16,.74,length(cUv));
           float lumT=dot(col,vec3(.299,.587,.114));
-          vec3 frozen=mix(col,vec3(lumT)*vec3(.68,1.06,.86),.42*edge*timeFX);
-          frozen+=vec3(.02,.18,.09)*pow(edge,1.8)*timeFX;
+          vec3 frozen=mix(col,vec3(lumT)*vec3(1.08,.89,.62),.42*edge*timeFX);
+          frozen+=vec3(.18,.085,.016)*pow(edge,1.8)*timeFX;
           col=mix(col,frozen,clamp(timeFX,0.,1.));
         }
         if(mirrorFX>.01){

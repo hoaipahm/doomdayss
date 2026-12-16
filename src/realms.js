@@ -211,7 +211,7 @@ export function realms(scene,skyMat,hemi,rubble,sparks,dials,U,bridgeLights=[],b
 }
 export function extraEnemy(scene,type){
  const root=group(scene),core=group(root)
- const hue={drone:0x5de0ff,brute:0xff7636,wisp:0xeb82ff,mimic:0xff448e}[type]
+ const hue={wyvern:0x20ffc9,crawler:0xff2757,drone:0x5de0ff,brute:0xff7636,wisp:0xeb82ff,mimic:0xff448e}[type]
  const glow=flat(hue),dark=new T.MeshStandardMaterial({color:0x1d2036,metalness:.62,roughness:.36}),light=new T.MeshStandardMaterial({color:hue,metalness:.48,roughness:.28}),white=flat(0xfff2dc)
  if(type==='drone'){
   m(core,gem,dark,0,0,0,.72,.46,.62)
@@ -277,6 +277,32 @@ export function extraEnemy(scene,type){
   }
  }
  const moving=[]
+ const wings=type==='wyvern',burrow=type==='crawler'
+ if(wings||burrow){
+  m(core,gem,dark,0,0,0,.43,.37,.68)
+  m(core,gem,light,0,.09,.39,.29,.24,.4)
+  for(let i=0;i<4;i++){
+   m(core,cone,light,0,.33,-.12*i,.09,.29,.11,-.1)
+   m(core,gem,glow,0,.06,-.46-.16*i,.16-i*.027,.13,.26)
+  }
+  for(const side of [-1,1]){
+   m(core,gem,white,side*.12,.15,.602,.079,.036,.073,.42*side)
+   m(core,cone,glow,side*.19,-.064,.55,.057,.21,.057,Math.PI+side*.38)
+   if(wings){
+    const wing=group(core);wing.position.set(side*.24,.14,0);moving.push(wing)
+    for(let i=0;i<4;i++){
+     const x=side*(.16+i*.129),y=.16+i*.083
+     m(wing,gem,dark,x,y,-i*.064,.16,.46,.115,-side*.51)
+     m(wing,gem,glow,x,y+.11,-i*.064+.093,.036,.32,.044,-side*.51)
+    }
+   }else for(let j=0;j<3;j++){
+    const leg=group(core);leg.position.set(side*.27,0,.32-j*.31);moving.push(leg)
+    m(leg,cube,light,side*.21,.1,0,.54,.095,.12,side*.5)
+    m(leg,gem,dark,side*.49,-.08,0,.107,.417,.105,side*.34)
+    m(leg,gem,glow,side*.433,.192,0,.103,.1,.1)
+   }
+  }
+ }
  for(let j of [-1,1]){
   if(type==='drone'){
    const fan=group(core);fan.position.set(j*.71,.225,0)
@@ -300,6 +326,15 @@ export function extraEnemy(scene,type){
  root.visible=false
  return {root,core,hue,pose(t,z,seed=0){
   const a=t*3.7+seed*1.72,flying=type==='wisp'||type==='drone',dive=Math.min(1,Math.max(0,(z+9)/8))
+  if(wings||burrow){
+   core.position.set(wings?.31*Math.sin(a)*(1-dive):0,wings?1.65+.19*Math.sin(a*2)-.64*dive:.47+.041*Math.sin(4*a),0)
+   core.rotation.set(wings?.44*dive:0,.14*Math.sin(a),wings?.32*Math.cos(a)*(1-dive):0)
+   moving.forEach((part,i)=>{
+    if(wings)part.rotation.z=(i?1:-1)*(.85*Math.sin(3*a)-.36*dive)
+    else part.rotation.set(0,.49*Math.sin(4*a+2.7*i),.16*Math.cos(4*a+2.7*i))
+   })
+   return
+  }
   core.position.x=flying?.21*Math.sin(a*.77)*(1-dive):.046*Math.sin(a)
   core.rotation.y=type==='wisp'?a*.65:.27*Math.sin(a)
   core.position.y=type==='brute'?.98+.055*Math.sin(2.62*a):type==='mimic'?.47+.46*Math.max(0,Math.sin(t*7+seed)):1.48+.27*Math.cos(a)+.18*Math.sin(1.37*a)-dive*.32

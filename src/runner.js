@@ -1,4 +1,4 @@
-import {doomInscription} from './nova.js'
+import {doomInscription,emeraldWard} from './nova.js'
 import {spellColors,spellAccents} from './radiance.js'
 import {createPostFX} from './postfx.js'
 import {cyclorama,stance,plantFeet} from './stage.js'
@@ -77,15 +77,15 @@ function canvasMap(size,paint){
  const c=document.createElement('canvas');c.width=c.height=size
  paint(c.getContext('2d'),size);const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;return map
 }
-function dialMap(type){
+function dialMap(type,engraved=false){
  return canvasMap(1024,(c,w)=>{
- c.translate(512,512);c.strokeStyle='#ffffff';c.fillStyle='#ffffff';c.shadowColor='#ffffff';c.shadowBlur=6
+ c.translate(512,512);c.strokeStyle='#ffffff';c.fillStyle='#ffffff';c.shadowColor='#ffffff';c.shadowBlur=engraved?2:6
  for(let r of type?[305,311,335,342]:[376,381,453,459,473]){
- c.lineWidth=r===453?3:1.4;c.beginPath();c.arc(0,0,r,0,tau);c.stroke()}
+ c.lineWidth=engraved?3:r===453?3:1.4;c.beginPath();c.arc(0,0,r,0,tau);c.stroke()}
  for(let i=0;i<144;i++){c.save();c.rotate(i*tau/144)
  if(type){c.fillRect(-1,312,2,i%3?9:22);if(i%12===0){c.beginPath();c.moveTo(-10,305);c.lineTo(0,281);c.lineTo(10,305);c.closePath();c.fill()}}
  else{c.fillRect(-.8,460,1.6,i%3?7:14)
- if(i%6===0)runePath(c,i/6,0,-417,2.9)
+ if(i%6===0)runePath(c,i/6,0,-417,engraved?3.55:2.9)
  if(i%6===3){c.translate(0,417);c.rotate(.785);c.fillRect(-4,-4,8,8)}
  if(i%12===0){c.beginPath();c.moveTo(-9,473);c.lineTo(0,500);c.lineTo(9,473);c.closePath();c.stroke()}}
  c.restore()}
@@ -316,8 +316,9 @@ let followX=0,strideClock=0,footfall=0,impactClock=10,actionAge=10,actionSpan=1,
 function soundStep(){
  if(!sound||quiet)return
  if(elapsed>=beatAt){
- effect('music',beat++,warden>=0?warden:-player-1)
- beatAt=elapsed+(warden>=0?.325:.464)-Math.min(.054,(level-1)*.004)
+ const interval=(warden>=0?(bossPhase2?.256:.299):.408)-Math.min(.046,(level-1)*.004)
+ effect('music',beat++,warden>=0?warden:-player-1,interval)
+ beatAt=elapsed+interval
  }
  let foot=Math.floor((strideClock+.12)/Math.PI)
  if(foot!==lastFoot){lastFoot=foot;if(!flight&&!jumpLeft&&!dash&&player!==16&&player!==20&&footfall<.63)effect('step',foot%2?.19:-.19,player)}
@@ -328,14 +329,14 @@ function soundStep(){
  if(h===-1)h=Math.max(0,e.type.indexOf('fiend'))
  if(!e.bad.length)continue
  const soundType=e.type[h]
- if(['drone','wisp','mimic','brute'].includes(soundType)){tone({drone:830,wisp:590,mimic:287,brute:97}[soundType],.48,.15,65);effect('fiend',e.bad[h]*.68)}
+ if(['drone','wisp','mimic','brute','wyvern','crawler','fiend'].includes(soundType))effect(soundType,e.bad[h]*.68)
  else effect(soundType==='strike'?'warning':soundType,e.bad[h]*.68,e.bossKind)
  }
 }
 function audioInit(){
  try{
  if(!ac){
- ac=new AudioContext();sound=createSound(ac);volume=ac.createGain();volume.connect(sound.bus)
+ ac=new AudioContext();sound=createSound(ac);sound.realm(currentWorld);volume=ac.createGain();volume.connect(sound.bus)
  hum=ac.createGain();hum.gain.value=0;hum.connect(volume)
  for(let freq of [49,49.4,73.42,98.2]){
  let o=ac.createOscillator();o.type='sine';o.frequency.value=freq;o.connect(hum);o.start()
@@ -365,7 +366,7 @@ let rageLeft=0,regenLeft=0,regenTick=0,regenHeal=0,regenStep=1,restTime=0
 let beamStyle='',energy=0,voidForm=false,previewVoid=false
 const cds=[0,0,0,0],names=data.map(d=>d[0]),colors=data.map(d=>d[2])
 const sparkColor=h=>'#'+spellAccents[h].toString(16).padStart(6,'0')
-const formColor=(h,v=false)=>h===5&&v?0x973bea:h===20&&v?0xdce4ff:spellColors[h]
+const formColor=(h,v=false)=>h===5&&v?0x993fff:h===20&&v?0xaaaaaa:spellColors[h]
 const activeKit=(h,v=false)=>v&&(kits[h].darkSkills||kits[h].voidSkills)||kits[h].skills
 let peak=0,checkpoint=0,uses=[0,0,0,0],newBest=false
 let difficulty=pressure(1)
@@ -419,8 +420,8 @@ function populate(){
  if(rand()<.5)bad.reverse()
  if(index<2)bad=[]
  else if(index<6||rand()>.17+diff*.8)bad.pop()
- const pool=['gate','drone','fiend','mimic','wisp','brute','wall']
- const type=bad.map((_,j)=>index<9?pool[(index-2+j+currentWorld)%7]:pool[Math.floor(rand()*7)])
+ const pool=['gate','drone','fiend','mimic','wisp','brute','wall','wyvern','crawler']
+ const type=bad.map((_,j)=>index<11?pool[(index-2+j+currentWorld)%pool.length]:pool[Math.floor(rand()*pool.length)])
  const lives=type.map(v=>enemyStats[v][0]),medkit=index>0&&index%7===5
  const goldOrb=!trial()&&!medkit&&index>4&&index%10===8,rushGate=!trial()&&!medkit&&!goldOrb&&index>3&&index%14===9
  events.push({id:index++,at:nextRow,safe,bad,type,lives,medkit,goldOrb,rushGate,aimed:false})
@@ -479,7 +480,7 @@ function obstacle(){
  enemy.root.scale.setScalar(.58);batchRigid(enemy.root)
  glow(enemy.root,0xff4500,2,1.8,.75,0,0,.5)
  let mobs={}
- for(let type of ['wisp','brute','mimic','drone']){
+ for(let type of ['wisp','brute','mimic','drone','wyvern','crawler']){
   mobs[type]=extraEnemy(scene,type)
   batchRigid(mobs[type].root)
  }
@@ -517,15 +518,20 @@ function showObjects(){
  U.lights.value[i].set(e.safe*2,z,.86)
  for(let j=0;j<e.bad.length;j++){
  const b=e.bad[j],h=hazards[j],type=e.type[j],a=h[type]
- if(type==='strike')fx.enemy('strike',2*b,1.1,z,worldTime,e.bossKind===6?stones[e.stone]:colors[e.bossKind])
+ if(type==='strike'){
+  // The ground telegraph leads; the legacy strike is reserved for the landing.
+  if(-z>e.range*.29)continue
+  fx.enemy('strike',2*b,1.1,z,worldTime,e.bossKind===6?stones[e.stone]:colors[e.bossKind])
+ }
  if(h.mobs[type]){
  const m=h.mobs[type];m.root.visible=true;m.root.position.set(b*2,0,z);m.pose(worldTime,z,e.id+b);fx.enemy(type,2*b+m.core.position.x,m.core.position.y,z,e.id,m.hue)
- h.bar.set(b*2,type==='mimic'?1.57:2.55,z,rowRatio(e,j));continue
+ h.bar.set(b*2,type==='crawler'?1.21:type==='mimic'?1.57:2.55,z,rowRatio(e,j));continue
  }
  if(type==='fiend')h.bar.set(b*2,2.15,z,rowRatio(e,j))
- if(type==='strike'&&(e.bossKind<7||e.bossKind>=10)){
+ if(type==='strike'&&e.bossKind===10)continue
+ if(type==='strike'&&(e.bossKind<7||e.bossKind>10)){
  let fxs=specials[fxSlot++];fxs.root.visible=true;fxs.root.position.set(b*2,0,z)
- fxs.pose(-z,e.bossKind===10?5:e.bossKind,worldTime,e.stone);continue
+ fxs.pose(-z,e.bossKind,worldTime,e.stone);continue
  }
  a.visible=true;a.position.set(b*2,type==='gate'?1.57:type==='fiend'?1.16+.23*Math.sin(worldTime*4):0,z)
  if(type==='fiend'){
@@ -568,13 +574,31 @@ fragmentShader:`uniform float tm;uniform vec3 hue;varying vec3 normalV,positionV
 void main(){float d=1.-abs(dot(normalize(normalV),normalize(positionV)));float e=pow(d,2.);
 float s=.04+.11*pow(abs(sin(21.*normalV.y+tm*4.)),14.);
 gl_FragColor=vec4(hue,min(1.,1.16*e+s*.77));}`})
-mesh(force,new T.SphereGeometry(1.36,40,24),shell)
+const wardClock={value:0}
+const wardMap=dialMap(0,true)
+const wardEngraving=dialMap(0,true)
+const engraving=wardEngraving.image.getContext('2d')
+engraving.lineWidth=7
+for(const radius of [207,228,346]){
+ engraving.beginPath();engraving.arc(0,0,radius,0,tau);engraving.stroke()
+}
+for(let j=0;j<3;j++){
+ engraving.rotate(tau/12);engraving.strokeRect(-245,-245,490,490)
+}
+function expandWard(surface,age,radius){
+ const u=reduced?1:clamp(age/.22)
+ surface.scale.setScalar(radius*(.18+.82*u*u*(3-2*u)))
+}
+const obsidianShell=emeraldWard(wardEngraving,wardClock)
+const shieldSurface=mesh(force,new T.SphereGeometry(1.36,48,32),obsidianShell)
+// Draw the engraved surface after the smoke ribbons, with depth testing intact.
+shieldSurface.renderOrder=10
 function magicRing(parent,scale,mat=dials[0].material){
  let p=mesh(parent,plane,mat);p.scale.setScalar(scale);return p
 }
-const doomDial=doomInscription(dials[0].material.map,tm,.96)
+
 const standardShield=dials[0].material.clone()
-const sealShield=magicRing(force,2.78,doomDial),sealInner=magicRing(force,2.04,dials[1].material.clone()),circles=clones.map(()=>magicRing(scene,2.22,doomDial))
+const sealShield=magicRing(force,2.78,standardShield),sealInner=magicRing(force,2.04,dials[1].material.clone())
 const starCast=magicRing(scene,1.46)
 const sparksAtImpact=beamsFactory()
 function beamsFactory(){
@@ -586,9 +610,7 @@ function beamsFactory(){
  })
 }
 const shadowFX=glow(scene,0x089c52,3,1.36,.5,0,.01,0)
-const rayMaterial=flat(0x78ffb4)
-const pulseMaterial=flat(0x04783e,{transparent:true,opacity:.58,depthWrite:false})
-const beams=Array.from({length:5},()=>({ray:mesh(scene,pillar,rayMaterial),aura:mesh(scene,pillar,pulseMaterial),target:V(0,0,0),active:false,boss:false}))
+const beams=Array.from({length:5},()=>({target:V(0,0,0),active:false,boss:false}))
 const boom=new T.InstancedMesh(gem,green.clone(),120)
 boom.frustumCulled=false;scene.add(boom)
 let particles=[]
@@ -599,7 +621,7 @@ function burst(x,y,z,n=24,v=4){
  }
  if(particles.length>120)particles.splice(0,particles.length-120)
 }
-const _handPos=new T.Vector3(),_srcPos=new T.Vector3(),_dirVec=new T.Vector3()
+const _handPos=new T.Vector3(),_srcPos=new T.Vector3()
 function particleStep(dt){
  let n=0,w=0
  for(let i=0;i<particles.length;i++){
@@ -624,12 +646,12 @@ const spells=spellFX(scene),fx=radiance(scene),voidFX=createVoidFX(scene),spirit
 const altShadow=mesh(scene,plane,flat(0x000000,{map:glowTex,transparent:true,opacity:.95,depthWrite:false}),0,.025,0)
 altShadow.scale.set(2,1.63,1);altShadow.rotation.x=-Math.PI/2
 const cloneFields=clones.map(()=>force.clone())
-cloneFields.forEach(g=>{scene.add(g);g.visible=false})
+cloneFields.forEach(g=>{scene.add(g);g.visible=false;g.children[1].visible=false;g.children[2].visible=false})
 const onDeck=()=>rushMode?rushQueue[rushStage%rushQueue.length]:(route[bossNum%route.length]===player?10:route[bossNum%route.length])
 function displayWorld(){
  let id=theme<0?(kit.world+Math.floor(scroll/540))%worlds.length:theme
  if(id!==currentWorld){
- currentWorld=id;biome.apply(id)
+ currentWorld=id;biome.apply(id);sound?.realm(id)
  $('realm').textContent=zone(id)
  if(!trial()&&mode==='play')markAndToast('realms',id)
  if(elapsed>3&&warden<0)message(zone(id),1.3)
@@ -640,15 +662,9 @@ function syncThemeHue(col){
  document.body.style.setProperty('--accent',css)
  shell.uniforms.hue.value.set(col)
  const doomOn=player===10
- starCast.material=doomOn?doomDial:dials[0].material
- rayMaterial.color.set(doomOn?0x0ed468:col)
- pulseMaterial.color.set(doomOn?0x032614:col)
- pulseMaterial.blending=doomOn?T.NormalBlending:T.AdditiveBlending
- pulseMaterial.opacity=doomOn?.72:.42
- pulseMaterial.needsUpdate=true
  rim.color.set(col);boom.material.color.set(doomOn?0x088a48:col)
  shadowFX.material.color.set(doomOn?0x06703a:col);U.trailHue.value.set(col)
- for(let o of sparksAtImpact){o.children[0].material.color.set(doomOn?0x0ab860:col);o.children[1].visible=player===5||player===10}
+ for(let o of sparksAtImpact){o.children[0].material.color.set(doomOn?0x0ab860:col);o.children[1].visible=player===5}
 }
 function selectHero(k){
  if(dreamDouble)dreamDouble.root.visible=false
@@ -676,7 +692,7 @@ function refreshPowers(voidMode=false){
  btn.querySelector('svg').outerHTML=icon(s.fx,player,i,voidMode)
  btn.lastChild.textContent=word.short
  btn.style.setProperty('--hue',css)
- btn.style.setProperty('--spark',voidMode&&player===5?'#ff365b':sparkColor(player))
+ btn.style.setProperty('--spark',voidMode&&player===5?'#bb80ff':sparkColor(player))
  btn.title=word.title+' · '+s.cd+'s · '+word.text
  btn.setAttribute('aria-label',word.name)
  })
@@ -721,7 +737,7 @@ function animateActors(dt){
  let run=clamp(elapsed*1.8-.51),turn=clamp(1.6-elapsed*1.8)
  if(reduced||onBike())turn=0
  let swing=strideClock,action=clamp(castTime*6),summon=clamp((bots-9.45)*3)
- if(player===5)hero.ritual(mastery.ritual,t)
+
  let hoverLift=player===5&&mastery.ritual?.61*Math.sin(Math.PI*mastery.ritual/3):player===20?.46+.065*Math.sin(t*2.8):0
  let ay=Math.max(jumpLift,fly*3.47,player===1&&dash?.84*Math.sin(Math.PI*clamp(dash/1.1)):0,player===17&&dash?1.61*Math.sin(Math.PI*dash/1.3):0,player===14&&dash?1.55*Math.sin(Math.PI*dash/1.4):0)+hoverLift+Math.sin(t*4)*fly*.1
  hero.root.position.set(x,ay,0)
@@ -751,6 +767,7 @@ function animateActors(dt){
   hero.torso.rotation.z+=lean*.087*load
   hero.bike.fit()
  }else perform(hero,player,t,swing,lean,fly,1-flight/flightTime,tuck,footfall,lastSkill,progress,reduced)
+ if(player===5)hero.ritual(mastery.ritual,t,reduced)
  if(impactClock<.37&&!reduced&&!onBike()){
   const kick=Math.sin(Math.PI*impactClock/.37)*Math.exp(-impactClock*5.6)
   const rig=hero.model||hero
@@ -779,57 +796,48 @@ function animateActors(dt){
  fill.position.set(x+1,ay+3,2.1);rim.position.set(x-.65,ay+1.7,-1.8)
  rim.intensity=6+action*11+summon*7+fly*3
  shadowFX.position.set(x,.12,0);shadowFX.material.opacity=fly*.67+summon*.45
- const timeActive=player===5&&mastery.vision>elapsed
- force.visible=(armour>0||timeActive)&&(player===5||player===10);force.position.set(x,ay+1.095,0)
- shell.uniforms.hue.value.set(player===10?0x009832:timeActive?0x22ff80:colors[player])
- sealShield.material=player===10?doomDial:standardShield
- standardShield.color.set(timeActive?0x2aff88:0xffffff)
- sealInner.visible=timeActive;sealInner.material.color.set(0x9effc8);sealInner.rotation.z=-t*1.15
+ const timeActive=player===5&&!mastery.corrupt&&mastery.vision>elapsed
+ force.visible=(armour>0||timeActive)&&(player===5&&!mastery.corrupt||player===10);force.position.set(x,ay+1.095,0)
+ wardClock.value=reduced?0:t
+ shieldSurface.material=player===10?obsidianShell:shell
+ shell.uniforms.hue.value.set(timeActive?0xff9d26:colors[player])
+ sealShield.visible=player!==10
+ sealShield.material=standardShield
+ standardShield.color.set(timeActive?0xffae42:0xffffff)
+ sealInner.visible=timeActive;sealInner.material.color.set(0xffdf91);sealInner.rotation.z=-t*1.15
  sealShield.rotation.z=t*.61;sealShield.position.z=.08
  force.scale.setScalar(.97+.025*Math.sin(t*6))
  let available=[-1,0,1].filter(b=>b!==lane)
  clones.forEach((bot,i)=>{
- let c=circles[i]
- bot.root.visible=bot.shadow.visible=c.visible=bots>0
+
+ bot.root.visible=bot.shadow.visible=bots>0
  const field=cloneFields[i]
  field.visible=bots>0&&armour>0
  if(!bots)return
  let size=clamp(Math.min(bots,10.05-bots)*3)
  bot.root.position.x+=(available[i]*2-bot.root.position.x)*clamp(dt*10)
- bot.root.position.set(bot.root.position.x,ay,-.85);bot.root.scale.setScalar(size*.92);field.position.set(bot.root.position.x,ay+1,-.85);field.scale.setScalar(.88);field.children[1].rotation.z=t*.61
- fx.sustain(10,bot.root.position.x,ay,-.85,fly,armour,0,.7)
+ bot.root.position.set(bot.root.position.x,ay,-.85);bot.root.scale.setScalar(size*.92);field.position.set(bot.root.position.x,ay+1,-.85);field.scale.setScalar(.88)
  bot.pose(t,swing+i*2+.6,1,0,fly,action,summon,lastSkill,amp,progress)
  if(tuck)bot.model.tuck(tuck)
  fitCape(bot,tuck,footfall)
  if(fly)fx.travel(10,bot,bot.root.position.x,ay,-.85,fly,1-flight/flightTime,lean,i+1)
- c.position.set(bot.root.position.x,.08,-.85);c.rotation.set(-Math.PI/2,0,t*1.3)
+
  })
  const hand=hero.hand.getWorldPosition(_handPos)
  if(player===2&&beamStyle==='ray')hand.set(x,ay+1.47,-.3)
  hand.z-=.08
- starCast.position.copy(hand);starCast.visible=castTime>0&&(player===5||player===10);starCast.rotation.z=t*7
+ starCast.position.copy(hand);starCast.visible=castTime>0&&player===5;starCast.rotation.z=t*7
+ if(player===10&&force.visible)expandWard(force,elapsed-guardCastAt,force.scale.x)
  for(let [j,beam] of beams.entries()){
  const spark=sparksAtImpact[j]
  spark.visible=beam.active&&castTime>0
  if(spark.visible){spark.position.copy(beam.target);spark.rotation.z=t*5;spark.scale.setScalar(.5+(1-castTime/.47)*.84)}
  const firing=beam.active&&castTime>.08&&(!beam.source||bots>0)
- beam.aura.visible=beam.ray.visible=firing&&beamStyle==='magic'
  if(!firing)continue
  const from=beam.source?clones[beam.source-1].hand.getWorldPosition(_srcPos):hand
- const pos=beam.target
- if(beamStyle==='doom'){
-  fx.doomRay(from,pos,clamp((castTime-.08)*5),j)
-  continue
- }
- if(!beam.ray.visible)continue
- _dirVec.copy(pos).sub(from)
- const dlen=_dirVec.length()
- if(dlen>.0001)_dirVec.multiplyScalar(1/dlen)
- for(let item of [beam.ray,beam.aura]){
- let radius=(item===beam.ray?.065:.28)*clamp(castTime*4)
- item.position.copy(from).lerp(pos,.5);item.scale.set(radius,dlen,radius)
- item.quaternion.setFromUnitVectors(_up,_dirVec)
- }
+ const amount=clamp((castTime-.08)*5)
+ if(beamStyle==='doom')fx.doomRay(from,beam.target,amount,j)
+ if(beamStyle==='magic')fx.arcaneRay(from,beam.target,amount,j)
  }
  forceAura.visible=warden>=0
  const stagger=Math.max(0,mastery.stagger-elapsed)
@@ -840,8 +848,9 @@ function animateActors(dt){
  if(i!==warden)continue
  const k=clamp((bossLimit-bossTimer)*.85)
  const targeted=events.find(e=>e.bossKind===i&&e.type.includes('strike'))
- const until=targeted?(targeted.at-scroll)/speed():4
- const f=clamp(1-Math.abs(until-.25)/difficulty.windup)
+ const cast=targeted?clamp(1-(targeted.at-scroll)/targeted.range):0
+ const f=clamp(cast*4)*clamp((1-cast)*3.3)
+ const slot=targeted?.slot??0
  const surge=i===17?f*3.5:i===1?f*3:i===3?f*1.6:0
  let xpos=(portrait?1.72:3.16)*Math.sin(worldTime*(i===1?1.2:.7))
  const ypos=(i===3?4.52:4.89)+.215*Math.sin(worldTime*2.8)+hit*.61+(i===3?.23*Math.sin(6*worldTime):0)
@@ -857,9 +866,25 @@ function animateActors(dt){
  fx.enemy("boss",xpos,ypos,b.root.position.z,f,i===6?stones[stoneIndex]:colors[i])
  forceAura.position.copy(b.root.position);forceAura.position.z-=1.15
  forceAura.material.color.set(i===6?stones[stoneIndex]:colors[i])
- if(i===10){b.root.position.y-=1.85;b.root.rotation.y+=Math.PI;b.pose(worldTime,0,0,0,.55,f,0);b.shadow.visible=false}
- else{if(i===20)b.setForm?.(f>.42||hit>.08);b.pose(worldTime,hit?.5:f,stoneIndex,true)}
+ if(i===10){b.root.position.y-=1.85;b.root.rotation.y+=Math.PI;b.pose(worldTime,0,0,0,.55,f,0,slot,f,cast);b.shadow.visible=false}
+ else{
+  if(i===20)b.setForm?.(slot===3&&f>.12)
+  if(targeted){
+   b.demo(worldTime,slot,f,0,cast)
+   perform(b,i,worldTime,0,0,0,0,0,0,slot,cast,reduced,true)
+   b.root.rotation.y+=f*(targeted.bad[targeted.type.indexOf('strike')]*2-xpos)*.062
+  }else b.pose(worldTime,hit?.5:0,stoneIndex,true)
+ }
  fitCape(b)
+ if(targeted){
+  const rig=b.model||b
+  b.root.updateMatrixWorld(true)
+  for(let j=0;j<targeted.type.length;j++)if(targeted.type[j]==='strike'){
+   const target=targeted.bad[j]
+   const origin=targeted.origins[target]??={key:kits[i].skills[slot].fx}
+   fx.hostile(i,slot,rig,target*2,cast,i===6?stones[targeted.stone]:spellColors[i],worldTime,j===targeted.type.indexOf('strike'),origin)
+  }
+ }
  if(i>=11)fx.signature(i,b,f,0,f,0,0,0,true)
  }
  beginCapePass(false)
@@ -965,7 +990,7 @@ function checkPerfectDodge(kind,prevLane){
  if(kind==='move'&&!(e.bad.includes(prevLane)&&!e.bad.includes(lane)))return
  if(kind==='jump'){
   const idx=e.bad.indexOf(lane)
-  if(idx===-1||!['wall','fiend','mimic'].includes(e.type[idx]))return
+  if(idx===-1||!['wall','fiend','mimic','crawler'].includes(e.type[idx]))return
  }
  e.perfectClaimed=true
  registerPerfect('dodge')
@@ -1026,7 +1051,7 @@ function feedDarkhold(){
  mastery.until=Math.min(mastery.limit,mastery.until+.5)
 }
 function mysticStrike(amount,origin,heal=false){
- const col=mastery.corrupt?0xc757ff:0xffb04b
+ const col=mastery.corrupt?0xad6dff:0xffb04b
  let dealtDamage=0
  if(warden>=0){
   const pos=bosses[warden].root.position
@@ -1085,12 +1110,12 @@ function tickSorcery(dt){
  if(m.echoAt&&elapsed>=m.echoAt){
   m.echoAt=0
   mysticStrike(m.echoPower,m.anchor)
-  fx.impact(m.anchor*2,1.5,0,0xe242ae)
+  fx.impact(m.anchor*2,1.5,0,0x8631ec)
  }
  if(m.souls&&elapsed>=m.soulTime)m.souls=0
  if(m.double&&elapsed>=m.double){
   m.double=0
-  fx.impact(m.anchor*2,1.46,0,0xca56ff,true)
+  fx.impact(m.anchor*2,1.46,0,0xa968ff,true)
   mysticStrike(36,m.anchor)
  }
 }
@@ -1349,6 +1374,7 @@ function cast(i,held=false){
    if(curVoid){s.heal=14+5*m.stability;m.stability=0}
    else m.stability+=4
    changeForm(!curVoid)
+   spellColor=formColor(20,!curVoid)
    message(curVoid?L('Bình minh','Dawn'):L('The Void thức tỉnh','Void unleashed'),1)
   }else if(curVoid){
    m.stability--
@@ -1385,7 +1411,7 @@ function cast(i,held=false){
  if(s.dash){dash=Math.max(dash,s.dash*(relics.airMult>1&&player!==11?relics.airMult:1))}
  if(s.boost){impactClock=10;footfall=0;burst(x,.17,.16,25,3.4)}
  if(s.slow)slow=Math.max(slow,s.slow)
- if(s.freeze){freezeTime=Math.max(freezeTime,s.freeze);fx.cue?.('perfect',x,1.25+Math.max(jumpLift,fly*3.47),0,0x1eff7c,.62)}
+ if(s.freeze){freezeTime=Math.max(freezeTime,s.freeze);fx.cue?.('perfect',x,1.25+Math.max(jumpLift,fly*3.47),0,0xffb036,.62)}
 
  if(s.fly){
  // Recasting in midair extends the flight without restarting the ascent or cutting longer flight short.
@@ -1437,7 +1463,7 @@ function cast(i,held=false){
  if(j===0||!botCast)launch(b,1.29,scroll-row.at)
  }
  })
- row.bad=keep;row.type=types;row.lives=lives;row.aimed=true
+ row.bad=keep;row.type=types;row.lives=lives
  }
  if(erasedCount>0)bumpAndToast({voidErased:erasedCount})
  if(erasedHeal>0)showText('+'+erasedHeal+' HP · Void','#ccb0ff',true)
@@ -1482,13 +1508,13 @@ function cast(i,held=false){
  effect('skill'+i,lane*.42,dark?22:curVoid?21:player,actionSpan*contactTime)
  display()
 }
-function damage(type,boss=-1,stone=-1){
+function damage(type,boss=-1,stone=-1,slot=0){
  if(onBike()||player===5&&mastery.ritual>0)return
  if(player===5&&!mastery.corrupt&&mastery.portal>elapsed&&type==='strike'){
   mysticStrike(enemyStats.strike[1],mastery.anchor);return
  }
  const lightning=type==='strike'&&(boss===4||boss===6&&stone===3)
- if(jumpLift>1.23&&['wall','fiend','mimic'].includes(type))return
+ if(jumpLift>1.23&&['wall','fiend','mimic','crawler'].includes(type))return
  if((flight>0&&!lightning)||grace>0||dash>0)return
  if(player===18&&energy&&imageTime>0){
   mastery.record=type==='strike'?40:24
@@ -1498,8 +1524,8 @@ function damage(type,boss=-1,stone=-1){
   showText(L('Ảo ảnh thế mạng','Double intercepted'),'#adffac',true);effect('block',0,player);return
  }
  let raw=enemyStats[type][1]+Math.min(18,Math.floor(level/2))
- const elem=type==='strike'?kits[boss].skills[0].type:enemyStats[type][2]
- if(type==='strike')raw=Math.round(raw*difficulty.damage)
+ const elem=type==='strike'?kits[boss].skills[slot].type:enemyStats[type][2]
+ if(type==='strike')raw=Math.round(raw*difficulty.damage*(slot===3?1.2:slot===2?.88:1))
  let points=dealt(raw,elem,player)
  if(player===5&&mastery.corrupt&&mastery.souls&&mastery.soulTime>elapsed){
   mastery.souls--
@@ -1575,6 +1601,7 @@ function addBoss(){
 // swaps lanes before impact. Never redirect a missed shot to the real hero.
 function lockTargets(e,roll=Math.random){
  if(e.locks||!bots||player!==10||!e.bad.length)return
+ if(e.range&&e.at-scroll<e.range*.68)return
  const bossStrike=e.type.includes('strike')
  if(bossStrike){
   const n=e.type.indexOf('strike')
@@ -1612,7 +1639,7 @@ function resolveThreat(e){
   }
  }
  if(danger!==-1&&!(e.locks?.[e.bad[danger]]>0)){
-  damage(e.type[danger],e.bossKind,e.stone)
+  damage(e.type[danger],e.bossKind,e.stone,e.slot)
  }else if(decoy&&bots){
   mastery.storedHit=Math.min(38,mastery.storedHit+12)
   bumpAndToast({doomBotBlocks:1})
@@ -1621,9 +1648,14 @@ function resolveThreat(e){
 }
 function planStrike(e){
  e.aimed=true;e.bossKind=warden;e.stone=attackId++%6
- const choices=[-1,0,1].filter(b=>b!==e.safe)
- let first=choices[attackId%2],second=choices[(attackId+1)%2]
- if((warden===1||warden===14||warden===17)&&choices.includes(lane)){first=lane;second=choices.find(c=>c!==first)}
+ // Commit to the player's lane once. Travel follows road distance, including time stops.
+ e.origins={}
+ e.range=Math.max(.01,(e.at??scroll+speed()*1.5)-scroll)
+ e.slot=[0,2,1,3][(attackId-1)%4]
+ const first=lane
+ e.safe=first===0?(e.safe||((attackId+warden)%2?1:-1)):0
+ const second=-first-e.safe
+ if(e===events[events.length-1])nextSafe=e.safe
  let doubled=bossPhase2||warden===18&&attackId%3===0||warden===19&&attackId%2===0||warden===11&&attackId%3===0||[13,15,16].includes(warden)&&attackId%2===0||(warden===2&&attackId%2===1)||warden===5||warden===10||warden===6&&[1,2,4].includes(e.stone)
  let extra=doubled||warden>=3||attackId%3===0
  e.bad=extra?[first,second]:[first]
@@ -1677,11 +1709,11 @@ function update(dt){
  clearStrikes();warden=-1;bossPhase2=false;message(L('Boss đã rút lui','Boss escaped'),1)
  if(trial()||rushMode)practiceEnd=.77
  }
- else if(elapsed>=mastery.stagger)for(const e of events)if(!e.locks&&!e.aimed&&e.at-scroll>speed()*.52*difficulty.warning&&e.at-scroll<speed()*difficulty.warning)planStrike(e)
+ else if(elapsed>=mastery.stagger)for(const e of events)if(!e.locks&&!e.aimed&&e.at-scroll>speed()*.78&&e.at-scroll<speed()*Math.min(1.62,difficulty.warning))planStrike(e)
  }
  if(bots>0)for(const e of events){
   const eta=(e.at-scroll)/speed()
-  if(eta>.74&&eta<difficulty.warning)lockTargets(e)
+  if(eta>.74&&eta<difficulty.warning&&(warden<0||e.aimed))lockTargets(e)
  }
  const marked=events.find(e=>e.bossKind===6&&e.type.includes('strike'))
  if(marked)stoneIndex=marked.stone
@@ -1847,8 +1879,19 @@ function display(){
  if(warden>=0){
  writeLabel($('boss').firstElementChild,names[warden]+' · '+bossLife+'/'+bossMax+' · '+Math.ceil(bossTimer)+'s')
  $('bossElem').hidden=false
- const elemTxt=L('Kháng ','Res ')+category(resist[warden])+(bossPhase2?' · P2':'')
+ const incoming=events.find(row=>row.bossKind===warden&&row.type.includes('strike'))
+ const elemTxt=incoming?skillText(warden,incoming.slot,false).name:L('Kháng ','Res ')+category(resist[warden])+(bossPhase2?' · P2':'')
  if(elemTxt!==lastElemTxt){lastElemTxt=elemTxt;$('bossElem').textContent=elemTxt}
+ const lanesView=$('bossLanes')
+ lanesView.hidden=!incoming
+ if(incoming){
+  for(let j=0;j<3;j++){
+   const n=incoming.bad.indexOf(j-1)
+   const mark=n<0?'':incoming.type[n]==='strike'?'cast':'blocked'
+   const tile=lanesView.children[j]
+   if(tile.className!==mark)tile.className=mark
+  }
+ }
  $('boss').classList.toggle('phase2',bossPhase2)
  const bw=(bossLife/bossMax*100).toFixed(2)+'%'
  if(bw!==lastBossW){$('boss').lastElementChild.style.width=lastBossW=bw}
@@ -1874,7 +1917,7 @@ function display(){
  const bTxt=recast?(legion?L('Nổ','Blast'):L('Gọi','Call')):snap&&locked?2*popcount(mastery.mask)+'/6':locked?(bots?Math.ceil(bots)+'s':charge+'/5'):cooldown?(cds[i]<1?(Math.ceil(cds[i]*10)/10).toFixed(1):Math.ceil(cds[i])):''
  if(skillCache.badge[i]!==bTxt){skillCache.badge[i]=bTxt;skillBadges[i].textContent=bTxt}
  })
- const pBg=grace?'radial-gradient(transparent 39%,rgba(238,70,19,'+grace*.52+'))':player===5&&mastery.vision>elapsed?'radial-gradient(transparent 52%,rgba(28,255,132,.18))':armour?'radial-gradient(transparent 55%,color-mix(in srgb,var(--accent) 22%, transparent))':''
+ const pBg=grace?'radial-gradient(transparent 39%,rgba(238,70,19,'+grace*.52+'))':player===5&&mastery.vision>elapsed?'radial-gradient(transparent 52%,rgba(255,153,42,.18))':armour?'radial-gradient(transparent 55%,color-mix(in srgb,var(--accent) 22%, transparent))':''
  if(pBg!==lastPulseBg){lastPulseBg=pBg;$('pulse').style.background=pBg}
 }
 function openDraft(){
@@ -2121,7 +2164,7 @@ function draw(dt){
  camera.zoom=reduced?1:1-.11*throttle()-.052*fly-.038*Math.min(1,dash*4)-(surgeTimer>0?.042:0)+.056*impact
  U.fxLight.value.z=Math.max(0,U.fxLight.value.z-dt*1.55)
  if(!U.fxLight.value.z&&onBike()){U.fxColor.value.set(0xff6b22);U.fxLight.value.set(x,-1.2,throttle()*1.1,.85)}
- if(!U.fxLight.value.z&&player===5&&mastery.vision>elapsed){U.fxColor.value.set(0x1eff7c);U.fxLight.value.set(x,0,1.05,.65)}
+ if(!U.fxLight.value.z&&player===5&&mastery.vision>elapsed){U.fxColor.value.set(0xffaa39);U.fxLight.value.set(x,0,1.05,.65)}
  if(mode==='play'&&sound&&!quiet&&!document.hidden)sound.motion(player===20&&voidForm?21:player,Math.min(1,speed()/16),fly,lean,Math.min(1,dash*4),jumpLift/2.22,1-flight/flightTime)
  const sight=horizon-(reduced?.022:.073)*fly
  let close=reduced||onBike()?0:1-clamp((elapsed-.2)/.96)
@@ -2139,7 +2182,7 @@ function draw(dt){
  dummy.position.set(xx,y+Math.sin(worldTime*.51+a)*.6,-d)
  dummy.rotation.set(a+worldTime*.24,a,a*3+worldTime*.14);dummy.scale.set(w,.67*w,w*1.45);dummy.updateMatrix();rubble.setMatrixAt(i,dummy.matrix)}
  rubble.instanceMatrix.needsUpdate=true
- fx.begin(t,reduced,perfTier>0||innerWidth<490,worldTime);showObjects();animateActors(dt);fx.finish()
+ fx.begin(t,reduced,perfTier>0||innerWidth<490,worldTime);showObjects();animateActors(dt);fx.weather(currentWorld,scroll,worldTime);fx.finish()
  for(const child of scene.children)if(child.visible)child.updateMatrixWorld()
  if((perfTier<2&&++renderCount%reflectionRate===0)||renderCount<=2){
   mirror.copy(camera);mirror.position.y=-camera.position.y
@@ -2273,8 +2316,12 @@ let halo=mesh(studio,plane,dials[0].material.clone(),0,0,-1.78)
 halo.material.opacity=.34;halo.scale.setScalar(4.37)
 let podium=mesh(studio,plane,dials[1].material.clone(),0,-1.61,0)
 const galleryClock={value:0},standardHalo=halo.material,standardPodium=podium.material
-const doomHalo=doomInscription(standardHalo.map,galleryClock,.82)
-const doomPodium=doomInscription(standardPodium.map,galleryClock,.88)
+
+const doomHalo=doomInscription(wardMap,galleryClock,.61)
+const doomPodium=doomInscription(standardPodium.map,galleryClock,.54)
+const galleryWard=mesh(studio,shieldSurface.geometry,emeraldWard(wardEngraving,galleryClock))
+galleryWard.renderOrder=10
+
 podium.rotation.x=-Math.PI/2;podium.scale.setScalar(5.4)
 const thrown=[shieldModel(studio),hammerModel(studio)]
 const studioBots=[-1,1].map(dir=>{
@@ -2301,16 +2348,16 @@ function renderCards(){
  const curVoid=viewingHeroes&&(selected===20||selected===5)&&previewVoid,col=formColor(selected,curVoid),css='#'+col.toString(16).padStart(6,'0')
  $('passive').innerHTML='<strong>'+talent(selected,curVoid)[0]+'</strong> · '+talent(selected,curVoid)[1]
  $('chooser').style.setProperty('--hue',css)
- $('chooser').style.setProperty('--spark',selected===5&&curVoid?'#ff365b':sparkColor(selected))
+ $('chooser').style.setProperty('--spark',selected===5&&curVoid?'#bb80ff':sparkColor(selected))
  if(selected===5){
-  halo.material.color.set(curVoid?0xad225b:0xffb359)
-  podium.material.color.set(curVoid?0x822ddd:0xffac48)
+  standardHalo.color.set(curVoid?0x6820bd:0xffb359)
+  standardPodium.color.set(curVoid?0x822ddd:0xffac48)
  }
  // Keep bright silver effects distinct from the backdrop.
- studioTint=selected===10?0x3b565b:curVoid?(selected===5?0x490e78:0x343c5c):({12:0x566d95,14:0x303b56,15:0x475c84,17:0x4c607c})[selected]??col
+ studioTint=selected===10?0x3b565b:curVoid?(selected===5?0x490e78:0x36393b):({12:0x566d95,14:0x303b56,15:0x475c84,17:0x4c607c})[selected]??col
  studioRim.color.set(col);plinth.material.color.set(col);plinthRing.material.color.set(col)
- pool.material.color.set(selected===10?0x08823f:curVoid?0x22123d:col)
- backdrop.material.color.set(selected===10?0x065428:curVoid?0x180c2b:studioTint)
+ pool.material.color.set(selected===10?0x08823f:curVoid?(selected===5?0x22123d:0x171717):col)
+ backdrop.material.color.set(selected===10?0x065428:curVoid?(selected===5?0x180c2b:0x16181b):studioTint)
  $('formToggle').hidden=!(viewingHeroes&&(selected===20||selected===5))
  if(!$('formToggle').hidden){
   $('formToggle').textContent=selected===5?(curVoid?L('Trở về dạng thường','Return to normal'):L('Xem dạng Darkhold','Preview Darkhold')):curVoid?L('Chuyển về Dạng Thần · Sentry','Switch to Golden Sentry (8 skills)'):L('Xem Dạng Quỷ · The Void','Preview The Void Form (8 skills)')
@@ -2415,6 +2462,8 @@ function renderGallery(dt){
 
  let b=bosses[selected],box=$('stage').getBoundingClientRect()
  b.root.rotation.y=spin+.124*Math.sin(studioTime*.77)+turn+(demoTime<0||reduced?0:.46*Math.sin(demoTime*1.12)+.31*dodge)
+ previewAction=Math.max(0,previewAction-dt/1.91)
+ if(previewIndex>=0&&!previewAction){previewIndex=-1;for(const el of $('cards').children)el.classList.remove('playing')}
  const phase=poseTime(1-previewAction,previewContact),amount=previewAction>0?Math.min(1,phase*6,previewAction*3.4):0
  const curSkill=previewIndex>=0?activeKit(selected,previewVoid)[previewIndex]:null
  const previewLift=!!(curSkill?.fly||(previewIndex===2&&(selected===1||selected===14||selected===17)))
@@ -2479,8 +2528,6 @@ function renderGallery(dt){
  }
  }
  beginCapePass(false)
- previewAction=Math.max(0,previewAction-dt/1.91)
- if(previewIndex>=0&&!previewAction){previewIndex=-1;for(const el of $('cards').children)el.classList.remove('playing')}
  previewSpirits(selected===20&&previewVoid,dt,0,-1.15+up,reduced)
  showFX.begin(studioTime,reduced,isCoarse||galleryLow||innerWidth<490);showFX.animate(dt,0,-1.15+up,b)
  if(curSkill?.fly&&(previewIndex===2||(selected===5&&previewIndex===1)))showFX.travel(selected,b,0,-1.34+up,0,lift,phase)
@@ -2488,7 +2535,14 @@ function renderGallery(dt){
  showFX.moving(selected,b,dodge,lift,0,0,0,pace,phase*1.91,previewIndex)
  showFX.signature(selected,b.model||b,enter,introTime,amount,portraitMix)
  showFX.finish()
- halo.rotation.z=studioTime*.07+turn*.5;galleryClock.value=studioTime;standardHalo.opacity=.29+enter*.17;podium.rotation.z=-studioTime*.19
+ const guarding=selected===10&&previewIndex===1
+ galleryClock.value=reduced?0:studioTime
+ galleryWard.visible=guarding
+ if(guarding){
+  galleryWard.position.set(0,up,0)
+  expandWard(galleryWard,(1-previewAction)*1.91,1.12+.025*Math.sin(galleryClock.value*6))
+ }
+ halo.rotation.z=galleryClock.value*.07+turn*.5;standardHalo.opacity=.29+enter*.17;podium.rotation.z=-studioTime*.19
  studioCam.aspect=box.width/box.height
  focusMix+=(Number(zoom)-focusMix)*(reduced?1:1-Math.exp(-dt*12))
  const dist=1.31*lift+(previewIndex===3?.53*amount:0)+Math.max(selected>=11?[7.5,6.65,8.21,6.93,7.36,7.25,7.16,7.62,6.95,7.25][selected-11]:selected===4?7.67:selected===7?7.13:6.6,selected>=11?(selected===13?7.93:selected===11?7.35:6.65)/studioCam.aspect:0,(selected===5?6.35:5.25)/studioCam.aspect)
@@ -2501,7 +2555,7 @@ function renderGallery(dt){
  studioCam.position.z+=(focal.z+Math.max(selected===17?1.96:selected===18?2.56:selected===20?1.65:1.51,1.34/studioCam.aspect)-studioCam.position.z)*portraitMix
  studioCam.position.y+=(focal.y+.047-studioCam.position.y)*portraitMix
  studioCam.position.y-=(.48+.29*charge)*(1-focusMix)*(1-portraitMix)
- const throwRoom=previewIndex===0?(selected===0?1.88:selected===4?1.36:0):previewIndex===3&&selected===10?1.3:0
+ const throwRoom=previewIndex===0?(selected===0?1.88:selected===4?1.36:selected===20?(previewVoid?2.35:1.43):0):previewIndex===3&&selected===10?1.3:0
  studioCam.position.z+=(throwRoom*amount*Math.sin(Math.PI*phase)+.38*kick-.49*charge-.12*framing)*(1-focusMix)*(1-portraitMix)
  // A damped contact impulse follows the same warped clock as the pose.
  const heavyCast=selected===3||selected===9||selected===14||selected===10&&(previewIndex===0||previewIndex===3)
@@ -2621,7 +2675,6 @@ try{
  const initTargets=[bosses[onDeck()]?.root]
  for(const s of specials)initTargets.push(s.root)
  for(const c of clones)initTargets.push(c.root)
- for(const b of beams){initTargets.push(b.ray);initTargets.push(b.aura)}
  compileSceneSet(initTargets)
  warmedBosses.add(onDeck())
  R.compile(studio,studioCam)

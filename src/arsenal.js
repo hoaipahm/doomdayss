@@ -196,7 +196,7 @@ export function icon(k,id,slot,alternate=false){
  return '<svg class="sigil" aria-hidden="true" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path stroke="var(--spark,currentColor)" stroke-width="1.65" d="'+rim+'"/><path transform="translate(3.5 3.5) scale(.825)" stroke-width="2.45" d="'+path+'"/></svg>'
 }
 export const enemyStats={
- gate:[24,24,1],wall:[36,28,0],fiend:[26,23,0],drone:[32,26,2],brute:[61,37,0],wisp:[19,30,1],mimic:[42,33,3],strike:[28,38,1]
+ gate:[24,24,1],wall:[36,28,0],fiend:[26,23,0],drone:[32,26,2],brute:[61,37,0],wisp:[19,30,1],mimic:[42,33,3],wyvern:[38,29,2],crawler:[48,32,3],strike:[28,38,1]
 }
 export const resist=[0,2,2,0,1,1,3,2,1,0,1,...night.map(n=>n.res)]
 export const dealt=(raw,element,id)=>Math.max(1,Math.round(raw*(resist[id]===element?.88:1)))

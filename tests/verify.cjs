@@ -18,11 +18,37 @@ function step(n,combat=false){
 }
 window.sim={
  suite(){
+ // Exercise the live lock window after the player clears all normal hazards.
+ for(const dodge of [false,true]){
+  begin(2,4)
+  events.forEach(row=>{row.bad=[];row.type=[];row.lives=[]})
+  const tick=frames=>{for(let n=0;n<frames;n++){t+=1/60;update(1/60)}}
+  tick(113)
+  const pending=events[0],hp=health
+  check(pending.type[0]==='strike'&&pending.bad[0]===0&&pending.safe!==0,'boss opens against an empty road')
+  if(dodge)lane=pending.safe
+  tick(30)
+  check(pending.bad[0]===0,'locked aim follows player')
+  tick(47)
+  check(dodge?health===hp:health<hp,'strike damage or lane dodge')
+ }
+ begin(10,0)
+ animateActors(.016)
+ check(!force.visible&&!starCast.visible,'unexpected idle seal')
+ check(obsidianShell.side===T.BackSide,'ward covers cape')
+ check(obsidianShell.uniforms.mask.value===wardEngraving,'missing ward engraving')
+ cast(1);step(.1);animateActors(.016)
+ check(force.visible&&!starCast.visible,'overlapping ward at activation')
+ step(1.8);animateActors(.016)
+ check(force.visible&&Math.abs(armour-.5)<.001&&shieldSurface.material===obsidianShell,'late emerald ward')
+ check(!sealShield.visible&&!sealInner.visible,'stray additive ring')
+ step(.55);animateActors(.016)
+ check(!force.visible&&!starCast.visible,'expired ward')
  begin(10,6)
  cast(3);check(!bots&&!cds[3],'R without runes')
- while(score<4)step(.1)
+ while(score<4&&mode==='play')step(.1)
  cast(3);check(!bots&&charge===4,'four runes')
- while(score<5)step(.1)
+ while(score<5&&mode==='play')step(.1)
  check(charge===5,'ready')
  cast(0);cast(1);cast(2);check(cds.join()==='3,4,4,0','normal timers')
  cast(3);check(cds.join()==='0,0,0,6'&&bots===10&&!charge,'reset')
@@ -30,7 +56,7 @@ window.sim={
  cast(0);cast(1);cast(2);step(.36);animateActors(.016)
  check(bossLife===before-67&&barrier===40&&fly>.9,'copied powers')
  check(cloneFields.every(c=>c.visible)&&clones.every(c=>c.root.visible&&c.root.position.y>2.7),'bots did not fly or shield')
- check(beams.filter(b=>b.source&&b.ray.visible).length===2,'clone rays')
+ check(beams.filter(b=>b.source&&b.active&&beamStyle==='doom'&&Number.isFinite(b.target.lengthSq())).length===2,'clone rays')
  step(.5);cast(0);check(bossLife===before-67,'early recast')
  step(.14);cast(2);step(1/60);check(fly>.99,'jet extension');cast(0);check(bossLife===before-134,'1s timer')
  step(5.5-1/60);check(!charge&&bots<3.51&&bots>3.49,'legion clock')
@@ -95,6 +121,8 @@ window.sim={
  energy=6;pressSkill(3,'r');holds.get('r').start-=1210;releaseSkill('r')
  check(mastery.ritual===3&&!energy,'open book')
  step(1);fx.begin(t,false,false);animateActors(.1);fx.finish()
+ const book=hero.root.getObjectByName('Darkhold')
+ check(book.visible&&book.position.z>.4&&hero.head.rotation.x>.22,'book in front, head lowered')
  check(mastery.ritual>0&&!hero.root.userData.corrupt,'ritual in progress')
  step(2.1);check(mastery.corrupt&&hero.root.userData.corrupt,'dark form')
  cast(2);const anchor=mastery.anchor
@@ -236,7 +264,7 @@ window.sim={
  step(1,true);if(warden>=0)found.add(warden);terrains.add(currentWorld)
  for(let e of events)for(let type of e.type)types.add(type)
  }
- check(found.size===20&&terrains.size===worlds.length&&types.size===8&&kills>=20,'endless')
+ check(found.size===20&&terrains.size===worlds.length&&Object.keys(enemyStats).every(type=>types.has(type))&&kills>=20,'endless')
  return {cooldowns:36,passives:9,counts,wins,fail,times,kills,meters:Math.round(scroll),terrains:terrains.size,enemies:[...types]}
  },
  shot(h,b,seconds,moves,world){

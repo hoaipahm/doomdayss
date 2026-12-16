@@ -27,6 +27,13 @@ export function castDetails(draw){
    if(alpha<.01)continue
    const size=min(2.3,.67-depth*.033),r=size*(.17+.65*ease(age))
    const center=[x,.79,depth]
+   if(s.abyss){
+    for(let j=0;j<(low?4:9);j++){
+     const b=j*2.4+row,edge=pol(center,size*(1-age),b)
+     path(9,u=>add(mid(edge,center,u),.12*sin(b+7*u)*pulse(u),.19*pulse(u)),.18*size,0x010101,alpha,2)
+    }
+    continue
+   }
    // Give each struck row a readable leading edge and a trailing fragment.
    if(!low&&age<.69){
     const snap=pulse(age/.69)
@@ -326,7 +333,7 @@ export function castDetails(draw){
     }else if(i===1)orbit(chest,.76,5,ice,.87)
     else for(let j=0;j<6;j++){
      const v=pol(ground,.6,j*PI/3,.09,1)
-     path(14,u=>add(v,.22*sin(j+a+u*3),u*3.07,rear*u),.081,spectrum[j],opacity,1)
+     path(14,u=>add(v,.22*sin(j+a+u*3),u*3.07,rear*u),.081,j%2?ice:0x167bff,opacity,1)
     }
     break
    case 5:
@@ -348,7 +355,7 @@ export function castDetails(draw){
       const spin=side*a*(j?-.68:1.35)
       const at=n=>pol(focus,radius*(j?.76:1),spin+n*PI/2)
       for(let n=0;n<4;n++){
-       line(at(n),at(n+1),.056,i===1?0x042b16:0x240c04,opacity*.85)
+       line(at(n),at(n+1),.056,0x240c04,opacity*.85)
        line(at(n),at(n+1),.028,j?coreCol:timeCol,opacity)
       }
      }
@@ -359,25 +366,25 @@ export function castDetails(draw){
      }
     })
     if(i===2)for(const side of sides)sparks(add(p,.86*side,0),1.13,amber,count*2,.78)
-    if(i===0)both((side,palm)=>volley(palm,target,amber,.32,3))
-    else if(i===1){
-     const emerald=0x1aff78,mintGlow=0x9effc8,inkJade=0x032613
+    if(i===0)break
+    if(i===1){
+     const copper=0xff9123,sunlight=0xffdf8d,bronze=0x44160a
      both((side,palm)=>{
-      seal(palm,.54*k,side*a,12,emerald,opacity)
-      seal(palm,.38*k,-side*a*1.4,6,mintGlow,opacity*.9)
+      seal(palm,.54*k,side*a,12,copper,opacity)
+      seal(palm,.38*k,-side*a*1.4,6,sunlight,opacity*.9)
      })
-     seal(chest,1.02*k,-a*.85,18,emerald,opacity*.92,1,.05)
-     seal(chest,.76*k,a*1.15,12,mintGlow,opacity*.82,1,.08)
+     seal(chest,1.02*k,-a*.85,18,copper,opacity*.92,1,.05)
+     seal(chest,.76*k,a*1.15,12,sunlight,opacity*.82,1,.08)
      for(let j=0;j<6;j++){
       const b=j*PI/3-a*.7,pt=pol(chest,.9*k,b,1,.08),rc=pol(chest,.64*k,b+.26,1,.09)
-      line(pol(chest,.72*k,b-.15,1,.08),pt,.028,mintGlow,opacity*.85)
-      shard(pt,.12*k,b,emerald,opacity*.88,.35,inkJade)
-      line(pol(rc,.08*k,b+1.57),pol(rc,-.08*k,b+1.57),.022,mintGlow,opacity*.92)
-      line(pol(rc,.08*k,b+1.57),pol(rc,.06*k,b+(j%2?0:PI)),.02,emerald,opacity*.9)
-      if(j%2===0)line(rc,pol(rc,.07*k,b-.9),.018,mintGlow,opacity*.86)
+      line(pol(chest,.72*k,b-.15,1,.08),pt,.028,sunlight,opacity*.85)
+      shard(pt,.12*k,b,copper,opacity*.88,.35,bronze)
+      line(pol(rc,.08*k,b+1.57),pol(rc,-.08*k,b+1.57),.022,sunlight,opacity*.92)
+      line(pol(rc,.08*k,b+1.57),pol(rc,.06*k,b+(j%2?0:PI)),.02,copper,opacity*.9)
+      if(j%2===0)line(rc,pol(rc,.07*k,b-.9),.018,sunlight,opacity*.86)
       const q=(f*1.8+j/6)%1,liftPt=pol(add(p,0,-.55+q*1.9),(.55+.25*sin(q*PI))*k,b+q*2.2,.82,.45)
-      line(add(liftPt,-.055,0),add(liftPt,.055,0),.022,mintGlow,opacity*sin(q*PI))
-      line(add(liftPt,0,-.055),add(liftPt,0,.055),.022,mintGlow,opacity*sin(q*PI))
+      line(add(liftPt,-.055,0),add(liftPt,.055,0),.022,sunlight,opacity*sin(q*PI))
+      line(add(liftPt,0,-.055),add(liftPt,0,.055),.022,sunlight,opacity*sin(q*PI))
      }
      for(const side of sides){
       arc(add(p,side*.46,-.22),(.75+.2*k),.2*side+PI*.5,1.8,.038,amber,opacity*.72,.7,.35)
@@ -432,36 +439,14 @@ export function castDetails(draw){
     if(i===3)for(let j=0;j<3;j++)crash(add(ground,0,0,-.95*j),.94+.34*j,red)
     break
    case 10:{
-    const plasma=0x00bd40,darkInk=0x000000,rune=draw.doomRune
-    if(i===0){
-     for(let j=0;j<3;j++){
-      const q=u=>pol(mid(h,impact,u),.23*pulse(u),a*2+j*2.094+u*7,.91,.37)
-      path(16,q,.105,darkInk,k,2)
-      path(16,q,.048,plasma,k,1)
-     }
-     crest(h,.44*k,6,-a,darkInk,k);crest(h,.36*k,6,-a,rune,k)
-     sparks(impact,.82,plasma,count*2)
-    }else if(i===1){
-     for(let j=0;j<12;j++){
-      const b=(j+.5)*PI/6-a*.23
-      const pos=pol(add(p,0,-.09,-.35),1.19*k,b,1.22,.24)
-      cell(pos,.31*k,b,darkInk,k,.62)
-      cell(pos,.21*k,b,rune,k*.78,.38)
-      if(j%3===0)bolt(chest,pos,.082,plasma,force,j,7)
-     }
-    }else if(i===2)both((side,palm)=>{
-     wake(palm,side,darkInk,2.2);wake(palm,side,plasma,1.8)
+    const plasma=0x00bd40,darkInk=0x000000
+    if(i===2)both((side,palm)=>{
      const v=foot(side),tip=add(v,.13*side,-1.31*k,rear*1.46)
      line(v,tip,.24,darkInk,k);line(v,mid(v,tip,.82),.11,plasma,k)
      sparks(v,.57,plasma,count,.88)
     })
-    else both((side,palm)=>{
+    if(i===3)both((side,palm)=>{
      const center=add(ground,side*(studio?1.34:2),1.25,-.68)
-     for(let j=0;j<3;j++){
-      const v=add(center,0,2.28*((f*1.54+j/3)%1)-1.1)
-      arc(v,.54,side*a,5.82,.09,darkInk,k,.23,.75)
-      arc(v,.51,side*a,5.82,.042,rune,k,.23,.75)
-     }
      path(15,u=>add(mid(palm,center,u),0,.44*pulse(u)),.16,darkInk,force,2)
      path(15,u=>add(mid(palm,center,u),0,.44*pulse(u)),.072,plasma,force,1)
      sparks(center,.91,plasma,count,.62)
@@ -627,9 +612,9 @@ export function castDetails(draw){
    case 20:{
     const dark=['voidHand','tendrils','shadowRift','voidShift'].includes(key)
     const eclipse=key==='voidShift'||key==='solarDawn'
-    const sun=add(chest,0,.09,studio?-1.06:1.11)
+    const sun=add(chest,0,.09,studio?-1.06:-.86)
     const sunRadius=(eclipse?1.4:i===2?1.15:.94)*(.31+.69*ease(f*3.4))*fade
-    const corona=dark?0xbfc9dc:0xffd856,night=0x010104,shroud=0x030207
+    const corona=dark?0x252525:0xffd856,night=0x010101,shroud=0x030303
     // Dark eclipse voids out background light; golden form illuminates with crisp corona.
     if(sunRadius>.01){
      const rays=small?18:32
@@ -640,14 +625,14 @@ export function castDetails(draw){
       if(!studio&&j%2)continue
       const length=.16+.24*(.5+.5*sin(j*12.8+a*3))+(eclipse?.33*force:0)
       const end=pol(sun,sunRadius+length,b+d*.5)
-      tri(l,r,end,dark?0x090512:0xff9729,dark?.76*opacity:.51*opacity)
+      tri(l,r,end,dark?0x050505:0xff9729,dark?.76*opacity:.51*opacity)
       if(!dark&&j%3===0)line(l,end,.052,corona,k)
      }
      loop(sun,sunRadius,dark?.18:.125,dark?night:corona,k)
      if(!dark)loop(sun,sunRadius*.97,.034,white,k)
      for(let j=0;j<(small?3:6);j++){
       const b=j*1.047+a*.38
-      path(12,u=>pol(sun,sunRadius+.19*pulse(u),b+u*.44,.99,.14),dark?.095:.052,dark?0x06040e:amber,opacity,dark?2:1)
+      path(12,u=>pol(sun,sunRadius+.19*pulse(u),b+u*.44,.99,.14),dark?.095:.052,dark?0x090909:amber,opacity,dark?2:1)
      }
     }
     if(dark){
@@ -658,15 +643,15 @@ export function castDetails(draw){
        const v=add(chest,side*.21,.34-j*.18,rear*.35)
        const at=u=>add(v,side*(u*(1.08+.32*sin(a+j))+.21*sin(8*u+a+j)*pulse(u)),u*(.83-j*.43)+.32*pulse(u)*sin(a*1.6+j+u*6),rear*.81*u)
        path(17,at,.24,night,k,2)
-       path(17,u=>add(at(u),0,.048*(1-u)),.024,0x303341,k*.72,2)
+       path(17,u=>add(at(u),0,.048*(1-u)),.024,0x262626,k*.72,2)
       }
      }
     }
     if(key==='solarBeam')both((side,palm)=>{
-     const end=studio?add(palm,palm[0]<0?-.9:.9,.16,.12):aim
+     const end=studio?add(palm,palm[0]<0?-.89:.89,-.48,.12):aim
      const core=mid(palm,end,release)
      glint(core,.46,white,opacity,a)
-     const focus=studio?add(palm,side*.58,-.69,.67):aim
+     const focus=end
      line(palm,mid(palm,focus,release),.164,amber,k)
      line(palm,mid(palm,focus,release),.048,white,k)
      sparks(core,.69,amber,count)
@@ -690,7 +675,7 @@ export function castDetails(draw){
      }
     })
     if(key==='voidShift'||key==='solarDawn'){
-     sparks(chest,1.62,dark?0x434959:amber,count*(dark?2:3))
+     sparks(chest,1.62,dark?0x212121:amber,count*(dark?2:3))
      for(let n=0;n<3;n++){
       const u=clamp(1.81*f-.17*n)
       loop(sun,.22+1.42*(dark?1-u:u),dark?.14:.083,dark?night:white,pulse(u),.93,.26)
@@ -698,17 +683,17 @@ export function castDetails(draw){
      for(let j=0;j<12;j++){
       const b=j*PI/6,r=.21+1.3*(dark?1-release:release)
       const v=pol(chest,r,b)
-      shard(v,.44*k,b,dark?night:amber,k,.36,dark?shroud:white)
+      shard(v,.44*k,b,dark?night:amber,k,.36,dark?shroud:white,dark?0x1f1f1f:white)
      }
     }
     if(key==='voidHand'||key==='tendrils')for(let j=-2;j<=2;j++){
      const grab=key==='voidHand'
      const base=hand(grab||j<0?0:1)
-     const end=grab?add(studio?add(base,-.81,0,.14):impact,j*.19,.26-.06*j*j):
+     const end=grab?add(studio?add(base,-.52,-.22,.07):impact,j*.19,.26-.06*j*j):
       studio?add(p,j*.66,.78*cos(j*2+a),.18):pol(target,.52,j*1.26)
      const branch=u=>add(mid(base,end,u*release),.27*sin(8*u+a+j)*pulse(u),.28*cos(7*u+a+j)*pulse(u))
-     path(21,branch,.215,night,k,2);path(21,u=>add(branch(u),.034),.024,0x363943,k*.78,2)
-     if(grab)shard(branch(1),.2*k,j*.32,night,opacity,.37,0x939aa4)
+     path(21,branch,.215,night,k,2);path(21,u=>add(branch(u),.034),.024,0x232323,k*.78,2)
+     if(grab)shard(branch(1),.2*k,j*.32,night,opacity,.37,0x111111,0x232323)
     }
     if(key==='shadowRift')both(side=>{
      const v=add(p,.84*side,0,rear)
@@ -716,7 +701,7 @@ export function castDetails(draw){
       const b=a+j*tau/10
       tri(v,pol(v,.58*k,b,1.91),pol(v,.58*k,b+tau/10,1.91),night,.96*k)
      }
-     arc(v,.55*k,a,tau,.205,shroud,k,1.92);arc(v,.56*k,a,tau,.036,0x515566,k*.78,1.92)
+     arc(v,.55*k,a,tau,.205,shroud,k,1.92);arc(v,.56*k,a,tau,.036,0x373737,k*.78,1.92)
     })
     break
    }

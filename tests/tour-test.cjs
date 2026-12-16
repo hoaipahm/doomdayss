@@ -41,7 +41,7 @@ window.tour=()=>{
    stats.push(row)
   }
   for(const safe of [-1,0,1]){
-   const e={safe};planStrike(e);assert(!e.bad.includes(safe),'unsafe')
+   const e={safe};planStrike(e);assert(e.bad[0]===lane&&!e.bad.includes(e.safe)&&Math.abs(e.safe-lane)===1,'unreachable dodge')
   }
   warden=-1
  }

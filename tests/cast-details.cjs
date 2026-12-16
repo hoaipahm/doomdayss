@@ -5,7 +5,7 @@ new Function('require','module','exports',code)(require,mod,mod.exports)
 const {nova,kits,buildHero,perform}=mod.exports
 const colors=kits.map(()=>0x7648ba),accents=kits.map(()=>0x58cdef),stones=[0xff3434,0x66ff99,0xffccaa,0x77ffff,0xffac00]
 const contacts=Array.from({length:8},(_,j)=>({x:(j%2?1:-1)*2,z:-10-11*(j>>1),row:j>>1}))
-let count=0,peak=0
+let count=0,peak=0,hostile=0
 for(const [id,kit] of kits.entries()){
  const model=buildHero(new T.Group(),id)
  if(id===3){
@@ -31,6 +31,17 @@ for(const [id,kit] of kits.entries()){
   const a=o.geometry?.attributes
   if(a?.surface&&a.uv&&a.surface.getW(0)>=6&&a.surface.getW(0)<6.5)cloth.push(o)
  })
+ if(id===10){
+  const glyph=model.arms[1].glyph
+  model.reveal(.42,.08,.6,0)
+  assert.equal(glyph.visible,false,'idle palm seal')
+  for(let i=0;i<4;i++){
+   model.demo(.42,i,.8,0,.36)
+   assert.equal(glyph.visible,true,'missing cast seal '+i)
+  }
+  model.run(.52,.3,0,0,-1,0)
+  assert.equal(glyph.visible,false,'lingering cast seal')
+ }
  if([4,5,10].includes(id))assert.equal(cloth.length,1)
  for(const mesh of cloth){
   if(id===20)model.setForm(!mesh.visible)
@@ -48,6 +59,21 @@ for(const [id,kit] of kits.entries()){
   model.setForm?.(list!==kit.skills)
   for(const studio of [false,true]){
    const fx=nova(new T.Scene(),studio,colors,accents,stones)
+   if(!studio){
+    for(const [slot,spell] of kit.skills.entries()){
+     const origin={key:spell.fx}
+     for(const phase of [.14,.36,.6,.98]){
+      fx.begin(phase,false,false)
+      fx.hostile(id,slot,model,0,phase,colors[id],phase,true,origin)
+      fx.hostile(id,slot,model,2,phase,colors[id],phase,false,{key:spell.fx})
+      const stats=fx.stats()
+      assert.ok(stats.finite&&!stats.overflow&&stats.vertices>0,'invalid boss attack '+id+' '+slot)
+      if(phase>.32)assert.ok(origin.point.every(Number.isFinite))
+      hostile++
+      fx.finish()
+     }
+    }
+   }
    for(const small of [false,true])for(const phase of [.13,.29,.4,.57,.78,.93]){
     fx.begin(phase,false,small)
     for(const [i,s] of list.entries()){
@@ -79,4 +105,4 @@ for(const [id,kit] of kits.entries()){
   }
  }
 }
-console.log({count,peak})
+console.log({count,peak,hostile})
