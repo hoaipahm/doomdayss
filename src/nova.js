@@ -202,6 +202,19 @@ ${emeraldGLSL}
    gl_FragColor=vec4(c*fog,fog);return;
   }
   if(coord.y<-.5){gl_FragColor=vec4(c*a,a);return;}
+  // Summoning runes are opaque soot with sparse emerald fissures, never a white core.
+  if(coord.y>=20.&&coord.y<24.){
+   float d=abs(coord.x);
+   vec2 field=(runePos.xy+vec2(.41,.83)*runePos.z)*7.4;
+   float cloud=ashNoise(field+vec2(time*.36,-time*.62));
+   float grain=ashNoise(field*3.1+cloud*1.7);
+   float fissure=1.-smoothstep(.025,.15,abs(cloud+.21*grain-.66));
+   float heat=fissure*smoothstep(.38,.79,grain)*(.62+.23*cloud);
+   float core=1.-smoothstep(.14,.79,d);
+   float alpha=min(.98,a*2.3)*(1.-smoothstep(.67,1.,d));
+   vec3 light=coord.y>=22.?vec3(0.):vec3(0.,.045,.003)*core+vec3(0.,.95,.085)*heat*core;
+   gl_FragColor=vec4(light*alpha,alpha);return;
+  }
   // A travelling compression pulse widens the plasma column behind its tip.
   if(coord.y>7.5){
    float v=coord.y-8.;
@@ -257,7 +270,7 @@ ${emeraldGLSL}
  }`})
  mat.forceSinglePass=true
  const mesh=new T.Mesh(geo,mat);mesh.frustumCulled=false;mesh.renderOrder=9;scene.add(mesh)
- let chromatic=false,n=0,l=0,t=0,gain=1,power=1,low=false,quiet=false,dt=0,rig,over=false
+ let summonInk=false,chromatic=false,n=0,l=0,t=0,gain=1,power=1,low=false,quiet=false,dt=0,rig,over=false
  const tails=new Map(),landings=[],tailPool=[]
  const cuePool=Array.from({length:24},()=>({on:false,kind:'',x:0,y:0,z:0,tx:0,ty:1.2,tz:0,col:0xffffff,age:0,dur:.58})),_cueP=[0,0,0]
  let wasAir=0,prevId=-1,cueNext=0,lastCueT=-1
@@ -326,6 +339,7 @@ ${emeraldGLSL}
   if(rig)rig.root.updateWorldMatrix(true,true)
  }
  function vertex(x,y,z,col,o,u=0,mode=0){
+  if(summonInk){mode=(col===doomInk?22:20)+max(0,mode);col=col===doomInk?doomInk:0x006b14}
   let v=9*n++
   arr[v++]=x;arr[v++]=y;arr[v++]=z
   arr[v++]=((col>>16)&255)/255;arr[v++]=((col>>8)&255)/255;arr[v++]=(col&255)/255
@@ -1145,6 +1159,7 @@ ${emeraldGLSL}
     const smoke=(q,r,seed,height=r)=>{
      mist(q,r,0x040003+(seed*61)%229,1.17,height,9)
     }
+    const summonLanes=studio?[-1,1]:[-1,0,1].filter(lane=>lane!==max(-1,min(1,Math.round(x/2))))
     // The silhouettes absorb the backlight. Separate pockets of green break through.
     for(const side of sides){
      const j=side<0?0:1,palm=hand(j)
@@ -1160,7 +1175,24 @@ ${emeraldGLSL}
       }
      }
      if(i===3){
-      const gate=studio?[side*1.34,-1.37,-.52]:[side*2,.08,-.85]
+      const gate=studio?[side*1.34,-1.37,-.52]:[summonLanes[j]*2,.08,-.85]
+      // Keep the original summoning circles at full strength before the smoky accents fade.
+      summonInk=true
+      const u=cl(f*1.89),crown=add(gate,0,2.48*ease(u),0)
+      seal(gate,.9,a*side,18,doomInk,.96,.04,1)
+      seal(gate,.82,a*side,18,doomRune,.94,.03,1)
+      seal(crown,.82,-a*side,15,doomInk,.94,.07,1)
+      seal(crown,.74,-a*side,15,doomRune,.91,.06,1)
+      for(let l=0;l<6;l++){
+       const angle=D*l/6+a*.54,base=pol(gate,.71,angle,.03,1),top=pol(crown,.71,angle,.03,1)
+       line(base,top,.12,doomInk,.9-u*.6)
+       line(base,top,.048,doomRune,1-u*.74)
+       const rune=add(base,0,2.43*frac(f*1.58+l/6))
+       cell(rune,.15,angle,doomInk,.88)
+       cell(rune,.11,angle,doomRune,.87)
+      }
+      bolt(hand(j),add(crown,0,-.67),.104,green,.76,side,11)
+      summonInk=false
       for(let m=0;m<(low?3:6);m++){
        const u=frac(f*1.37+m*.381)
        mist(add(gate,.32*sin(m*4.2),.24+u*2.29,.12),.53,0x02000a+31*m+j*43,pulse(u),.87,15)
