@@ -1,3 +1,4 @@
+import {mountVisitCounter} from './visits.js'
 import {doomInscription,emeraldWard} from './nova.js'
 import {spellColors,spellAccents} from './radiance.js'
 import {createPostFX} from './postfx.js'
@@ -21,6 +22,7 @@ import {bumpAchievementStats,markUniqueStat,equippedTitleInfo,evaluateAchievemen
 import {createRelicState,rollBlessings,renderDraftCards,renderRelicPills} from './relics-draft.js'
 import * as T from 'three'
 const $=id=>document.getElementById(id), tau=Math.PI*2, clamp=(v,l=0,h=1)=>Math.max(l,Math.min(h,v))
+const translateVisits=mountVisitCounter()
 let seed=41
 function rand(){seed=seed*16807%2147483647;return seed/2147483647}
 if(!document.createElement('canvas').getContext('webgl2')){
@@ -2600,6 +2602,7 @@ $('heroPick').onclick=()=>browse(true)
 $('back').onclick=closeGallery;$('trial').onclick=applyGallery
 const originalHelp=document.querySelector('#sheet article').innerHTML.split('<button')[0]
 function setWords(){
+ translateVisits()
  document.documentElement.lang=language()
  $('language').innerHTML=L('<span>VI</span> EN','VI <span>EN</span>')
  $('themes').innerHTML='<option value="-1">'+L('Tự động theo tướng','Auto · Hero realm')+'</option>'+worlds.map((a,i)=>'<option value="'+i+'">'+zone(i)+'</option>').join('')

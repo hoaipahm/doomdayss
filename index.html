@@ -553,6 +553,10 @@ body[data-mode=play] #language{display:none}
 @keyframes chargeSkill{0%{outline-color:transparent}100%{outline-color:var(--hue);box-shadow:0 0 16px var(--spark)}}
 .skill.charging i{outline:2px solid transparent;outline-offset:3px;animation:chargeSkill var(--hold,.35s) linear forwards}
 @media(prefers-reduced-motion:reduce){.skill.charging i{animation-timing-function:steps(1)}}
+#visits{position:fixed;right:4%;bottom:max(12px,env(safe-area-inset-bottom));display:flex;align-items:center;gap:8px;min-height:24px;font-size:14px;color:#bdd0c7;z-index:4}
+#visits img{height:20px;max-width:160px}
+body:not([data-mode=menu]) #visits{display:none}
+@media(max-aspect-ratio:1/1){#visits{top:calc(max(4vh,env(safe-area-inset-top)) + 52px);bottom:auto;font-size:12px}}
 </style></head>
 <body data-mode="menu">
 <div id="veil"></div><div id="art"><div class="dial"></div><img alt="" src="data:image/webp;base64,VICTORDATA"></div><div id="pulse"></div>
@@ -595,4 +599,5 @@ body[data-mode=play] #language{display:none}
 </div></section>
 <div id="history" hidden><div class="scrollBox" role="dialog" aria-modal="true" aria-label="Chronicle"><div id="book"></div><button id="hideBook" aria-label="Đóng">×</button></div></div>
 <div id="draftModal" hidden role="dialog" aria-modal="true" aria-label="Blessings"><div class="draftBox"><div id="draftKicker">BOSS DEFEATED · CHOOSE BLESSING</div><h2 id="draftTitle">Chọn Thánh vật Cường hóa</h2><div id="draftGrid"></div><p id="draftHint">Nhấn phím 1, 2, 3 hoặc chạm vào thẻ để nhận hiệu ứng vĩnh viễn trong ván</p></div></div>
+<div id="visits" hidden><span></span></div>
 <script>GAMECODE</script></body></html>
