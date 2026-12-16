@@ -3,6 +3,7 @@ import {installInterfaceFonts} from './interface-fonts.js'
 import {loadSettings,saveSettings} from './settings.js'
 import {createUpgradeUI} from './upgrade-ui.js'
 import {createTraining} from './training.js'
+import {createSanctumEffects} from './sanctum-effects.js'
 import {recordVisit,abandonInterruptedRuns,trackMetric,trackRun,trackContract,rewardInfo,equipReward,completeTutorial} from './profile.js'
 import {doomInscription,emeraldWard} from './nova.js'
 import {spellColors,spellAccents} from './radiance.js'
@@ -30,10 +31,12 @@ const $=id=>document.getElementById(id), tau=Math.PI*2, clamp=(v,l=0,h=1)=>Math.
 installInterfaceFonts()
 const translateVisits=mountVisitCounter()
 const settings=loadSettings(),training=createTraining(configureTraining)
+const outsideEffects=createSanctumEffects(settings)
 const hub=createUpgradeUI({
  beforeOpen(){if(mode==='play')pause();stopCombo();sound?.coast()},
  settingsChanged(){applySettings();return saveSettings(settings)},
  rewardChanged:syncTitleUI,startTraining,endTraining,
+ opened:dialog=>outsideEffects.setSurface(dialog),closed:()=>outsideEffects.setSurface(null),
  build:()=>mode==='menu'?null:describeBuild(relics,player),
  inRun:()=>mode==='play'||mode==='pause'
 },settings)
@@ -1985,6 +1988,7 @@ function modeSet(next){
  bufferJump=0;bufferSkills.fill(0);cancelHolds();touch=null
  const changeResolution=(mode==='gallery')!==(next==='gallery')
  sound?.coast();mode=next;document.body.dataset.mode=next
+ outsideEffects.setMode(next)
  if(changeResolution)resize()
  $('galleryButton').hidden=next!=='menu'&&next!=='over';$('chooser').hidden=next!=='gallery';if(next==='menu'){practice=-1;rushMode=false}
  $('rushBtn').hidden=next!=='menu'&&next!=='over'
@@ -2295,6 +2299,7 @@ function applyQuality(tier){
 }
 function applySettings(){
  reduced=settings.reduced;document.body.dataset.readable=String(settings.readable)
+ outsideEffects.configure()
  document.documentElement.style.setProperty('--control-size',settings.controls)
  if(settings.quality!=='auto')applyQuality({high:0,medium:1,low:2}[settings.quality])
  galleryLow=settings.quality==='auto'?isCoarse:settings.quality!=='high'
@@ -2495,6 +2500,7 @@ function pick(i){
  Array.from($('list').children).forEach(el=>el.classList.toggle('picked',+el.dataset.i===selected))
  renderCards()
  playEntrance()
+ outsideEffects.select($('stage'))
 }
 for(const i of order){
  const b=document.createElement('button'),entry=data[i]
@@ -2771,9 +2777,9 @@ try{
 {
  const warmOrder=[...route,10]
  let warmPos=0
- const idle=window.requestIdleCallback||(fn=>setTimeout(fn,90))
+ const idle=fn=>setTimeout(()=>{if(window.requestIdleCallback)window.requestIdleCallback(fn);else fn()},1250)
  const warmStep=()=>{
-  if(mode==='menu'){
+  if(mode==='menu'&&!hub.isOpen()&&!document.hidden&&outsideEffects.stats().bursts===0){
    while(warmPos<warmOrder.length&&warmedBosses.has(warmOrder[warmPos]))warmPos++
    if(warmPos<warmOrder.length){
     const id=warmOrder[warmPos++]

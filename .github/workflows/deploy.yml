@@ -52,6 +52,7 @@ jobs:
             dist/settings-*.png
             dist/station-*.png
             dist/training-complete.png
+            dist/doom-*.png
           if-no-files-found: ignore
           retention-days: 14
 

@@ -1,6 +1,6 @@
 const {spawnSync}=require('node:child_process')
 const unit=['tests/upgrades.cjs','tests/doom-summon.cjs','tests/pose-continuity.cjs','tests/cast-details.cjs']
-const browser=['tests/audio-levels.cjs','tests/upgrades-ui.cjs','tests/offline.cjs','tests/verify.cjs','tests/cycle-test.cjs','tests/visual-regression.cjs']
+const browser=['tests/audio-levels.cjs','tests/upgrades-ui.cjs','tests/interface-effects.cjs','tests/offline.cjs','tests/verify.cjs','tests/cycle-test.cjs','tests/visual-regression.cjs']
 const files=process.argv.includes('--unit')?unit:[...unit,...browser]
 for(const file of files){
  console.log('Checking:',file)

@@ -85,6 +85,7 @@ export function createUpgradeUI(api,settings){
   add('h3',L('Hình ảnh & điều khiển','Graphics & controls'))
   field('quality',L('Chất lượng đồ họa','Graphics quality'),'select',[['auto',L('Tự động','Automatic')],['low',L('Thấp','Low')],['medium',L('Vừa','Medium')],['high',L('Cao','High')]])
   field('readable',L('Chiến đấu dễ đọc · giảm chói, hiện làn nguy hiểm','Readable combat · reduce glare, show danger lanes'),'checkbox')
+  field('ambience',L('Ấn chú & khí tức Doom ngoài trận','Doom sigils & atmosphere outside combat'),'checkbox')
   field('reduced',L('Giảm chuyển động','Reduced motion'),'checkbox')
   field('shake',L('Chuyển động camera','Camera motion'),'range',[0,1,.05])
   field('swipe',L('Độ nhạy vuốt','Swipe sensitivity'),'range',[.6,1.6,.05])
@@ -162,8 +163,8 @@ export function createUpgradeUI(api,settings){
  }
  launcher.onclick=()=>open()
  dialog.querySelector('#hubClose').onclick=close
- dialog.addEventListener('close',()=>{pendingBackup='';viewer.hidden=true;dialog.querySelector('.hubShell').inert=false;returnFocus?.focus()})
- function open(section='settings'){api.beforeOpen();returnFocus=document.activeElement;tab=section;pinnedScene=false;pendingBackup='';render();dialog.showModal();dialog.querySelector('#hubClose').focus()}
+ dialog.addEventListener('close',()=>{pendingBackup='';viewer.hidden=true;dialog.querySelector('.hubShell').inert=false;api.closed?.();returnFocus?.focus()})
+ function open(section='settings'){api.beforeOpen();returnFocus=document.activeElement;tab=section;pinnedScene=false;pendingBackup='';render();dialog.showModal();api.opened?.(dialog);dialog.querySelector('#hubClose').focus()}
  function training(title,text,done=false){
   coach.replaceChildren();coach.hidden=false;add('strong',title,coach);add('p',text,coach)
   button(done?L('Hoàn tất','Finish'):L('Bỏ qua hướng dẫn','Skip training'),()=>api.endTraining(done),coach)
