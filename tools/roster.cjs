@@ -5,7 +5,7 @@ fs.mkdirSync(folder,{recursive:true})
 const src=fs.readFileSync('src/runner.js','utf8').trim().replace(/requestAnimationFrame\(frame\)$/,'')+`
 window.inspectKit=(index,slot)=>{
  quiet=true
- const id=Math.min(20,index),dark=index===21
+ const id=index===22?5:Math.min(20,index),dark=index>=21
  if(mode!=='gallery')browse(true)
  pick(id)
  previewVoid=dark
@@ -36,7 +36,7 @@ window.inspectKit=(index,slot)=>{
  ctx.drawImage(R.domElement,-Math.round(view.left*d),-Math.round(view.top*d))
  const pixels=ctx.getImageData(0,0,canvas.width,canvas.height).data
  if(!pixels.some((v,i)=>i%4!==3&&v>60))throw Error('Empty capture '+index+' '+slot)
- return {name:dark?'The Void':kits[id].name,title:skill?.name||'',caption:skill?.text||'',image:canvas.toDataURL('image/webp',.95).split(',')[1],vertices:stat.vertices}
+ return {name:index===22?'Darkhold Strange':dark?'The Void':kits[id].name,title:skill?.name||'',caption:skill?.text||'',image:canvas.toDataURL('image/webp',.95).split(',')[1],vertices:stat.vertices}
 }
 `
 const code=require('esbuild').buildSync({stdin:{contents:src,resolveDir:path.resolve('src')},bundle:true,write:false,minify:true}).outputFiles[0].text
@@ -51,8 +51,10 @@ fs.writeFileSync(file,html+'<script>'+code.replace('SKYDATA',fs.readFileSync('as
   page.on('pageerror',e=>errors.push(e.message))
   page.on('console',m=>{if(m.type()==='error')errors.push(m.text().slice(0,480))})
   await page.goto(pathToFileURL(file).href)
-  const roster=[]
-  for(let id=0;id<=21;id++){
+  const focus=process.argv.includes('--doom')
+  const roster=focus?JSON.parse(fs.readFileSync(path.join(folder,'frames.json'),'utf8')):[]
+  for(let id=0;id<=22;id++){
+   if(focus&&id!==10)continue
    const frames=[]
    for(let slot=-2;slot<4;slot++){
     const filename=id+'-'+(slot+2)+'.webp'
@@ -61,7 +63,7 @@ fs.writeFileSync(file,html+'<script>'+code.replace('SKYDATA',fs.readFileSync('as
     frames.push({...data,filename})
     if(errors.length)throw Error(errors.join(' ').slice(0,680))
    }
-   roster.push(frames)
+   roster[id]=frames
    console.log(id,frames[0].name)
    fs.writeFileSync(path.join(folder,'frames.json'),JSON.stringify(roster,null,2))
   }

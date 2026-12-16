@@ -27,7 +27,7 @@ footer button{width:auto;padding:8px 14px}
 @media(max-width:1160px){section{grid-template-columns:repeat(3,1fr)}}
 @media(max-width:650px){section{grid-template-columns:repeat(2,1fr)}select{order:3;width:100%}header{justify-content:space-between}p{font-size:13px}}
 </style>
-<header><strong>CROWNFALL NEXUS</strong><select aria-label="Chọn tướng"><option value="">21 tướng và The Void</option></select><a href="../../Crownfall-Nexus.html">Mở game ↗</a></header>
+<header><strong>CROWNFALL NEXUS</strong><select aria-label="Chọn tướng"><option value="">21 tướng và The Void + Darkhold</option></select><a href="../../Crownfall-Nexus.html">Mở game ↗</a></header>
 <main></main>
 <dialog><img src="0-0.webp" alt="Captain America"><footer><button aria-label="Ảnh trước">←</button><span></span><button aria-label="Ảnh tiếp">→</button><button>Đóng</button></footer></dialog>
 <script>
@@ -40,7 +40,7 @@ async function listen(id,i,button){
   await ctx.resume()
   if(ctx!==audio)return
   const bank=createSound(ctx)
-  const [duration,contact]=castBeat(Math.min(id,20),i,id===21)
+  const [duration,contact]=castBeat(id===22?5:Math.min(id,20),i,id===21)
   bank.play('skill'+i,0,id,ctx.currentTime,duration*contact)
   button.textContent='Đang phát…'
   setTimeout(()=>{
