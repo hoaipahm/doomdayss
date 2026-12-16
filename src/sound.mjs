@@ -6,6 +6,9 @@ export function createSound(ctx){
  limiter.attack.value=.003;limiter.release.value=.18
  master.gain.value=.86
  bus.connect(limiter).connect(master).connect(ctx.destination)
+ const musicBus=ctx.createGain(),effectsBus=ctx.createGain()
+ musicBus.connect(bus);effectsBus.connect(bus)
+ let output=effectsBus
  const noise=ctx.createBuffer(1,2*ctx.sampleRate,ctx.sampleRate),data=noise.getChannelData(0)
  for(let i=0;i<data.length;i++)data[i]=Math.random()*2-1
  // Short, reusable acoustic layers. Generate once per context, never in the render loop.
@@ -94,8 +97,8 @@ export function createSound(ctx){
  }
  const beasts={drone:[6,1.68],wisp:[4,1.76],mimic:[1,.63],brute:[3,.69],wyvern:[3,1.56],crawler:[5,1.25],fiend:[3,1.09]}
  function route(node,pan){
- if(!pan||!ctx.createStereoPanner){node.connect(bus);return}
- const p=ctx.createStereoPanner();p.pan.value=pan;node.connect(p).connect(bus)
+ if(!pan||!ctx.createStereoPanner){node.connect(output);return}
+ const p=ctx.createStereoPanner();p.pan.value=pan;node.connect(p).connect(output)
  }
  let cursor=0
  function env(src,node,dur,amp,delay,pan,rise){
@@ -304,7 +307,7 @@ export function createSound(ctx){
  // Three tuned partials and two filtered turbulence beds. Retune these voices
  // continuously, so a lane cut or interrupted boost cannot stack engine loops.
  const deck=ctx.createGain(),stereo=ctx.createStereoPanner?.()
- if(stereo)deck.connect(stereo).connect(bus);else deck.connect(bus)
+ if(stereo)deck.connect(stereo).connect(effectsBus);else deck.connect(effectsBus)
  const motors=Array.from({length:5},(_,j)=>{
   const hiss=j>=3,src=hiss?ctx.createBufferSource():ctx.createOscillator(),amp=ctx.createGain()
   let freq
@@ -576,6 +579,7 @@ export function createSound(ctx){
  }
  const sinPan=j=>Math.sin(j*2.4)
  function play(name,pan=0,k=0,when=ctx.currentTime,contact){
+ output=name==='music'?musicBus:effectsBus
  cursor=when
  if(name==='music')orchestra(pan,k>=0,contact??(k>=0?.325:.464))
  if(Object.hasOwn(beasts,name)){
@@ -726,5 +730,5 @@ export function createSound(ctx){
  break}
  }
  }
- return {play,bus,motion,coast,realm(id){world=terrain[id]?id:0},mute(v){if(v)coast();master.gain.setTargetAtTime(v?0:.86,ctx.currentTime,.009)}}
+ return {play,bus,motion,coast,levels(music,effects){musicBus.gain.setTargetAtTime(music,ctx.currentTime,.015);effectsBus.gain.setTargetAtTime(effects,ctx.currentTime,.015)},realm(id){world=terrain[id]?id:0},mute(v){if(v)coast();master.gain.setTargetAtTime(v?0:.86,ctx.currentTime,.009)}}
 }
