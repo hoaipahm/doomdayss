@@ -12,6 +12,7 @@ let db=empty(),local=true,current='',filter=0
 try{const v=JSON.parse(localStorage.getItem(key));if(v&&Array.isArray(v.log))db=v}catch{local=false}
 export function newEntry(){
  current=Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,9)
+ return current
 }
 export function saveRun(row){
  if(!current||row.time<=0)return
