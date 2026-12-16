@@ -8,14 +8,14 @@ const {chromium}=require('playwright')
   const report=await page.evaluate(async()=>{
    const signatures=[],hz=16000
    let peak=0,quietest=1
-   for(let id=0;id<22;id++){
+   for(let id=0;id<23;id++){
     // Identical noise inputs for each hero. Compare band energy over time,
     // independent of level, stereo position and sample-by-sample phase.
     let seed=75
     Math.random=()=>((seed=seed*16807%2147483647)/2147483647)
     const ctx=new OfflineAudioContext(1,12*hz,hz),sound=createSound(ctx)
     for(let i=0;i<4;i++){
-     const [life,hit]=castBeat(Math.min(id,20),i,id===21)
+     const [life,hit]=castBeat(id===22?5:Math.min(id,20),i,id===21)
      sound.play('skill'+i,0,id,i*3,life*hit)
     }
     const data=(await ctx.startRendering()).getChannelData(0)
@@ -51,6 +51,6 @@ const {chromium}=require('playwright')
    return {pairs,peak,quietest,highest,pair}
   })
   console.log(report)
-  assert.ok(report.peak<1&&report.quietest>.001&&report.highest<.98&&report.pairs===3828)
+  assert.ok(report.peak<1&&report.quietest>.001&&report.highest<.98&&report.pairs===4186)
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1})

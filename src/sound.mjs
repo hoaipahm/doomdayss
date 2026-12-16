@@ -296,7 +296,7 @@ export function createSound(ctx){
     break
    case 3:air(170,51,.29,v*2,.026,p);if(!step)wave(79,26,.62,.37,.061,-p);break
    case 4:metal(391,791);if(!step)for(let j=0;j<4;j++)air(6440,561,.101,.27,j*.041,p);break
-   case 5:cloth(1550);if(!step)ring(659,.057,p,.062);break
+   case 5:cloth(1020);if(!step)air(890,145,.48,.21,.04,p);break
    case 6:metal(191,456);tri(67,47,.24,v*.62,.03,p);break
    case 7:cloth(3801);wave(698,1047,.307,v*.41,.045,p);break
    case 8:wave(554,311,.413,v*.68,.011,p,.035);if(!step)ring(831,.048,-p,.068);break
@@ -426,6 +426,61 @@ export function createSound(ctx){
     wave(root*.59,f*1.5,.84,.26,t,-p,.081);break
   }
  }
+ // A bowed attack, layered breath and sub impact follow actual pose contact.
+ function sorcery(slot,p,at,corrupt){
+  const sweep=(start,end,pan,delay,dur,gain)=>air(start,end,dur,gain,delay,pan,1.4,.08)
+  const bow=(hz,delay,dur,pan,v)=>{
+   for(const detune of [.994,1.006]){
+    const f=hz*detune
+    wave(f*.985,f,dur,v,delay,pan,.058)
+    tri(f*2.01,f*1.996,dur*.74,v*.28,delay,pan,.09)
+   }
+  }
+  if(!corrupt){
+   const root=[293.66,196,146.83,110][slot]
+   sweep(260,2180,p,0,at+.18,.36)
+   for(let j=0;j<3;j++)bow(root*[1,1.5,2][j],j*.049,.93+j*.15,p,.052)
+   if(slot===0)sweep(2910,184,p,at,.36,.65)
+   if(slot===1)ring(392,.083,p,at)
+   if(slot===2)for(const side of [-1,1])sweep(1770,120,side*.69,at+(side+1)*.12,.87,.58)
+   if(slot===3)for(let j=0;j<8;j++)air(3300+j*157,702,.24,.24,at+.029*j,.58*sinPan(j),2)
+   bassAt(at,slot===1?156:105,slot===3?.49:.32,p)
+   return
+  }
+  switch(slot){
+   case 0:
+    // Twelve overlapping string attacks, grouped in three staggered chords.
+    for(let j=0;j<12;j++){
+     const onset=Math.floor(j/4)*at*.43+(j%4)*.023
+     const hz=[110,164.81,220,261.63,98,146.83,196,246.94,73.42,110,146.83,174.61][j]
+     bow(hz,onset,.82,(j%4-1.5)*.38,.051)
+    }
+    sweep(154,1870,p,0,at+.19,.49)
+    bassAt(at,117,.44,p);sweep(1650,91,p,at,.72,.42)
+    break
+   case 1:
+    for(let j=0;j<8;j++){
+     const onset=j*.068,pan=.67*sinPan(j)
+     sweep(630+j*107,180,pan,onset,.7,.22)
+     wave(175+j*7,94+j*2,1.17,.044,onset,pan,.17)
+    }
+    bassAt(at,87,.29,p);break
+   case 2:
+    for(const side of [-1,1]){
+     const start=side<0?0:at
+     sweep(side<0?140:2250,side<0?2250:140,side*.74,start,.63,.66)
+     wave(side<0?66:198,side<0?198:66,.72,.19,start,side*.56,.074)
+    }
+    air(2230,102,.21,.57,at,p)
+    break
+   case 3:
+    bow(55,0,1.86,p,.143);bow(82.41,.07,1.52,-p,.093)
+    sweep(108,2790,p,0,at+.22,.67)
+    bassAt(at,174,.59,p);bassAt(at+.19,88,.36,-p)
+    for(let j=0;j<6;j++)sweep(1540-j*112,75,.71*sinPan(j),at+.071*j,1.28,.28)
+  }
+ }
+ const sinPan=j=>Math.sin(j*2.4)
  function play(name,pan=0,k=0,when=ctx.currentTime,contact){
  cursor=when
  if(k>=0&&sole[k]&&['step','jump','land','move'].includes(name))return gait(name,k,pan)
@@ -436,6 +491,7 @@ export function createSound(ctx){
  }
  if(/^skill[0-3]$/.test(name)){
   const slot=+name[5],at=contact??[.18,.26,.22,.48][slot]
+  if(k===5||k===22)return sorcery(slot,pan,at,k===22)
   accent(k,slot,pan,at)
   articulate(k,slot,pan,at)
  }
