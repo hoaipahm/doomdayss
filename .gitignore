@@ -5,3 +5,4 @@ dist/
 *.pcm
 .DS_Store
 Thumbs.db
+.impeccable/hook.cache.json
