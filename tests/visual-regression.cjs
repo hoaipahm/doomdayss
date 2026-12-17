@@ -25,7 +25,7 @@ window.visualProbe=(hero,slot,dark)=>{
   await page.addInitScript(()=>{let seed=41;Math.random=()=>{seed=seed*16807%2147483647;return seed/2147483647};window.requestIdleCallback=()=>0})
   await page.goto(fixture.url)
   fs.mkdirSync('tests/visual',{recursive:true});fs.mkdirSync('dist/visual',{recursive:true})
-  for(const [name,id,slot,dark] of [['doom-legion',10,3,false],['doom-ward',10,1,false],['strange-mirror',5,3,false],['sentry-void',20,0,true]]){
+  for(const [name,id,slot,dark] of [['doom-legion',10,3,false],['doom-ward',10,1,false],['strange-watoomb',5,3,false],['sentry-void',20,0,true]]){
    const result=await page.evaluate(args=>visualProbe(...args),[id,slot,dark])
    assert.ok(result.stats.finite&&!result.stats.overflow&&result.signature.some(n=>n>20),'Blank or invalid scene: '+name)
    const screenshot=await page.locator('#stage').screenshot({path:'dist/visual/'+name+'.png'})

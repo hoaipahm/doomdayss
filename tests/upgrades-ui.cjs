@@ -6,7 +6,7 @@ window.qa={
  state(){return {mode,hero:player,step:training.step,training:training.active,lane,health,bots,quality:perfTier,settings:{...settings}}},
  moveSafe(){const e=events.find(e=>e.type.includes('strike'));if(e)move(e.safe-lane)},
  relicCheck(){
-  modeSet('menu');selectHero(10);practice=0;start();warden=0;bossLife=1000;bossMax=1000;bossTimer=999;charge=5;cast(3);cds[0]=0
+  modeSet('menu');selectHero(10);practice=0;start();addBoss();bossLife=1000;bossMax=1000;bossTimer=999;charge=5;cast(3);cds[0]=0
   const run=()=>{const before=bossLife;cast(0);cds[0]=0;return before-bossLife}
   const base=run();applyBlessing(relics,BLESSINGS.find(b=>b.id==='legion'),{},10);const summon=run()
   flight=1;applyBlessing(relics,BLESSINGS.find(b=>b.id==='skystrike'),{},10);const air=run()
@@ -61,7 +61,7 @@ window.qa={
   assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('cf.profile.1')).tutorialDone),true)
   assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('cf.profile.1')).totals.starts||0),0,'Training must not inflate play statistics')
   const combat=await page.evaluate(()=>qa.relicCheck())
-  assert.ok(combat.summon>combat.base&&combat.air>combat.summon,JSON.stringify(combat));assert.equal(combat.healed,58)
+  assert.ok(combat.base===67&&combat.summon>combat.base&&combat.air>combat.summon,JSON.stringify(combat));assert.equal(combat.healed,58)
   await page.evaluate(()=>qa.winNoHit())
   await page.locator('#commandButton').click();assert.equal((await page.evaluate(()=>qa.state())).mode,'pause')
   await page.locator('#hubTab-build').click();assert.ok((await page.locator('.hubBuild').count())>=3)

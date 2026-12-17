@@ -23,7 +23,7 @@ window.reworkSuite=()=>{
   casts++
  }
  encounter(1);const pantherHP=health;cast(1);damage('brute');verify(health===pantherHP&&stored>0,'kinetic capture');damage('brute');verify(health<pantherHP,'capture is single use')
- encounter(4);cast(1);const thorHP=health,before=bossLife;damage('brute');verify(health===thorHP&&bossLife<before,'hammer counter');
+ encounter(4);cast(1);const thorHP=health,before=bossLife;damage('strike',warden);verify(health===thorHP&&bossLife<before,'hammer counter');
  encounter(9);cast(1);const colossusHP=health;damage('brute');verify(colossusHP-health<enemyStats.brute[1]/2,'metal body reduction')
  encounter(2);energy=1;const ironHP=health;cast(1);verify(health===ironHP+28&&!energy&&!barrier,'nanite cell repair')
  encounter(14);energy=1;const venomHP=health;cast(1);verify(health===venomHP+38&&!energy,'hunger metabolism')
@@ -35,9 +35,9 @@ window.reworkSuite=()=>{
  verify(mastery.ritual===.65,'short ritual');advance(.7);verify(mastery.corrupt,'Darkhold accessible')
  cast(2);cast(0);cast(1);const soulHP=health,life=bossLife;advance(.55)
  verify(health>soulHP&&bossLife<life,'dark soul drain heals while attacking')
- verify(!barrier&&mastery.echoPower>0,'dark double echoes without shield')
+ verify(!barrier&&mastery.echoPower>0,'rift empowers the note without a shield')
  cast(3);verify(!mastery.corrupt&&!mastery.pulses.length,'incursion clears corrupted jobs')
- for(const [id,count] of [[4,10],[5,8],[19,10]]){
+ for(const [id,count] of [[4,10],[5,4],[19,10]]){
   encounter(id);cast(3);const life=bossLife
   advance(.51);verify(bossLife<life,'ultimate deals follow-up damage')
   const pending=mastery.pulses[0];verify(pending.left===count-1,'first pulse timing')
@@ -72,7 +72,7 @@ window.reworkTouchFinish=()=>{advance(.7);display();draw(1/60);return {dark:mast
   await page.goto(fixture.url,{timeout:120000})
   console.log(await page.evaluate(()=>reworkSuite()))
   fs.mkdirSync('dist/roster-rework',{recursive:true})
-  for(const [name,id,slot,dark] of [['strange-ikonn',5,3,false],['strange-bands',5,1,false],['dark-strange',5,0,true],['thor-storm',4,3,false],['knull-all-black',13,0,false],['magneto-prison',16,1,false],['solar-eclipse',7,3,false],['ghost-rider-judgment',11,3,false],['spider-man-cocoon',15,3,false],['magneto-cataclysm',16,3,false]]){
+  for(const [name,id,slot,dark] of [['strange-watoomb',5,3,false],['strange-bands',5,1,false],['dark-strange',5,0,true],['thor-storm',4,3,false],['knull-all-black',13,0,false],['magneto-prison',16,1,false],['solar-eclipse',7,3,false],['ghost-rider-judgment',11,3,false],['spider-man-cocoon',15,3,false],['magneto-cataclysm',16,3,false]]){
    const result=await page.evaluate(args=>reworkView(...args),[id,slot,dark])
    assert.ok(result.finite&&!result.overflow,JSON.stringify({name,result}))
    await page.locator('#stage').screenshot({path:'dist/roster-rework/'+name+'.png'})
@@ -85,7 +85,7 @@ window.reworkTouchFinish=()=>{advance(.7);display();draw(1/60);return {dark:mast
   await mobile.evaluate(()=>reworkView(5,0))
   await mobile.locator('#cards > div').nth(3).tap({force:true})
   const mobileFrame=await mobile.evaluate(()=>reworkFrame())
-  assert.equal(mobileFrame.slot,3,'touch activates Ikonn')
+  assert.equal(mobileFrame.slot,3,'touch activates Watoomb')
   assert.ok(mobileFrame.stats.finite&&!mobileFrame.stats.overflow)
   assert.ok(await mobile.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
   await mobile.locator('#stage').screenshot({path:'dist/roster-rework/strange-mobile.png'})

@@ -6,7 +6,7 @@ window.tempoQA={
  boss(){addBoss();events=[];nextRow=scroll+20;populate();return events.map(e=>e.at)},
  phase(){bossLife=bossMax*.5+1;hitBoss(2,0,0x66ff88)},
  warning(otherFirst=false){
-  const row={id:999,at:scroll+speed(),safe:lane===0?1:0,bad:[lane],type:['strike'],lives:[999],bossKind:4,slot:3,stone:0,aimed:true}
+  const row={id:999,at:scroll+speed(),safe:lane===0?1:0,bad:[lane],type:['strike'],lives:[999],bossKind:4,slot:3,stone:0,aimed:true,range:speed()*1.5,origins:{}}
   events=otherFirst?[{...row,id:998,at:scroll+speed()*.7,safe:lane,bad:[lane===0?-1:0]},row]:[row]
   warden=4;bossTimer=99;bossLife=bossMax=300;display();draw(0)
  },
@@ -39,7 +39,7 @@ window.tempoQA={
   assert.equal(await page.evaluate(()=>tempoQA.parry(false)),0)
   await page.locator('#commandButton').click();await page.locator('#setting-hints').uncheck()
   assert.equal(await page.locator('#combatGuide').isVisible(),false)
-  await page.reload();assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('cf.settings.1')).hints),false)
+  await page.reload({timeout:120000});assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('cf.settings.1')).hints),false)
   await page.evaluate(()=>tempoQA.begin());assert.equal(await page.locator('#combatGuide').isVisible(),false)
   await page.locator('#commandButton').click();await page.locator('#setting-hints').check()
   await page.locator('#hubClose').click();await page.evaluate(()=>tempoQA.resume())
