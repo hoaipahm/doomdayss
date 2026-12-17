@@ -13,6 +13,9 @@ The standalone HTML includes game code, artwork, fonts and Three.js. Download it
 and open it in a browser with WebGL 2. Audio starts after the first interaction.
 Progress stays on the device and browser origin; use the in-game JSON backup
 before moving between the main site, the V1 site and the downloaded HTML.
+The main site and `/v1/` share the same browser origin and currently share local
+storage. A future mechanics redesign should use new storage keys or an explicit
+migration so it does not overwrite V1 saves. Keep an exported JSON backup.
 
 ## Preservation and further improvements
 
