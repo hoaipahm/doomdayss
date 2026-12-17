@@ -1,5 +1,7 @@
 # Crownfall · Nexus
 
+**Version 1 (v1.0.0)** - [Play preserved V1](https://hoaipahm.github.io/doomdayss/v1/) | [Release and maintenance notes](docs/VERSION-1.md).
+
 Bộ kỹ năng hiện tại: [cơ chế mới của 20 tướng ngoài Doom](docs/ROSTER-REWORK.md).
 Các bảng kỹ năng và mô tả ảnh bên dưới ghi lại phiên bản trước bản cập nhật này.
 

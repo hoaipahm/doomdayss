@@ -56,11 +56,19 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
 
+      - name: Checkout preserved Version 1
+        uses: actions/checkout@v4
+        with:
+          ref: v1.0.0
+          path: .version-1
+
       - name: Prepare Pages artifact
         run: |
-          mkdir -p _site
+          mkdir -p _site/v1
           cp Crownfall-Nexus.html _site/index.html
           cp Crownfall-Nexus.html _site/Crownfall-Nexus.html
+          cp .version-1/Crownfall-Nexus.html _site/v1/index.html
+          cp .version-1/Crownfall-Nexus.html _site/v1/Crownfall-Nexus.html
           touch _site/.nojekyll
 
       - name: Setup Pages
