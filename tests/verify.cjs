@@ -259,11 +259,14 @@ window.sim={
  check(prev===localStorage.doomRecord,'practice score leaked')
  begin(0);step(16);check(warden===10,'replacement boss')
  begin(10);let found=new Set(),terrains=new Set(),types=new Set()
- for(let i=0;i<690;i++){
+ // Boss and scene recovery beats change elapsed time, not roster coverage.
+ const covered=()=>found.size===20&&terrains.size===worlds.length&&Object.keys(enemyStats).every(type=>types.has(type))&&kills>=20
+ for(let i=0;i<1200;i++){
  step(1,true);if(warden>=0)found.add(warden);terrains.add(currentWorld)
  for(let e of events)for(let type of e.type)types.add(type)
+ if(covered())break
  }
- check(found.size===20&&terrains.size===worlds.length&&Object.keys(enemyStats).every(type=>types.has(type))&&kills>=20,'endless')
+ check(covered(),'endless '+JSON.stringify({bosses:found.size,kills,terrains:terrains.size,types:[...types],meters:scroll}))
  return {cooldowns:36,passives:9,counts,wins,fail,times,kills,meters:Math.round(scroll),terrains:terrains.size,enemies:[...types]}
  },
  shot(h,b,seconds,moves,world){

@@ -87,6 +87,7 @@ export function createUpgradeUI(api,settings){
   field('readable',L('Chiến đấu dễ đọc · giảm chói, hiện làn nguy hiểm','Readable combat · reduce glare, show danger lanes'),'checkbox')
   field('ambience',L('Ấn chú & khí tức Doom ngoài trận','Doom sigils & atmosphere outside combat'),'checkbox')
   field('reduced',L('Giảm chuyển động','Reduced motion'),'checkbox')
+  field('hints',L('Gợi ý trong trận · khiên E, cơ động F và đỡ hoàn hảo','Combat hints · E defense, F mobility and perfect guards'),'checkbox')
   field('shake',L('Chuyển động camera','Camera motion'),'range',[0,1,.05])
   field('swipe',L('Độ nhạy vuốt','Swipe sensitivity'),'range',[.6,1.6,.05])
   field('controls',L('Kích thước nút cảm ứng','Touch control size'),'range',[.85,1.25,.05])

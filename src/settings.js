@@ -1,5 +1,5 @@
 export const SETTINGS_KEY='cf.settings.1'
-export const DEFAULT_SETTINGS={quality:'auto',music:.65,effects:.8,shake:.65,swipe:1,controls:1,readable:true,reduced:false,ambience:true}
+export const DEFAULT_SETTINGS={quality:'auto',music:.65,effects:.8,shake:.65,swipe:1,controls:1,readable:true,reduced:false,ambience:true,hints:true}
 export function validateSettings(raw){
  const value={...DEFAULT_SETTINGS}
  if(!raw||typeof raw!=='object'||Array.isArray(raw))return value
@@ -7,7 +7,7 @@ export function validateSettings(raw){
  for(const [key,lo,hi] of [['music',0,1],['effects',0,1],['shake',0,1],['swipe',.6,1.6],['controls',.85,1.25]]){
   if(typeof raw[key]==='number'&&Number.isFinite(raw[key]))value[key]=Math.max(lo,Math.min(hi,raw[key]))
  }
- for(const key of ['readable','reduced','ambience'])if(typeof raw[key]==='boolean')value[key]=raw[key]
+ for(const key of ['readable','reduced','ambience','hints'])if(typeof raw[key]==='boolean')value[key]=raw[key]
  return value
 }
 export function loadSettings(){

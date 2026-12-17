@@ -20,6 +20,8 @@ import {kits,traits,worlds,icon,classes,typeColors,enemyStats,resist,hpBoss,deal
 import {extraEnemy,healthDrop,overchargeDrop,surgeArch,monsterBar,realms,spellFX} from './realms.js'
 import {castBeat,poseTime} from './beats.js'
 import {pressure} from './pressure.js'
+import {createTempo,bossRhythm} from './tempo.js'
+import {createCombatGuide} from './combat-guide.js'
 import {champion, data, route, bossOrder, stones, strikePool, batchRigid} from './legends.js'
 import {createSound} from './sound.mjs'
 import {doom,fiend} from './actors.js'
@@ -40,6 +42,7 @@ const hub=createUpgradeUI({
  build:()=>mode==='menu'?null:describeBuild(relics,player),
  inRun:()=>mode==='play'||mode==='pause'
 },settings)
+const combatGuide=createCombatGuide(settings)
 let activeRunId='',lastDamageCause='',trackedMeters=0,trainingHero=10
 abandonInterruptedRuns();recordVisit()
 let seed=41
@@ -391,6 +394,7 @@ const formColor=(h,v=false)=>h===5&&v?0x993fff:h===20&&v?0xaaaaaa:spellColors[h]
 const activeKit=(h,v=false)=>v&&(kits[h].darkSkills||kits[h].voidSkills)||kits[h].skills
 let peak=0,checkpoint=0,uses=[0,0,0,0],newBest=false
 let difficulty=pressure(1)
+const tempo=createTempo()
 let bossLimit=0,practice=-1,stoneIndex=0,attackId=0,practiceEnd=0,won=false
 const trial=()=>practice>=0
 const skills=[0,1,2,3].map(i=>$('sk'+i)),skillBadges=skills.map(s=>s.querySelector('b'))
@@ -453,7 +457,8 @@ function populate(){
  const goldOrb=!trial()&&!medkit&&index>4&&index%10===8,rushGate=!trial()&&!medkit&&!goldOrb&&index>3&&index%14===9
  events.push({id:index++,at:nextRow,safe,bad,type,lives,medkit,goldOrb,rushGate,aimed:false})
  nextSafe=safe
- nextRow+=(17.8+diff*3+rand()*2.3)*(warden<0?1:difficulty.spacing)
+ const spacing=warden>=0&&!trial()?Math.max(13,speed()*bossRhythm(index,bossPhase2)):(17.8+diff*3+rand()*2.3)*(warden<0?1:difficulty.spacing)
+ nextRow+=spacing
  }
 }
 function wall(){
@@ -678,6 +683,7 @@ const onDeck=()=>rushMode?rushQueue[rushStage%rushQueue.length]:(route[bossNum%r
 function displayWorld(){
  let id=theme<0?(kit.world+Math.floor(scroll/540))%worlds.length:theme
  if(id!==currentWorld){
+ if(currentWorld>=0&&!trial()&&!training.active)tempo.scene()
  currentWorld=id;biome.apply(id);sound?.realm(id)
  $('realm').textContent=zone(id)
  if(!trial()&&mode==='play')markAndToast('realms',id)
@@ -1778,7 +1784,7 @@ function planStrike(e){
 const onBike=()=>player===11&&dash>0
 const throttle=()=>onBike()?clamp(Math.min(dash,kit.skills[2].dash-dash)*7):0
 function speed(){
- const road=trial()?12.5:9.2+10.7*(1-Math.exp(-scroll/950))
+ const road=trial()?12.5:tempo.speed
  return road*difficulty.pace*(onBike()?kit.skills[2].boost:1)*(surgeTimer>0?1.24:1)
 }
 function update(dt){
@@ -1792,6 +1798,7 @@ function update(dt){
   return
  }
  const riding=onBike()
+ if(!trial()&&!training.active)tempo.step(dt,elapsed,warden>=0,bossPhase2)
  const trackDt=Math.max(0,dt-freezeTime)*(player===5&&mastery.ritual?.12:player===5&&mastery.mirror>elapsed?.2:1)
  worldTime+=trackDt*(reduced?.23:1)*(slow>0&&!riding?.57:1)
  timeStopFX+=((player===5&&mastery.vision>elapsed?1:0)-timeStopFX)*Math.min(1,dt*8)
@@ -1993,6 +2000,12 @@ function display(){
  $('boss').hidden=warden<0
  const warning=events.find(row=>row.bossKind===warden&&row.type.includes('strike'))
  hub.showDanger(warning,warning?(warning.at-scroll)/speed():0)
+ const guideThreat=events.find(row=>row.bossKind===warden&&row.type.includes('strike')&&row.bad.includes(lane))
+ const currentKit=activeKit(player,player===20?voidForm:mastery.corrupt)
+ combatGuide.update({elapsed,speed:speed(),recovering:!trial()&&tempo.recovering,phase2:bossPhase2,training:training.active,
+  seconds:guideThreat?(guideThreat.at-scroll)/speed():Infinity,threat:!!guideThreat,
+  guard:currentKit[1],mobility:currentKit[2],guardReady:cds[1]<=0,mobilityReady:cds[2]<=0,
+  lightning:guideThreat?.bossKind===4||guideThreat?.bossKind===6&&guideThreat.stone===3})
  if(warden>=0){
  writeLabel($('boss').firstElementChild,names[warden]+' · '+bossLife+'/'+bossMax+' · '+Math.ceil(bossTimer)+'s')
  $('bossElem').hidden=false
@@ -2066,6 +2079,7 @@ function modeSet(next){
  const changeResolution=(mode==='gallery')!==(next==='gallery')
  sound?.coast();mode=next;document.body.dataset.mode=next
  outsideEffects.setMode(next)
+ if(next!=='play')combatGuide.hide()
  if(changeResolution)resize()
  $('galleryButton').hidden=next!=='menu'&&next!=='over';$('chooser').hidden=next!=='gallery';if(next==='menu'){practice=-1;rushMode=false}
  $('rushBtn').hidden=next!=='menu'&&next!=='over'
@@ -2105,6 +2119,7 @@ function start(){
  strideClock=footfall=0;impactClock=actionAge=10;renderCount=0;activeRunId=newEntry();peak=checkpoint=trackedMeters=0;lastDamageCause='';uses.fill(0);newBest=false
  jumpLift=jumpLeft=elapsed=scroll=lane=followX=x=score=streak=bounty=charge=grace=armour=bots=flight=fly=castTime=lean=hit=bossNum=kills=index=nextSafe=worldTime=0
  difficulty=pressure(1)
+ tempo.reset()
  relics=createRelicState();renderRelicPills($('hudRelics'),relics)
  rushStage=0;surgeTimer=perfectCount=0;bossPhase2=false;noHitBoss=true;perfectWindowCd=0;guardCastAt=-99
  draftOpen=pendingDraft=false;$('draftModal').hidden=true
@@ -2375,6 +2390,7 @@ function applyQuality(tier){
  rubble.count=[240,140,80][tier];sparksGeo.setDrawRange(0,[1100,620,320][tier])
 }
 function applySettings(){
+ if(!settings.hints)combatGuide.hide()
  reduced=settings.reduced;document.body.dataset.readable=String(settings.readable)
  outsideEffects.configure()
  document.documentElement.style.setProperty('--control-size',settings.controls)
