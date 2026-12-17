@@ -55,7 +55,7 @@ export function createSanctumEffects(settings){
   const began=performance.now()
   ctx.clearRect(0,0,width,height)
   if(!allowed())return
-  const mobile=coarse(),motion=settings.reduced?0:(now-start)*.001
+  const mobile=coarse(),motion=settings.reduced?0:Math.max(0,now-start)*.001
   clock=motion;draws++
   const radius=anchor?Math.min(anchor.width*.46,anchor.height*.3):Math.min(width*.28,height*.36)
   const x=anchor?anchor.x+anchor.width*.5:mobile?width*.5:width*.76,y=anchor?anchor.y+anchor.height*.4:mobile?height*.28:height*.44
@@ -80,7 +80,7 @@ export function createSanctumEffects(settings){
   }
   bursts=bursts.filter(b=>now-b.at<b.life)
   for(const b of bursts){
-   const f=(now-b.at)/b.life,alpha=Math.sin(Math.PI*f)**.7*b.alpha,r=b.radius*(.45+.7*(1-(1-f)**3))
+   const f=Math.max(0,(now-b.at)/b.life),alpha=Math.sin(Math.PI*f)**.7*b.alpha,r=b.radius*(.45+.7*(1-(1-f)**3))
    circle(b.x,b.y,r,b.spin*f,alpha,b.large?24:12)
    if(b.large)circle(b.x,b.y,r*.7,-b.spin*f,alpha*.6,12)
   }
