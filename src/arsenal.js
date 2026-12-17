@@ -1,4 +1,3 @@
-import art from '../assets/runner-icons.json' with {type:'json'}
 import profiles from './runner-profiles.json' with {type:'json'}
 export const profileIndex=(id,other=false)=>id===5&&other?6:id===20&&other?22:id+(id>5?1:0)
 export const profileFor=(id,other)=>profiles[profileIndex(id,other)]
@@ -167,6 +166,7 @@ export const icons={
  bolt:'M23 2 8 22h10l-2 16 16-22H21ZM6 10l-2 6m27 11-5 6',
  hammer:'M5 16 19 3l9 9-14 14ZM19 21l13 14 4-4-13-14',
  magic:'M20 4a16 16 0 1 0 .01 0M20 6 32 27H8ZM20 34 8 13h24Z',
+ watoomb:'M5 29C12 28 11 19 18 18S24 25 31 22 35 14 29 10M5 20C12 19 13 10 20 10S26 17 33 14M8 35C15 34 17 27 23 27S29 33 36 29M15 5l1 5m9 2 3-4m-9 24 2 4',
  mirror:'M20 3 35 20 20 37 5 20ZM20 3l4 14-7 5 3 15M5 20l12 2m7-5 11 3',
  star:'M20 3l5 11 12 1-9 9 3 12-11-7-11 7 3-12-9-9 12-1Z',
  slash:'M4 29 20 4 11 28ZM12 33 28 7 19 32ZM22 36 37 11 29 34Z',
@@ -224,11 +224,19 @@ Object.assign(icons,{
 })
 export function icon(k,id,slot,alternate=false){
  const index=4*profileIndex(id,alternate)+slot
- if(art[index])return '<svg class="sigil" data-icon="'+index+'" aria-hidden="true" viewBox="0 0 40 40"><image width="40" height="40" href="'+art[index]+'"/></svg>'
  const path=(!alternate&&variants[id+':'+slot])||icons[k]
- const rim=alternate?'M3 15L8 7L16 3M25 4L35 10L37 17M36 25L29 34L23 37M15 37L6 30L3 23':
-  'M5 13A17 17 0 0 1 13 5M27 5A17 17 0 0 1 35 13M35 27A17 17 0 0 1 27 35M13 35A17 17 0 0 1 5 27'
- return '<svg class="sigil" aria-hidden="true" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path stroke="var(--spark,currentColor)" stroke-width="1.65" d="'+rim+'"/><path transform="translate(3.5 3.5) scale(.825)" stroke-width="2.45" d="'+path+'"/></svg>'
+ if(!path)throw new Error('Missing skill icon path: '+k)
+ const skillSet=alternate?(kits[id]?.darkSkills||kits[id]?.voidSkills||kits[id]?.skills):kits[id]?.skills
+ const colors=skillSet?.[slot]?.colors||[]
+ const color=value=>Number.isFinite(value)?'#'+value.toString(16).padStart(6,'0'):'#e5e8d6'
+ const primary=color(colors[0]),accent=color(colors[1])
+ const dataIcon=Number.isInteger(id)&&Number.isInteger(slot)?' data-icon="'+index+'"':''
+ return '<svg class="sigil"'+dataIcon+' aria-hidden="true" viewBox="0 0 48 48" fill="none" stroke-linecap="round" stroke-linejoin="round" style="--sigil-primary:'+primary+';--sigil-accent:'+accent+'">'+
+  '<path d="M24 3.5 42 13.5v21L24 44.5 6 34.5v-21Z" fill="#08100e" stroke="#92876a" stroke-width="1.2"/>'+
+  '<path d="M24 7 38.5 15v18L24 41 9.5 33V15Z" stroke="#344238" stroke-width=".8"/>'+
+  '<path d="m11 13 3-1.8m20 0L37 13m0 22-3 1.8m-20 0L11 35" stroke="var(--sigil-accent)" stroke-width="1.6"/>'+
+  '<path transform="translate(4 4)" stroke="var(--sigil-primary)" stroke-width="2.15" d="'+path+'"/>'+
+  '</svg>'
 }
 export const enemyStats={
  gate:[24,24,1],wall:[36,28,0],fiend:[26,23,0],drone:[32,26,2],brute:[61,37,0],wisp:[19,30,1],mimic:[42,33,3],wyvern:[38,29,2],crawler:[48,32,3],strike:[28,38,1]

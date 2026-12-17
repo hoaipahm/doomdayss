@@ -37,14 +37,13 @@ export function rosterSignatures({add,mid,path,line,loop,arc,tri,bolt,mist,shard
   const axis=studio?0:s.target.x
   const center=[axis,studio?.1:1.48,studio?-.65:-4.2]
   const spin=5.2*t,force=max(0,1-Math.abs(((t+.25)% .4)-.2)*10)
-  const n=studio?(low?5:8):(low?6:9),scale=studio?.72:1.15
+  const n=studio?(low?5:7):(low?5:6),scale=studio?.72:1.15
   for(let j=0;j<2;j++){
    const source=hand(j),sign=j?1:-1
    seal(source,scale*(.44+.14*release),spin*sign,fade,low)
    const toward=u=>add(mid(source,center,u),sign*sin(u*PI)*(studio?.5:.72),.24*sin(u*6+spin))
-   path(12,toward,studio?.095:.24,burnt,fade*.9,1,8)
-   path(12,toward,studio?.048:.12,amber,fade,1,8)
-   path(12,toward,studio?.02:.048,0xfff2ba,fade,1,8)
+   path(10,toward,studio?.085:.2,burnt,fade*.9,1,0)
+   path(10,toward,studio?.046:.11,amber,fade,1,8)
   }
   if(!studio){
    const gate1=[axis,2.02,-3.2],gate2=[axis,1.65,-9.2]
@@ -53,7 +52,7 @@ export function rosterSignatures({add,mid,path,line,loop,arc,tri,bolt,mist,shard
    loop(gate2,scale*(2.28-settle*.78),.085,amber,fade*.92)
    if(!low)loop(add(center,0,-.06,-11.5),scale*(2.55-settle*1.1),.095,0x27dbce,fade*.84)
   }
-  const wSegs=studio?(low?20:30):(low?22:34)
+  const wSegs=studio?(low?18:26):(low?16:22)
   for(let j=0;j<n;j++){
    const angle=spin+TAU*j/n
    const wind=u=>{
@@ -62,11 +61,10 @@ export function rosterSignatures({add,mid,path,line,loop,arc,tri,bolt,mist,shard
     return add(center,r*cos(a),r*sin(a)*.5,studio?u*1.05:-u*(3.2+21*release))
    }
    const hue=j%3?0x22fff0:amber
-   if(!studio&&!low)path(wSegs,wind,.28*scale,j%3?0x08505e:burnt,.72*fade,1,8)
-   path(wSegs,wind,(studio?.075:.16+force*.06)*scale,hue,.96*fade,1,8)
-   path(wSegs,wind,(studio?.028:.065)*scale,j%3?0xc4fff8:0xfff4c8,.98*fade,1,8)
+   if(!low)path(wSegs,wind,(studio?.095:.22)*scale,j%3?0x08505e:burnt,.7*fade,1,0)
+   path(wSegs,wind,(studio?.065:.14+force*.05)*scale,hue,.98*fade,1,8)
    const v=(t*.84+j*.318)%1
-   line(wind(v),wind(min(1,v+.025)),studio?.036:.09,j%3?0xbffff6:0xfff2ba,fade)
+   line(wind(v),wind(min(1,v+.025)),studio?.036:.08,j%3?0xbffff6:0xfff2ba,fade)
    if(!studio&&!low)shard(wind(1-v),.12+.03*sin(angle),angle,amber,fade,.45,burnt,0xfff2ba)
   }
   if(force>.12){

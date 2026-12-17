@@ -421,10 +421,10 @@ ${emeraldGLSL}
    )
   }
   const abyss=rim===0x010103||rim===0x010102
-  if(!quiet)path(n,at,(low?.14:.22)*scale,rim,abyss?.98:o*.78,1,8)
-  path(n,at,(low?.095:.135)*scale,c,o*.98,1,8)
-  path(n,at,.046*scale,abyss?0xe4c2ff:white,1,1,8)
-  const branches=quiet?1:low?2:3
+  if(!quiet)path(n,at,(low?.12:.19)*scale,rim,abyss?.98:o*.75,1,0)
+  path(n,at,(low?.095:.14)*scale,c,o*.98,1,8)
+  if(!low)path(n,at,.038*scale,abyss?0xe4c2ff:white,1,1,0)
+  const branches=quiet?1:low?1:2
   for(let i=1;i<=branches;i++){
    const u=Math.round(n*i/(branches+1))/n,v=at(u)
    const side=i%2?1:-1
@@ -435,10 +435,9 @@ ${emeraldGLSL}
     const e=sin(P*h)*min(.24,amp*.45)
     return add(mid(v,end,h),e*(hash(idx+i*7,3.1)*1.4),e*(hash(idx+i*5,5.3)*1.2),0)
    }
-   path(6,fork,.058*scale,c,o*.92,2,8)
-   path(6,fork,.022*scale,abyss?0xe4c2ff:white,o*.96,2,8)
-   glint(v,.18*scale,abyss?0xe4c2ff:white,o*.95)
-   glint(end,.14*scale,c,o*.88)
+   path(6,fork,.056*scale,c,o*.94,2,8)
+   glint(v,.17*scale,abyss?0xe4c2ff:white,o*.95)
+   glint(end,.13*scale,c,o*.88)
   }
  }
  function burst(p,r,f,c,o,num=23,fall=0){
@@ -1936,30 +1935,27 @@ ${emeraldGLSL}
       const ph=sidx*3.14+t*14,arcV=sin(P*u)*(.22+.08*sidx)
       return add(mid(hand(0),hand(1),u),arcV*sin(u*8+ph),arcV*cos(u*7-ph),-.22*sin(P*u))
      }
-     path(9,weave,.34*charge,burnt,.9*intensity,1,8)
-     path(9,weave,.18*charge,amber,intensity,1,8)
-     path(9,weave,.072*charge,core,1,1,8)
+     path(9,weave,.28*charge,burnt,.88*intensity,1,0)
+     path(9,weave,.15*charge,amber,intensity,1,8)
     }
     seal(gate,(studio?.56:.76)*charge,a*.9,12,amber,intensity*pulse(cl(f*1.4)))
     if(!studio)loop(mid(gate,end,.38),.56*charge,.09,hot,intensity*.9*pulse(hitU))
-    bolt(h,gate,studio?.12:.18,hot,intensity,1,12,burnt,2.2)
-    // Primary straight-driven fiery magma plasma core (no sideways bunched folds!).
+    bolt(h,gate,studio?.12:.18,hot,intensity,1,12,burnt,2.0)
+    // Primary straight-driven fiery magma plasma core (band 8 renders glow+white core in one pass).
     const cannon=u=>{
      const env=sin(P*u)
      return add(mid(gate,end,u),.065*env*sin(u*14-t*16),.055*env*cos(u*12+t*13),0)
     }
-    if(!quiet)path(12,cannon,.65*charge,burnt,.92*intensity,1,8)
-    path(12,cannon,.36*charge,amber,intensity,1,8)
-    path(12,cannon,.16*charge,core,1,1,8)
+    if(!quiet)path(11,cannon,.54*charge,burnt,.88*intensity,1,0)
+    path(11,cannon,.29*charge,amber,intensity,1,8)
     // Twin sleek helical plasma whips spiraling forward cleanly around the cannon (Image 3).
     for(const side of sides){
      const whip=u=>{
       const env=sin(P*u)
       return add(mid(gate,end,u),side*env*(studio?.18:.38)*charge*sin(u*8-t*14+side),.18*env*cos(u*7+t*11),0)
      }
-     if(!quiet)path(12,whip,.34*charge,burnt,.86*intensity,1,8)
-     path(12,whip,.16*charge,amber,.98*intensity,1,8)
-     path(12,whip,.065*charge,core,1,1,8)
+     if(!quiet)path(10,whip,.28*charge,burnt,.8*intensity,1,0)
+     path(10,whip,.15*charge,amber,.98*intensity,1,8)
     }
     if(!quiet){
      const bAmp=studio?.2:s.charged?.36:.28
@@ -2104,26 +2100,23 @@ ${emeraldGLSL}
      seal(palm,.54,a*sign,12,flare,.98)
      const endPos=mid(palm,bindTarget,reach)
      const tether=u=>add(mid(palm,endPos,u),sign*sin(P*u)*(studio?.32:1.38),sin(P*u)*.38+.15*sin(11*u+a),0)
-     path(12,tether,.34,crimson,pulse(f)*.96,1,8)
-     path(12,tether,.16,ember,pulse(f),1,8)
-     path(12,tether,.062,ivory,pulse(f),1,8)
+     path(11,tether,.26,crimson,pulse(f)*.92,1,0)
+     path(11,tether,.14,ember,pulse(f),1,8)
      if(reach>.2){
       const midCoil=u=>{
        const ang=sign*(u*D*1.8+a*.8),rr=studio?.55:.86
        return add(midAnchor,cos(ang)*rr,(u-.5)*(studio?1.0:1.6)+sin(ang)*.14,sin(ang)*rr)
       }
       if(!studio){
-       path(12,midCoil,.28,crimson,.92*pulse(f),1,8)
-       path(12,midCoil,.13,ember,pulse(f),1,8)
-       path(12,u=>add(midCoil(u),0,.03,0),.055,ivory,pulse(f),1,8)
+       path(10,midCoil,.22,crimson,.88*pulse(f),1,0)
+       path(10,midCoil,.12,ember,pulse(f),1,8)
       }
       const coil=u=>{
        const ang=sign*(u*D*2.1+a*.65)
        return add(bindTarget,cos(ang)*radius,(u-.5)*(studio?1.25:2.1)+sin(ang)*.16,sin(ang)*radius)
       }
-      path(16,coil,.34,crimson,.96*pulse(f),1,8)
-      path(16,coil,.16,ember,pulse(f),1,8)
-      path(16,u=>add(coil(u),0,.04,0),.062,ivory,pulse(f),1,8)
+      path(14,coil,.26,crimson,.94*pulse(f),1,0)
+      path(14,coil,.14,ember,pulse(f),1,8)
      }
     }
     loop(bindTarget,radius*.92,.11,ember,pulse(f)*.96,0,1)
