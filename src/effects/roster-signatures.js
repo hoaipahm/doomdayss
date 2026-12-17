@@ -1,45 +1,95 @@
 // Character silhouettes share the world-space batch and its quality budget.
 const {sin,cos,PI,min,max}=Math,TAU=PI*2
 export function rosterSignatures({add,mid,path,line,loop,arc,tri,bolt,mist,shard}){
- const orange=0xff6904,gold=0xffa619,ink=0x020105,violet=0x8125ed
+ const amber=0xff7300,burnt=0xff3d00,ink=0x010103,deepPurple=0x450091,violet=0x8219f0,ghost=0xd49eff
  function seal(p,r,angle,alpha,low,dark=false){
-  const color=dark?violet:orange,accent=dark?0xaf43ff:gold
-  loop(p,r,.025,color,alpha)
-  loop(p,r*.84,.015,accent,alpha)
-  for(let j=0;j<(low?12:24);j++){
-   const a=angle+j*TAU/(low?12:24),q=add(p,r*.92*cos(a),r*.92*sin(a),.01)
-   const v=add(q,r*.055*cos(a+.8),r*.055*sin(a+.8))
-   line(add(q,-r*.027,-r*.04),v,.014,color,alpha)
-   line(v,add(q,r*.03,-r*.026),.012,accent,alpha)
+  const rim=dark?ink:burnt,color=dark?deepPurple:burnt,accent=dark?violet:amber,core=dark?ghost:0xfff2ba
+  for(let q=0;q<3;q++){
+   const st=angle+q*TAU/3
+   arc(p,r,st,TAU*.26,.044,rim,alpha*.95,1,0,1)
+   arc(p,r,st,TAU*.26,.02,dark?violet:core,alpha,1,0,1)
+  }
+  arc(p,r*.88,angle,dark?4.8:TAU,.02,accent,alpha*.95)
+  arc(p,r*.42,-angle*1.4,dark?4.4:TAU,.018,core,alpha*.98)
+  for(let q=0;q<2;q++){
+   const rot=angle*(q?-.8:.8)+q*PI/4
+   for(let j=0;j<4;j++){
+    const a=rot+j*PI/2,b=a+PI/2
+    line(add(p,r*.66*cos(a),r*.66*sin(a)),add(p,r*.66*cos(b),r*.66*sin(b)),.012,q?core:accent,alpha*.92)
+   }
   }
   for(let j=0;j<6;j++){
-   const a=angle+j*TAU/6,b=a+TAU/3
-   line(add(p,r*.74*cos(a),r*.74*sin(a)),add(p,r*.74*cos(b),r*.74*sin(b)),.014,color,alpha)
+   const a=-angle+j*TAU/6
+   const petal=u=>add(p,r*.18*cos(a+u)*sin(PI*u),r*.18*sin(a+u)*sin(PI*u))
+   path(6,petal,.012,accent,alpha*.88,2)
+   arc(p,r*.64,a,.82,.015,color,alpha*.88)
+  }
+  for(let j=0;j<(low?12:18);j++){
+   const a=angle+j*TAU/(low?12:18),q=add(p,r*.89*cos(a),r*.89*sin(a),.006)
+   const v=add(q,r*.048*cos(a+.35),r*.048*sin(a+.35))
+   line(q,v,.013,color,alpha*.94)
+   if(j%3===0)line(add(q,r*.08*cos(a),r*.08*sin(a)),add(q,r*.2*cos(a+.32),r*.2*sin(a+.32)),.013,core,alpha*.88)
   }
  }
- function sorcerer(p,scale,alpha){
-  // Lightweight echoes retain the high collar, goatee, boots and casting hands.
-  const head=add(p,0,.31*scale)
-  tri(add(head,-.06*scale,-.04*scale),add(head,.06*scale,-.04*scale),add(head,0,.08*scale),0xeab17c,alpha)
-  line(add(head,-.055*scale,.045*scale),add(head,.055*scale,.055*scale),.035*scale,0x171b23,alpha)
-  line(add(head,-.027*scale,-.035*scale,.01),add(head,.027*scale,-.035*scale,.01),.022*scale,0x22151b,alpha)
-  tri(add(head,-.024*scale,-.04*scale),add(head,.024*scale,-.04*scale),add(head,0,-.08*scale),0x22151b,alpha)
-  tri(add(p,-.09*scale,.23*scale),add(p,.09*scale,.23*scale),add(p,0,-.3*scale),0x123448,alpha)
-  line(add(p,-.065*scale,.02*scale,.015),add(p,.065*scale,.02*scale,.015),.023*scale,gold,alpha)
-  line(add(p,0,.19*scale,.015),add(p,0,.1*scale,.015),.025*scale,gold,alpha)
-  for(const side of [-1,1]){
-   tri(add(p,0,.22*scale,-.01),add(p,side*.23*scale,-.29*scale,-.01),add(p,side*.105*scale,.27*scale,-.01),0xa51d19,alpha)
-   tri(add(p,side*.06*scale,.23*scale),add(p,side*.13*scale,.36*scale),add(p,side*.15*scale,.18*scale),0xb82b1c,alpha)
-   line(add(p,side*.06*scale,.19*scale),add(p,side*.19*scale,.13*scale),.057*scale,0x205268,alpha)
-   line(add(p,side*.19*scale,.13*scale),add(p,side*.25*scale,.21*scale),.042*scale,0x205268,alpha)
-   line(add(p,side*.04*scale,-.1*scale),add(p,side*.06*scale,-.29*scale),.051*scale,0x152439,alpha)
-   line(add(p,side*.06*scale,-.27*scale),add(p,side*.085*scale,-.35*scale),.041*scale,0x272026,alpha)
-   const palm=add(p,side*.29*scale,.14*scale,.02)
-   tri(add(palm,-.055*scale),add(palm,.055*scale),add(palm,0,.09*scale),orange,alpha)
+ function watoomb(s,p,hand,studio,low){
+  const t=studio?s.clock*2.24/1.91:s.clock
+  const settle=max(0,min(1,(t-1.55)/.45)),release=min(1,t*4),fade=min(1,max(0,(2.24-t)/.24))
+  const axis=studio?0:s.target.x
+  const center=[axis,studio?.1:1.48,studio?-.65:-4.2]
+  const spin=5.2*t,force=max(0,1-Math.abs(((t+.25)% .4)-.2)*10)
+  const n=studio?(low?5:8):(low?6:9),scale=studio?.72:1.15
+  for(let j=0;j<2;j++){
+   const source=hand(j),sign=j?1:-1
+   seal(source,scale*(.44+.14*release),spin*sign,fade,low)
+   const toward=u=>add(mid(source,center,u),sign*sin(u*PI)*(studio?.5:.72),.24*sin(u*6+spin))
+   path(12,toward,studio?.095:.24,burnt,fade*.9,1,8)
+   path(12,toward,studio?.048:.12,amber,fade,1,8)
+   path(12,toward,studio?.02:.048,0xfff2ba,fade,1,8)
+  }
+  if(!studio){
+   const gate1=[axis,2.02,-3.2],gate2=[axis,1.65,-9.2]
+   loop(gate1,scale*(1.62-settle*.38),.085,0x084654,fade*.85)
+   seal(gate1,scale*(1.6-settle*.38),spin*.55,fade*.98,low)
+   loop(gate2,scale*(2.28-settle*.78),.085,amber,fade*.92)
+   if(!low)loop(add(center,0,-.06,-11.5),scale*(2.55-settle*1.1),.095,0x27dbce,fade*.84)
+  }
+  const wSegs=studio?(low?20:30):(low?22:34)
+  for(let j=0;j<n;j++){
+   const angle=spin+TAU*j/n
+   const wind=u=>{
+    const a=angle+(7.8+5*settle)*u
+    const r=studio?scale*(.68+(1-settle)*(.85+2.35*sin(PI*u))+.2*force):scale*(.78+(1-settle)*(.92+2.55*sin(PI*u))+.38*force)
+    return add(center,r*cos(a),r*sin(a)*.5,studio?u*1.05:-u*(3.2+21*release))
+   }
+   const hue=j%3?0x22fff0:amber
+   if(!studio&&!low)path(wSegs,wind,.28*scale,j%3?0x08505e:burnt,.72*fade,1,8)
+   path(wSegs,wind,(studio?.075:.16+force*.06)*scale,hue,.96*fade,1,8)
+   path(wSegs,wind,(studio?.028:.065)*scale,j%3?0xc4fff8:0xfff4c8,.98*fade,1,8)
+   const v=(t*.84+j*.318)%1
+   line(wind(v),wind(min(1,v+.025)),studio?.036:.09,j%3?0xbffff6:0xfff2ba,fade)
+   if(!studio&&!low)shard(wind(1-v),.12+.03*sin(angle),angle,amber,fade,.45,burnt,0xfff2ba)
+  }
+  if(force>.12){
+   const wavePos=add(center,0,-.88,-5.5*release)
+   loop(wavePos,(1.95+force*1.75)*scale,.12*force,0x27dbce,force*fade*.9)
+   if(!studio)loop(add(wavePos,0,.15,-4.5),(2.2+force*1.8)*scale,.095*force,0xffbc49,force*fade*.86)
+  }
+  if(settle>0){
+   const tip=add(center,0,0,studio?.24:-17.5)
+   loop(tip,.44+2.15*(1-settle),.16,0xffbc49,fade)
+   if(!studio){
+    seal(add(center,0,.1,-14.5),1.65-settle*.45,-spin*1.8,fade*.94,low)
+    for(let j=0;j<6;j++){
+     const fang=j*TAU/6+spin
+     line(tip,add(tip,cos(fang)*1.95*settle,sin(fang)*1.15*settle,1.2),.1,j%2?0x22fff0:0xffc13b,fade)
+    }
+   }
+   path(2,u=>mid(center,tip,u),(studio?.26:.72)*settle,0x27dbce,fade,1,8)
+   path(2,u=>mid(center,tip,u),(studio?.11:.3)*settle,0xffffff,fade,1,8)
   }
  }
  return function render({s,f,p,ground,aim,hand,studio,low}){
-  // Long duplicate formations can wrap nova's temporary vector pool.
+  // Keep the target stable while the temporary vector pool wraps.
   aim=aim.slice()
   const {id,i}=s,k=sin(PI*f),alpha=min(1,f*8,(1-f)*4),a=f*TAU
   if(i===3&&id===7){
@@ -93,55 +143,21 @@ export function rosterSignatures({add,mid,path,line,loop,arc,tri,bolt,mist,shard
   if(id===5){
    if(s.dark){
     const center=add(p,0,.35,-.67)
-    // Black volume remains visible beneath the saturated violet filaments.
+    // Pure pitch-black volume with haunted deep-purple tendrils and demonic broken-arc mandalas.
     for(let j=0;j<(low?4:8);j++){
      const angle=j*TAU/8-a*.4,r=.7+1.05*k
      const q=add(center,cos(angle)*r,sin(angle)*r*.9)
-     mist(q,.48+k*.27,0x070036,alpha,.76,12)
+     mist(q,.48+k*.27,0x060012,alpha,.76,18)
      const curve=v=>add(mid(hand(j%2),q,v),.23*sin(v*11+a+j),.23*sin(v*7-a))
-     path(low?8:14,curve,.14,ink,alpha,2)
-     path(low?8:14,v=>add(curve(v),0,.015,.025),.027,violet,alpha,2)
+     path(low?8:14,curve,.32,ink,alpha,2)
+     path(low?8:14,v=>add(curve(v),0,.015,.025),.135,j%2?violet:deepPurple,alpha,2,8)
+     path(low?8:14,v=>add(curve(v),0,.02,.03),.048,ghost,alpha*.94,2,8)
     }
-    seal(center,1.25+.3*k,-a*.5,alpha*.8,low,true)
+    seal(center,1.25+.3*k,-a*.5,alpha*.9,low,true)
     return false
    }
-   for(const h of [hand(0),hand(1)])seal(h,.3+.17*k,a,alpha,low)
-   if(i===0){
-    bolt(hand(1),aim,.2,orange,alpha,Math.floor(f*24),low?12:24)
-    bolt(hand(1),aim,.06,gold,alpha,Math.floor(f*24),low?12:24)
-   }else if(i===1){
-    const target=studio?add(p,1.05,-.1,.4):aim
-    for(let j=0;j<(low?3:5);j++){
-     const curve=v=>add(mid(hand(j%2),target,v),sin(PI*v)*sin(v*13+a+j)*.48,sin(PI*v)*cos(v*11+a+j)*.65)
-     path(low?14:24,curve,.085,0xa83502,alpha,2)
-     path(low?14:24,v=>add(curve(v),0,.01,.018),.025,gold,alpha,2)
-     arc(target,.44+j*.055,a+j,TAU*.9,.035,orange,alpha,.9,.4)
-    }
-   }else if(i===2){
-    for(const side of [-1,1]){
-     const q=add(p,side*(.7+.65*k),-.1,-.22)
-     seal(q,.76,a*side,alpha,low)
-     for(let j=0;j<(low?8:20);j++){
-      const angle=a+j*TAU/20
-      line(add(q,.8*cos(angle),.8*sin(angle)),add(q,.99*cos(angle+.1),.99*sin(angle+.1)),.02,gold,alpha)
-     }
-    }
-   }else{
-    const count=low?24:108,columns=low?8:18,rows=count/columns
-    seal(add(p,0,.28,-.8),1.65,-a*.3,alpha,low)
-    for(let j=0;j<count;j++){
-     const row=Math.floor(j/columns),col=j%columns
-     const angle=(col/(columns-1)-.5)*PI*1.55
-     const radius=1.4+row*.25
-     const q=add(p,sin(angle)*radius,.13+cos(angle)*.6+(row-(rows-1)/2)*.44,-.65-row*.11)
-     sorcerer(q,.57,alpha*(.66+.34*k))
-     // Stagger volleys so the army reads clearly without filling the batch.
-     if(j%(low?6:9)===Math.floor(f*12)% (low?6:9)){
-      const target=studio?add(p,0,.1,1.25):aim
-      bolt(add(q,.13,.06),target,.045,orange,alpha,j+Math.floor(f*30),low?6:10)
-     }
-    }
-   }
+   if(i<3)return false
+   watoomb(s,p,hand,studio,low)
    return true
   }
   if(id===4&&i===3){
@@ -149,7 +165,7 @@ export function rosterSignatures({add,mid,path,line,loop,arc,tri,bolt,mist,shard
    for(let j=0;j<(low?4:9);j++){
     const angle=j*2.4+a,top=add(center,cos(angle)*1.6,2.7+sin(j),sin(angle)*.6)
     mist(top,.62,0x080f20,alpha,.45,3)
-    bolt(top,add(center,cos(angle)*1.25,-1.1,sin(angle)),.095,0x34aaff,alpha,j+Math.floor(f*60),low?9:15)
+    bolt(top,add(center,cos(angle)*1.25,-1.1,sin(angle)),.095,0xffb12f,alpha,j+Math.floor(f*60),low?9:15)
    }
   }
   if(id===13){
@@ -206,7 +222,7 @@ export function rosterSignatures({add,mid,path,line,loop,arc,tri,bolt,mist,shard
      shard(q,.12,j+a,0xff4508,alpha,.2,0x501308,0xff9b17)
     }
    }else if(id===4){
-    for(let j=0;j<4;j++)arc(hand(0),.3+j*.12,a+j,4.8,.045,0x48afff,alpha)
+    for(let j=0;j<4;j++)arc(hand(0),.3+j*.12,a+j,4.8,.045,0xffdf86,alpha)
    }else{
     const color=0xa62aff
     for(let j=0;j<(low?5:9);j++){
@@ -214,7 +230,7 @@ export function rosterSignatures({add,mid,path,line,loop,arc,tri,bolt,mist,shard
      line(q,add(q,.1*sin(j),.18),.035,color,alpha)
     }
    }
-   return true
+   return false
   }
   return false
  }

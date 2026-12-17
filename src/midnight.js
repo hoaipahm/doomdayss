@@ -95,6 +95,6 @@ night.push({
   power('Void Touch','Void Hand',2.1,52,3,'voidHand','Bàn tay Hư Vô','Bóng đêm','Ép quái thành bóng, hồi 3 HP mỗi mục tiêu và tạo vết rạn.','Erase enemies for 3 HP each and mark a fracture.',{rows:3,crush:true,shadowErase:true}),
   power('Infini-Tendrils','Tendrils',5,38,3,'tendrils','Xúc tu vô tận','Xúc tu','Đan khiên 34 điểm. Có vết rạn thêm 16 khiên và một hàng.','Gain 34 shield. Fractures grant 16 more and one row.',{rows:2,guard:34,time:3,crush:true,shadowErase:true}),
   power('Shadow Rift','Rift',4.5,32,3,'shadowRift','Khe nứt bóng tối','Khe nứt','Lướt 2 giây, phá vết rạn để thêm 26 sát thương.','Dash for 2s. Shatter a fracture for +26 damage.',{rows:2,fly:2,slow:1.8,crush:true,shadowErase:true}),
-  power('Dawn of a Million Suns','Sentry',12,88,2,'solarDawn','Bình minh triệu mặt trời','Hóa Thần','Trở về Sentry, hồi 14 HP cộng 5 mỗi điểm còn lại, làm mới Q/E/F.','Return, heal 14 plus 5 per point left and reset Q/E/F.',{rows:3,crush:true,heal:26,transform:true})
+  power('Dawn of a Million Suns','Sentry',12,88,2,'solarDawn','Bình minh triệu mặt trời','Bình minh','Trở về Sentry, hồi 14 HP cộng 5 mỗi điểm còn lại, làm mới Q/E/F.','Return, heal 14 plus 5 per point left and reset Q/E/F.',{rows:3,crush:true,heal:26,transform:true})
  ]
 })

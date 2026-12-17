@@ -162,45 +162,60 @@ export function powerSignatures(draw){
     }
    }
   }else if(id===4){
-   const source=hammer||right
+   const source=hammer||right,thU=clamp(f*1.12)
    if(i===0){
-    for(let j=0;j<3;j++)arc(source,.25+j*.12,-f*9+j,4.9,.027,ice,tail,.6,.31)
-    if(load>.01)bolt(add(source,0,.9,-.23),source,.13,blue,load,4,low?7:14)
-    if(u>0){
-     for(const side of sides)bolt(source,add(target,side*.36,.22),.19,blue,pulse(u),side,low?8:17)
-     pressure(target,.97*size,u,ice)
+    for(let j=0;j<3;j++)arc(source,.26+j*.11,-f*9+j,4.9,.026,0xfffff0,tail,.6,.31)
+    if(load>.01)bolt(add(source,0,1.65,-.35),source,.36,0xff9e1a,load,4,low?14:24)
+    if(thU>0){
+     const midBeam=add(mid(source,target,.42),0,.45,0)
+     bolt(source,target,.46,0xff9414,pulse(thU),0,low?16:28)
+     for(const side of sides)bolt(source,add(target,side*.95,.32),.56,0xffb12f,pulse(thU),side*3,low?14:24)
+     bolt(add(target,.35,3.2,-.4),target,.5,0xffaa1d,pulse(thU),9,low?14:26)
+     bolt(add(midBeam,-.9,1.8,0),midBeam,.36,0xffc23a,pulse(thU)*.9,12,low?12:20)
+     for(let j=0;j<(low?5:9);j++){
+      const ang=j*tau/(low?5:9)+f*2,len=(.65+.58*((j*5%7)/7))*size*pulse(thU)
+      line(target,pol(target,len,ang,.85,.35),.04,j%2?0xff9414:0xfffff0,pulse(thU))
+     }
+     pressure(target,1.08*size,thU,0xff9e1a)
     }
    }else if(i===1){
     // A broken storm wall with a clear opening around the head.
     for(const side of sides){
      const anchor=add(p,side*.94,-.61,.15),top=add(p,side*.96,.83,-.13)
-     bolt(source,anchor,.16,blue,tail,side,low?8:17)
-     bolt(anchor,top,.18,blue,tail,side+4,low?8:17)
-     arc(p,1.12,side>0?-.7:PI-.7,1.37,.047,ice,tail,1.1,.3)
+     bolt(source,anchor,.28,0xff9e1a,tail,side,low?12:22)
+     bolt(anchor,top,.3,0xffb12f,tail,side+4,low?12:22)
+     arc(p,1.12,side>0?-.7:PI-.7,1.37,.044,0xfffff0,tail,1.1,.3)
     }
-    pressure(floor,1.42,u,blue,true)
+    pressure(floor,1.42,thU,0xffb12f,true)
    }else if(i===2){
     for(const side of sides){
      const root=add(p,side*.4,-.71,-.23),end=add(root,side*.26,-.38,studio?-1.5:2.4)
-     bolt(root,end,.13,blue,tail,side,low?8:19)
-     path(15,v=>add(mid(root,end,v),side*.16*sin(v*9-f*8),.14*sin(v*7)),.047,ice,pulse(f),2)
+     bolt(root,end,.26,0xff9e1a,tail,side,low?12:22)
+     path(15,v=>add(mid(root,end,v),side*.16*sin(v*9-f*8),.14*sin(v*7)),.042,0xfffff0,pulse(f),2)
     }
-    if(load>.01)bolt(source,add(source,-.17,1.3,-.5),.18,blue,load,8)
-    pressure(floor,1.83,u,ice,true)
+    if(load>.01)bolt(source,add(source,-.17,1.3,-.5),.3,0xffb12f,load,8,low?12:20)
+    pressure(floor,1.83,thU,0xfffff0,true)
    }else{
-    const top=add(source,.24,2.2,-.5)
-    bolt(top,source,.19,blue,load,3,low?9:22)
-    if(u>0){
-     // One dominant sky strike, then smaller lateral afterstrikes.
+    const top=add(source,.24,2.8,-.6)
+    bolt(top,source,.34,0xff9e1a,load,3,low?14:24)
+    if(thU>0){
+     // Dominant sky-to-ground storm thunderbolts and wide multi-lane branching golden lightning.
      const strike=studio?add(p,-.93,-.35,.28):target
-     bolt(add(strike,.31,3.7,-.61),strike,.31,blue,pulse(u),1,low?13:27)
-     bolt(source,strike,.16,ice,hit,7,low?8:18)
-     pressure(studio?floor:strike,2.1*size,u,blue,true)
+     bolt(add(strike,.35,3.2,-.4),strike,.58,0xff9008,pulse(thU),1,low?16:30)
+     bolt(source,strike,.48,0xffb824,max(hit,pulse(thU)*.95),7,low?14:26)
+     if(!studio)bolt(add(p,0,3.1,-4),add(p,0,.5,-14),.52,0xffa21a,pulse(thU),19,low?14:24)
+     pressure(studio?floor:strike,2.2*size,thU,0xffb12f,true)
      for(const side of sides){
-      const q=add(strike,side*(.65+.43*ease(u)),.04,.21)
-      bolt(strike,q,.18,blue,pulse(u),side+10,low?7:13)
+      const q=add(strike,side*(1.25+.6*ease(thU)),.15,.35)
+      bolt(strike,q,.42,0xff9e1a,pulse(thU),side+10,low?12:22)
+      bolt(add(strike,side*1.85,3.1,-.4),q,.48,0xffcf48,pulse(thU)*.94,side+15,low?12:22)
+      if(!studio)bolt(source,add(p,side*1.9,.4,-11),.44,0xffa629,pulse(thU)*.9,side+21,low?12:20)
      }
-     rubble(studio?floor:strike,u,1.62*size,low)
+     for(let j=0;j<(low?6:10);j++){
+      const ang=j*tau/(low?6:10)+thU,len=(.75+.62*((j*3%7)/7))*size*pulse(thU)
+      line(strike,pol(strike,len,ang,.9,.35),.042,j%2?0xff9414:0xfffff0,pulse(thU))
+     }
+     rubble(studio?floor:strike,thU,1.62*size,low)
     }
    }
   }else if(id===13){

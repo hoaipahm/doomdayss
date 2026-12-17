@@ -24,7 +24,7 @@ export function refineRoster(kits){
  }
  kits[20].voidSkills[1].guard=0
  kits[20].voidSkills[1].translation=['Xúc tu vô tận','Xúc tu','Bind for 1.2s. Fractures increase damage and reach.']
- kits[20].voidSkills[1].text='Xúc tu trói địch 1,2 giây; phá vết rạn tăng sát thương.'
+ kits[20].voidSkills[1].text='Xúc tu trói địch 1,2 giây; có vết rạn tăng sát thương.'
  kits[11].trait=['Dấu tội lỗi','Q, F và nhận đòn khi Ấn báo thù đang cháy tích ba dấu cho R.','Sins','Q, F and taking hits during Vengeance Brand build three sins for R.']
  kits[16].trait=['Quỹ đạo kim loại','Q trúng đích và E đảo cực thu tối đa ba mảnh kim loại cho R.','Magnetize','Q hits and Polarity Prison gather up to three metal shards for R.']
  // The existing animation keys remain stable; behavior is no longer a shared guard.
@@ -42,8 +42,8 @@ export function refineRoster(kits){
  kits[4].skills[2].translation=['Cưỡi bão','Cưỡi bão','Fly for 3.2s. Chase the hammer to deal extra damage and charge.']
  kits[8].skills[2].text='Xuyên đòn 1,4 giây, bay 3,2 giây. Có ấn tăng 30 sát thương và một hàng.'
  kits[8].skills[2].translation=['Dạo bước linh hồn','Linh hồn','Phase for 1.4s and levitate for 3.2s. Omens add 30 damage and one row.']
- kits[16].skills[2].text='Bay 3,2 giây, hút Rune mọi làn. Mỗi mảnh tăng 6 sát thương.'
- kits[16].skills[2].translation=['Bay trên đường sức','Bay','Fly for 3.2s, pull runes and deal +6 per shard.']
+ kits[16].skills[2].text='Bay 3,2 giây, hút Rune mọi làn.'
+ kits[16].skills[2].translation=['Bay trên đường sức','Bay','Fly for 3.2s and collect runes across all lanes. Keeps shards and deals no contact damage.']
  kits[19].skills[2].text='Bay 3,2 giây, thả thêm một drone, tối đa ba.'
  kits[19].skills[2].translation=['Bay phản trọng lực','Cất cánh','Fly for 3.2s and deploy one drone, up to three.']
  // All non-Doom kits keep their resource identity and gain a distinct payoff.
@@ -70,11 +70,7 @@ export function refineRoster(kits){
  }
  kits[13].skills[0].rows=3
  kits[5].skills[1].cd=5.5
- kits[5].skills[3].cd=11
- kits[5].skills[3].power=72
- kits[5].skills[3].name='Images of Ikonn'
- kits[5].skills[3].translation=['Ảo ảnh Ikonn','Ikonn','Invoke a host of duplicates, bind targets and sustain orange spell volleys. Hold R with three seals to open the Darkhold.']
- kits[5].skills[3].text='Gọi đoàn phân thân, trói địch và hợp kích liên tục. Có 3 ấn, giữ R để mở Darkhold.'
+ kits[5].skills[3].translation=['Cuồng phong Watoomb','Cuồng phong','Tap to strike all lanes and interrupt for 2s. Four gusts pull light enemies. The finisher hits only the release lane. Hold R with 3 seals and at least 15% HP to transform.']
  kits[5].skills[0].text='Xuyên hai hàng. Giữ 0,65 giây để phá giáp, gây 76 sát thương. Tích một ấn.'
  kits[5].skills[0].translation=['Lôi phép Balthakk','Lôi phép','Pierce two rows and gain a seal. Hold for 0.65s to break armor for 76 base damage.']
  kits[5].darkSkills[0].power=85
@@ -84,8 +80,8 @@ export function refineRoster(kits){
  kits[5].darkSkills[0].translation=['Giao hưởng điên loạn','Nhạc ma','Twelve notes tear space with two follow-up waves. Hold for a 170 damage chord.']
  kits[5].darkSkills[1].text='Gọi 8 oan hồn, hút sinh lực liên tục 4 giây và giảm 50% sát thương; không tạo khiên.'
  kits[5].darkSkills[1].translation=['Bầy oan hồn','Oan hồn','Eight souls drain life for 4s and reduce incoming damage by 50%; no shield.']
- kits[5].darkSkills[2].text='Mộng hành 6 giây, sao chép Q/E ở 90% sức mạnh. Bấm lại để đổi chỗ và phát nổ.'
- kits[5].darkSkills[2].translation=['Mộng hành đa vũ trụ','Mộng hành','A double copies Q/E at 90% for 6s. Recast to swap and detonate.']
+ kits[5].darkSkills[2].text='Neo khe 6 giây. Nhấn lại để trở về và gây nổ.'
+ kits[5].darkSkills[2].translation=['Mộng hành đa vũ trụ','Mộng hành','Open a 6s rift on this lane. It repeats 90% of the primary Q hit and raises E damage. Recast to return and detonate for 72.']
  kits[5].darkSkills[3].translation=['Va chạm đa vũ trụ','Va chạm','Collapse dimensions, clear the road and stun for 3s. Base damage 440 plus remaining corruption time; return to normal.']
  kits[5].darkSkills[3].text='Xóa vật cản, choáng 3 giây. Gây 440 sát thương, thêm 10 mỗi giây tha hóa còn lại, tối đa 610. Trở về dạng thường.'
  kits[4].skills[3].text='Gọi bão sấm sét 5 giây, liên tục giáng sét lên địch.'

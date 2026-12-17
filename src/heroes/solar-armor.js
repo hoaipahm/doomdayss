@@ -7,7 +7,7 @@ const {sin,cos,PI}=Math
 // Y, lateral radius, depth, drop at the sternum, centre offset.
 // The gilded seams and the shell share one elliptical surface.
 function shell(parent,color,rows,edges=[],offset=0){
- const n=40,vertices=[],indices=[]
+ const n=24,vertices=[],indices=[]
  function sample([y,w,d,drop=0,z=0],i){
   const a=2*PI*i/n,x=sin(a),front=Math.max(0,cos(a))
   return [w*x,y-drop*front**4,z+offset+d*cos(a)]

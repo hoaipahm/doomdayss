@@ -229,14 +229,27 @@ export function sentryRig(parent,wristPose){
 
   for(const grp of [...goldGroups,...voidGroups])bake(grp)
   const shadowForm={value:0}
-  let isVoid=false
+  const solarFront={value:new T.Vector2()}
+  let isVoid=false,inkVisible=null
+  function showInk(on){
+    if(on===inkVisible)return
+    inkVisible=on
+    shadowForm.value=on?2:0
+    for(const o of goldGroups)o.visible=!on
+    for(const o of voidGroups)o.visible=on
+    goldCape.mesh.visible=!on
+    voidCape.mesh.visible=on
+  }
   function setForm(v){
     isVoid=!!v
-    shadowForm.value=isVoid?2:0
-    for(const o of goldGroups)o.visible=!isVoid
-    for(const o of voidGroups)o.visible=isVoid
-    goldCape.mesh.visible=!isVoid
-    voidCape.mesh.visible=isVoid
+    solarFront.value.set(0,0)
+    showInk(isVoid)
+  }
+  // Advance the material boundary without delaying the input or combat state.
+  function formPhase(age){
+    const a=clamp(age/.25),dark=isVoid?a:1-a
+    showInk(dark>=1)
+    solarFront.value.set(root.position.y+1.6-dark*3.35,a>=1?0:.76)
   }
   setForm(false)
 
@@ -320,7 +333,7 @@ export function sentryRig(parent,wristPose){
       wristPose(L,20,aimMix)
       L.flex(t,power,isVoid&&right?1:isVoid?.88:clamp(.42+.58*max(cast,guard,ult)))
     }
-    const capeFn=isVoid?voidCape:goldCape
+    const capeFn=inkVisible?voidCape:goldCape
     capeFn(t,run,hover,lean,max(power,move)+.45*entrance,skill,phase)
     if(isVoid){
       const attack=max(cast,guard,ult)
@@ -329,7 +342,7 @@ export function sentryRig(parent,wristPose){
   }
 
   return {
-    root,torso,head,arms,wings:[],hand:anchor,shadowForm,setForm,getVoid:()=>isVoid,
+    root,torso,head,arms,wings:[],hand:anchor,shadowForm,solarFront,setForm,formPhase,getVoid:()=>isVoid,
     tuck(h){
       for(const {s,leg,knee,foot,a} of arms){
         leg.rotation.x=mix(leg.rotation.x,s<0?-1.05:.18,h)
@@ -393,7 +406,7 @@ export function createVoidSpirits(scene,studio=false){
     const pulse=reduced?0:sin(pi*clamp(age/1.65))
     const ramp=reduced?1:clamp(age*3.8)
     const expand=(studio?.96:1.18)+.42*pulse
-    material.opacity=(studio?.46:.65)*(reduced?.7:(.84+.14*pulse)*ramp)
+    material.opacity=(studio?.46:.39)*(reduced?.7:(.84+.14*pulse)*ramp)
     clouds.position.set(x,y,0)
     for(let i=0;i<clouds.count;i++){
       const ringLayer=i>=14

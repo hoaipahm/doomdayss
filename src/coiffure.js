@@ -5,7 +5,7 @@ import {shape,sculpt,hair,lock} from './tailor.js'
 // highlights along the flow of the strand, even when viewed in profile.
 export function wave(h,palette,points,width,flat=.58){
  const curve=new T.CatmullRomCurve3(points.map(p=>new T.Vector3(...p)))
- const pos=[],tints=[],idx=[],n=points.length*3,m=12
+ const pos=[],tints=[],idx=[],n=points.length*2,m=7
  const frames=curve.computeFrenetFrames(n,false)
  const tones=palette.map(c=>new T.Color(c))
  const center=new T.Vector3(),v=new T.Vector3()
@@ -49,7 +49,7 @@ function hairShell(h,palette,style){
   sculpt(h,base,[[-.079,.023,.046,.119*s,-.065],[.015,.039,.093,.129*s,-.02],
    [.092,.049,.111,.118*s,-.014],[.135,.049,.107,.114*s,-.02],[.19,.036,.074,.098*s,-.012]],hair,24)
  }
- const positions=[],tints=[],indices=[],cols=doctor?160:96,rows=doctor?46:32
+ const positions=[],tints=[],indices=[],cols=doctor?56:40,rows=doctor?18:14
  const tint=new T.Color()
  for(let j=0;j<=rows;j++)for(let i=0;i<=cols;i++){
   const f=j/rows,u=2*i/cols-1,b=Math.PI*u
@@ -87,7 +87,7 @@ function lengths(h,palette,style){
  sculpt(h,palette[1],[[-.298,width,.052,0,-.111],[-.237,width,.077,0,-.103],
   [-.119,width*.91,.099,0,-.071],[.02,width*.85,.119,0,-.049],[.138,.134,.094,0,-.055],[.19,.089,.08,0,-.04]],hair,32)
  // A wavy curtain wraps behind the jaw and narrows into uneven tips.
- const positions=[],tints=[],indices=[],cols=120,rows=30
+ const positions=[],tints=[],indices=[],cols=48,rows=14
  const colors=palette.map(c=>new T.Color(c)),rgb=new T.Color()
  for(let j=0;j<=rows;j++)for(let i=0;i<=cols;i++){
   const u=i/cols,v=j/rows

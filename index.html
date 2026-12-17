@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="vi"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no, viewport-fit=cover"><meta name="game-version" content="1.0.0"><title>Crownfall • Nexus · Version 1</title>
+<!DOCTYPE html><html lang="vi"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no, viewport-fit=cover"><meta name="game-version" content="2.0.0"><title>Crownfall • Nexus · Version 2</title>
 <style>
 FONTFACES
 *{box-sizing:border-box;touch-action:none;user-select:none;-webkit-tap-highlight-color:transparent}body{margin:0;background:#000906;color:#e6fff2;font:15px Manrope,Arial,sans-serif;overflow:hidden}canvas,#veil,#pulse{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}canvas{z-index:-3}#veil{z-index:-2;background:linear-gradient(90deg,#000704f7 0%,#010906d9 22%,#00070577 40%,transparent 65%),linear-gradient(0deg,#000805aa,transparent 25%);transition:opacity .45s}body[data-mode=play] #veil{opacity:0}
@@ -477,7 +477,8 @@ body[data-mode=play] #language{display:none}
 .relicPill em{position:absolute;right:-4px;bottom:-4px;font-style:normal;font-size:9px;font-weight:800;line-height:1;padding:2px 4px;border-radius:999px;background:#161b26;color:#ffe08c;border:1px solid rgba(255,224,140,.45)}
 #bossElem{font-style:normal;font-size:9px;letter-spacing:.1em;text-transform:uppercase;padding:2px 6px;border-radius:999px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.22);color:#e6eefc;margin-left:8px;vertical-align:middle}
 #bossLanes:not([hidden]){display:inline-flex;gap:3px;margin-left:6px;vertical-align:middle}
-#bossLanes b{width:15px;height:9px;background:#0c2d25;border:1px solid #63efba;border-radius:2px}
+#bossLanes .intercept{background:#063322;border-color:#00c33e;color:#abffcc}
+#bossLanes b{display:grid;place-items:center;font:900 11px/1 sans-serif;color:white;width:17px;height:14px;background:#0c2d25;border:1px solid #63efba;border-radius:2px}
 #bossLanes .cast{background:#ec361e;border-color:#ff986d;box-shadow:0 0 7px #ff593f}
 #bossLanes .blocked{background:repeating-linear-gradient(135deg,#442813 0 3px,#ffb749 3px 5px);border-color:#ffb749}
 @media(max-width:620px){#boss #bossElem{display:block;width:fit-content;margin:3px auto 2px;max-width:72vw;white-space:normal}#bossLanes:not([hidden]){margin:0}}
@@ -556,6 +557,18 @@ body[data-mode=play] #language{display:none}
 #visits img{height:20px;max-width:160px}
 body:not([data-mode=menu]) #visits{display:none}
 @media(max-aspect-ratio:1/1){#visits{top:calc(max(4vh,env(safe-area-inset-top)) + 52px);bottom:auto;font-size:12px}}
+
+.skill.charging i:after{content:'';position:absolute;inset:-5px;border-radius:50%;background:conic-gradient(#ffdb88 var(--held,0%),transparent 0);mask:radial-gradient(transparent 62%,black 64%);pointer-events:none}
+.skill.enhanced i{outline:2px solid #ffd384;outline-offset:3px}
+.skill.ultimate i{box-shadow:0 0 16px color-mix(in srgb,var(--hue) 58%,transparent)}
+.skill[data-branch]:after{content:attr(data-branch);position:absolute;top:-4px;right:0;color:#ffdc98;background:#071218;border:1px solid #b9a780;padding:0 4px;border-radius:50%;font:16px Manrope}
+.skill svg.sigil{width:78%;height:78%}
+@media(max-width:780px){
+ #achToast{top:auto;bottom:calc(148px + env(safe-area-inset-bottom));right:50%;transform:translateX(50%);padding:4px 9px;max-width:60vw;white-space:nowrap}
+ #achToast strong,#achToast em{display:none}
+ #achToast span{font-size:11px}
+ #hud:has(#achToast:not([hidden])) #combatGuide{visibility:hidden}
+}
 </style></head>
 <body data-mode="menu">
 <div id="veil"></div><div id="art"><div class="dial"></div><img alt="" src="data:image/webp;base64,VICTORDATA"></div><div id="pulse"></div>
@@ -579,11 +592,11 @@ body:not([data-mode=menu]) #visits{display:none}
 <button id="jump"><svg viewBox="0 0 32 32"><path d="M4 15 16 4l12 11m-20 6 8-7 8 7M16 16v12"/></svg><kbd>Space</kbd><span id="jumpLabel">Nhảy</span></button><div id="pips" hidden></div><div id="trait"></div><div id="bar"><button class="skill" id="sk0"><i><svg viewBox="0 0 40 40"><path d="M23 2 8 22h10l-2 16 16-22H21ZM6 10l-2 6m27 11-5 6"/></svg><b></b></i><kbd>Q</kbd>Blast</button><button class="skill" id="sk1"><i><svg viewBox="0 0 40 40"><path d="M20 3 35 9v9q-1 12-15 19Q6 30 5 18V9ZM20 8 10 13v5q1 8 10 14 9-6 10-14v-5ZM20 8v24"/></svg><b></b></i><kbd>E</kbd>Shield</button><button class="skill" id="sk2"><i><svg viewBox="0 0 40 40"><path d="M20 11v20M18 15 3 7l3 10 12 6M22 15l15-8-3 10-12 6M8 23l8 5m16-5-8 5M17 34l3 3 3-3"/></svg><b></b></i><kbd>F</kbd>Flight</button><button class="skill" id="sk3"><i><svg viewBox="0 0 40 40"><path d="M20 3 9 10v14l5 10 6 3 6-3 5-10V10ZM12 14l6 3m10-3-6 3M16 28v-4h8v4M6 11 2 16v10l5 5m27-20 4 5v10l-5 5"/></svg><b></b></i><kbd>R</kbd>Bots</button></div></div>
 <div id="sheet" hidden><article><h2>Crownfall</h2>
 <p><strong>Chọn tướng</strong> để xem nội tại, sát thương và thời gian hồi chiêu. Kéo để xoay mô hình. Chạm một kỹ năng để xem hiệu ứng. Chế độ tự động bắt đầu tại vùng đất của tướng và đổi cảnh mỗi 540 m.</p>
-<p>Vuốt ngang hoặc chạm hai bên để đổi làn. Chạm biểu tượng để tung chiêu. Trên máy tính, dùng A/D hoặc phím mũi tên. Bấm <strong>Space</strong>, ↑, nút Nhảy hoặc vuốt lên để nhảy qua tường thấp và quái nhỏ. Cổng cao và đòn boss cần né hoặc đỡ. Bấm Q, E, F, R hoặc 1–4 để dùng chiêu, P hay Esc để tạm dừng.</p>
+<p>Vuốt ngang hoặc chạm hai bên để đổi làn. Chạm biểu tượng để tung chiêu. Trên máy tính, dùng A/D hoặc phím mũi tên. Bấm <strong>Space</strong>, ↑, nút Nhảy hoặc vuốt lên để nhảy qua tường thấp và quái nhỏ. Vuốt xuống hoặc bấm S hay ↓ để trượt dưới cổng. Né hoặc đỡ đòn boss. Bấm Q, E, F, R hoặc 1–4 để dùng chiêu, P hay Esc để tạm dừng.</p>
 <p>Đi theo Rune xanh. Mỗi 4 Rune liên tiếp tăng một bậc nhân điểm, tối đa ×5. Trượt Rune hoặc mất máu sẽ ngắt chuỗi. Viên đỏ hồi 24 HP, hoặc cộng 45 điểm khi đầy máu.</p>
-<p><strong>Doctor Doom</strong> cần nhặt 5 Rune. Bấm R để triệu hồi hai bản sao và đặt lại ngay Q, E, F. Trong 10 giây, cả ba chiêu chỉ mất 1 giây để hồi. Mỗi Doombot bắn thêm 35% sát thương, tạo thêm 8 khiên và bay cùng Doom.</p>
-<p><strong>Dấu ngắm đỏ</strong> báo làn bị tấn công. Khi có hai bản sao, boss và quái chọn ngẫu nhiên một trong ba mục tiêu. Đòn đã nhắm vào bản sao sẽ không trừ máu Doom. Nếu bị ngắm, đổi làn hoặc bật khiên. Tường và cổng vẫn là vật cản.</p>
-<p>Bấm R lần nữa khi máy đang hoạt động để cho chúng tự hủy. Trong 10 giây phân thân, Rune vẫn cộng điểm. Khi cả hai biến mất, hãy nhặt 5 Rune mới. Các tướng khác dùng chiêu cuối theo thời gian hồi riêng.</p>
+<p><strong>Doctor Doom</strong> cần nhặt 5 Rune. Bấm R để triệu hồi hai Doombot và đặt lại ngay Q, E, F. Trong 10 giây, cả ba chiêu chỉ mất 1 giây để hồi. Mỗi Doombot bắn thêm 35% sát thương, tạo thêm 8 khiên và bay cùng Doom.</p>
+<p><strong>Dấu ngắm đỏ</strong> báo làn bị tấn công. Doombot đang hoạt động có thể đỡ đạn nhắm vào máy. Dấu ◇ báo máy đã nhận mục tiêu. Bạn vẫn phải né đòn quét, hố và sét. Tường và cổng vẫn là vật cản.</p>
+<p>Bấm R lần nữa khi máy đang hoạt động để cho chúng tự hủy. Trong 10 giây này, Rune vẫn cộng điểm và sạc cho lần triệu hồi tiếp theo. Các tướng khác dùng chiêu cuối theo thời gian hồi riêng.</p>
 <p>Kỹ năng tấn công gây sát thương lên boss và hàng địch gần nhất. Kháng đúng hệ giảm 12% sát thương cho tướng hoặc boss. Hố sâu chặn đòn thường. Sét đánh trúng cả khi bay.</p>
 <p>Trong chế độ vô hạn, Doom thay thế boss trùng tướng bạn chọn. Đấu tập có thể chọn bất kỳ cặp nào và không tính kỷ lục. Mở biểu tượng cuộn giấy để xem lịch sử và thời gian chơi.</p>
 <p><strong>Né Sát Nút & Hệ thống mới:</strong> Chuyển làn, nhảy hoặc bật khiên đúng khoảnh khắc sát đòn sẽ kích hoạt Né/Phản Hoàn Hảo (giảm hồi chiêu, cộng chuỗi & điểm). Nhặt <strong>Tinh cầu Vàng</strong> để giảm hồi chiêu mạnh, xuyên qua <strong>Cổng Tăng Tốc</strong> để bứt tốc, chọn <strong>Thánh vật Cường hóa</strong> sau mỗi Boss Vô hạn, thử sức <strong>Boss Rush (5 Boss)</strong> và mở 60 <strong>Thành tựu & Danh hiệu</strong> trong Sổ Chiến Công.</p>

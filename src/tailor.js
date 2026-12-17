@@ -24,6 +24,9 @@ varying vec3 toEmitter;
 #ifdef SOFT_JOINTS
 ${bendShader}
 #endif
+#ifdef SOLAR_SHIFT
+varying float solarHeight;
+#endif
 varying vec4 albedo;
 varying vec3 nn,eye,coord,worldN;
 varying vec2 tex;
@@ -34,6 +37,9 @@ void main(){
   #endif
   albedo=surface;nn=normalMatrix*axis;coord=point;tex=uv;
   worldN=normalize(mat3(modelMatrix)*axis);
+  #ifdef SOLAR_SHIFT
+  solarHeight=(modelMatrix*vec4(point,1.)).y;
+  #endif
   vec4 p=modelViewMatrix*vec4(point,1.);
   #ifdef CAST_LIGHT
   toEmitter=(viewMatrix*vec4(emitter.xyz,1.)).xyz-p.xyz;
@@ -47,6 +53,9 @@ uniform sampler2D grain;
 uniform vec3 finish,edgeTint;
 #ifdef CAST_LIGHT
 uniform float shadowForm;
+#ifdef SOLAR_SHIFT
+uniform vec2 solarFront;
+#endif
 #endif
 #ifdef CAST_LIGHT
 uniform vec4 emitter;
@@ -56,6 +65,9 @@ varying vec3 toEmitter;
  uniform vec3 secondPalm;
  varying vec3 toPalm;
 #endif
+#endif
+#ifdef SOLAR_SHIFT
+varying float solarHeight;
 #endif
 varying vec4 albedo;
 varying vec3 nn,eye,coord,worldN;
@@ -272,6 +284,14 @@ void main(){
   value=mix(vec3(luma),value,1.11);
  }
  #ifdef CAST_LIGHT
+ #ifdef SOLAR_SHIFT
+ if(solarFront.y>0.){
+  float d=solarHeight-solarFront.x;
+  float edge=1.-smoothstep(.02,.115,abs(d));
+  value=mix(value,vec3(.002,.001,.004),smoothstep(-.06,.06,d));
+  value+=edge*vec3(1.,.52,.045)*solarFront.y;
+ }
+ #endif
  // Grade after edge lighting so the solar suit cannot tint the Void.
  if(shadowForm>1.5&&abs(style-4.)>.25){
   value=vec3(dot(value,vec3(.21,.72,.07))*(style>9.5?.48:.62));
@@ -322,9 +342,9 @@ export function finishHero(body,id){
  body.castLight={emitter,radiance,secondPalm,shadowForm}
  const material=new T.ShaderMaterial({
   side:T.DoubleSide,vertexShader:paint.vertexShader,fragmentShader:paint.fragmentShader,
-  defines:id===10?{CAST_LIGHT:1,FORGE_LIGHT:1}:{CAST_LIGHT:1},
+  defines:id===10?{CAST_LIGHT:1,FORGE_LIGHT:1}:id===20?{CAST_LIGHT:1,SOLAR_SHIFT:1}:{CAST_LIGHT:1},
   uniforms:{grain:paint.uniforms.grain,edgeTint:{value:new T.Color(tint)},finish:{value:new T.Vector3(pitch,polish,edge)},
-   shadowForm,emitter:{value:emitter},radiance:{value:radiance},secondPalm:{value:secondPalm}}
+   shadowForm,solarFront:body.solarFront||{value:new T.Vector2()},emitter:{value:emitter},radiance:{value:radiance},secondPalm:{value:secondPalm}}
  })
  body.root.traverse(obj=>{if(obj.material===paint)obj.material=material})
  fitJoints(body,material,id)
@@ -476,7 +496,7 @@ export function mantle(p,id,color){
   20:[.26,.90,.735,.115,-.13,.04,2.12,.13,.48,color===0x030306?5.9:6.055]
  }
  const [wTop,wHem,yNeck,yDrop,zNeck,zWrap,capeLen,hemCurve,edgeLift,style]=spec[id]||[.33,.86,.72,.11,-.12,.15,2.05,.13,.41,cloak]
- const geom=new T.PlaneGeometry(1,1,id===20?48:special?44:36,special?26:24),uv=geom.attributes.uv,A=geom.attributes.position
+ const geom=new T.PlaneGeometry(1,1,id===20?28:special?26:22,special?16:14),uv=geom.attributes.uv,A=geom.attributes.position
  const rgb=new T.Color(color),sur=[]
  for(let j=0;j<A.count;j++){
   const u=uv.getX(j),v=1-uv.getY(j)

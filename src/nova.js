@@ -1,3 +1,4 @@
+import {runnerFeedback} from './effects/runner-feedback.js'
 import {castDetails} from './effects/cast-details.js'
 // World-space ribbons, solid facets and glints. A single premultiplied pass
 // keeps black ink, coloured glass and additive cores in submission order.
@@ -401,22 +402,43 @@ ${emeraldGLSL}
   tri(v,b,left,c,o*.89);tri(b,v,right,shadow,o*.81)
   line(v,left,.023+r*.036,edge,o);line(v,b,.028+r*.045,c,o)
  }
- function bolt(p,q,amp,c,o,seed=0,count=15){
-  // Share branch roots with the discharge and keep the bright filament inside it.
-  const phase=Math.floor(t*(quiet?3:13))+seed*3.45
+ function bolt(p,q,amp,c,o,seed=0,count=15,rim=0x1d0868,scale=1){
+  // Volumetric plasma-core electrical discharge with outer plasma aura, branched forks, and starburst nodes.
+  const n=quiet?Math.max(8,min(count,12)):Math.max(Math.min(count,14),12)
+  const phase=Math.floor(t*(quiet?3:14))+seed*4.17
+  const hash=(idx,salt)=>{const v=sin((idx+1)*37.7+phase*2.3+salt*13.1)*4375.5453;return v-Math.floor(v)-.5}
   const at=h=>{
-   const bend=sin(P*h)*amp
-   return add(mid(p,q,h),bend*(.72*sin(phase+15*h)+.41*sin(phase*1.3+103*h)),
-    bend*(.51*cos(phase*.67+21*h)+.37*sin(phase+65*h)),bend*.48*cos(h*23+phase))
+   const idx=Math.round(h*n)
+   if(idx<=0||idx>=n)return mid(p,q,h)
+   const env=sin(P*h)*amp
+   const macro=((Math.floor(idx/3)%2)?1:-1)*.38
+   const micro=((idx&1)?1:-1)*.28
+   return add(
+    mid(p,q,h),
+    env*(macro+micro*.6+hash(idx,1.1)*.9),
+    env*(micro*.5+hash(idx,2.7)*.8),
+    env*(hash(idx,4.3)*.45)
+   )
   }
-  path(count,at,.115,c,o*.79,1)
-  if(!low){
-   path(count,at,.029,white,o*.86,1)
-   for(let i=1;i<=3;i++){
-    const u=Math.round(count*i/5)/count,v=at(u)
-    const end=add(mid(v,q,.32),amp*2.54*sin(phase+i*4),amp*1.77*cos(phase*4+i),.14)
-    path(7,h=>add(mid(v,end,h),h*.072*sin(h*37+phase),h*.067*sin(h*21+phase)),.041,c,o*.84,2)
+  const abyss=rim===0x010103||rim===0x010102
+  if(!quiet)path(n,at,(low?.14:.22)*scale,rim,abyss?.98:o*.78,1,8)
+  path(n,at,(low?.095:.135)*scale,c,o*.98,1,8)
+  path(n,at,.046*scale,abyss?0xe4c2ff:white,1,1,8)
+  const branches=quiet?1:low?2:3
+  for(let i=1;i<=branches;i++){
+   const u=Math.round(n*i/(branches+1))/n,v=at(u)
+   const side=i%2?1:-1
+   const end=add(mid(v,q,.42),side*amp*(1.05+.55*frac(i*.618)),amp*(.38+.85*hash(i+3,6.7)),.14)
+   const fork=h=>{
+    const idx=Math.round(h*6)
+    if(idx<=0||idx>=6)return mid(v,end,h)
+    const e=sin(P*h)*min(.24,amp*.45)
+    return add(mid(v,end,h),e*(hash(idx+i*7,3.1)*1.4),e*(hash(idx+i*5,5.3)*1.2),0)
    }
+   path(6,fork,.058*scale,c,o*.92,2,8)
+   path(6,fork,.022*scale,abyss?0xe4c2ff:white,o*.96,2,8)
+   glint(v,.18*scale,abyss?0xe4c2ff:white,o*.95)
+   glint(end,.14*scale,c,o*.88)
   }
  }
  function burst(p,r,f,c,o,num=23,fall=0){
@@ -430,12 +452,39 @@ ${emeraldGLSL}
   }
  }
  function seal(p,r,a,num,c,o,h=1,z=0){
-  loop(p,r,.045,c,o,h,z)
-  loop(p,r*.895,.022,c,o*.87,h,z)
-  for(let j=0;j<num;j++){
-   const b=a+j*D/num,u=pol(p,r*.93,b,h,z)
-   line(u,pol(p,r*(j%3?1.022:1.128),b,h,z),.036,c,o)
-   if(j%3===0)line(pol(p,r*.81,b-.105,h,z),u,.03,c===doomRune||c===doomInk?doomRune:white,o*.83)
+  const doom=c===doomRune||c===doomInk,dark=c===0x5e00c4||c===0x7c14ed||c===0x010103
+  const rim=doom?doomInk:dark?0x010103:0xff4400
+  const midC=doom?doomRune:dark?0x8219f0:c
+  const bright=doom?doomRune:dark?0xd49eff:0xfff2ba
+  if(doom){
+   loop(p,r,.048,c,o,h,z)
+   loop(p,r*.88,.025,c,o*.9,h,z)
+  }else{
+   // MCU-style delicate fiery broken rotating crescent brush strokes + sharp recessed star geometry.
+   for(let q=0;q<2;q++){
+    const ang=a+q*P
+    arc(p,r,ang,P*.78,.046,rim,o*.95,h,z,1)
+    arc(p,r,ang,P*.78,.02,dark?0x9d35ff:bright,o,h,z,1)
+   }
+   arc(p,r*.9,a*.6,D*.86,.02,midC,o*.94,h,z,1)
+   arc(p,r*.78,-a*1.15,D*.74,.018,midC,o*.9,h,z,1)
+   arc(p,r*.42,a*1.45,D*.68,.02,bright,o*.95,h,z,1)
+   for(let q=0;q<2;q++){
+    const base=a*(q?-.75:.75)+q*P/4
+    for(let s=0;s<4;s++){
+     const b0=base+s*P/2,b1=b0+P/2
+     line(pol(p,r*.66,b0,h,z),pol(p,r*.66,b1,h,z),.013,q?bright:midC,o*.9)
+    }
+   }
+  }
+  const tw=doom?.038:.016,sv=doom?.032:.014,ticks=doom?num:min(num,low?8:12)
+  for(let j=0;j<ticks;j++){
+   const b=a+j*D/ticks,u=pol(p,r*.84,b,h,z)
+   line(u,pol(p,r*(j%3?(doom?1.028:.96):(doom?1.14:1.02)),b,h,z),tw,midC,o)
+   if(!doom&&j%4===0){
+    const sp=pol(p,r*1.04,b+.18,h,z)
+    line(sp,pol(p,r*1.24,b+.44,h,z),.016,j%8?bright:rim,o*.92)
+   }else if(j%3===0)line(pol(p,r*.78,b-.11,h,z),u,sv,bright,o*.9)
   }
  }
  function stream(key,p,side,reach,width,c,o,sink=0){
@@ -974,7 +1023,7 @@ ${emeraldGLSL}
    const amount=max(q,sprint*.81)
    if(amount>.015&&!quiet){
     const trails=id===1?L.fingers.map(o=>joint(o.tip,0,-.09,.02)):id===17?L.claws.map(o=>joint(o.end)):id===4&&j===0?[joint(rig.hammer,0,.38)]:[hand]
-    for(let m=0;m<trails.length;m++)stream(117+j*5+m,trails[m],s,studio?-.49:1.27,.078*amount,id===17?white:c,amount,.14)
+    for(let m=0;m<trails.length;m++)stream(117+j*5+m,trails[m],s,studio?-.49:1.27,.078*amount,id===17?white:cursed?0x8219f0:c,amount,.14)
    }else for(let m=0;m<4;m++)tails.delete(117+j*5+m)
   }
  }
@@ -1008,6 +1057,7 @@ ${emeraldGLSL}
  // All strokes share the existing dynamic buffers and depth ordering.
  const accentsForCast=castDetails({doomRune,add,mid,pol,path,line,loop,arc,glint,tri,shard,cell,crest,bolt,seal})
  const signature=powerSignatures({add,mid,pol,path,line,loop,arc,glint,tri,shard,bolt,mist})
+ const feedback=runnerFeedback({add,mid,pol,path,line,loop,arc,bolt,glint,shard,cell,joint})
  const rosterSignature=rosterSignatures({add,mid,path,line,loop,arc,tri,bolt,mist,shard})
  // Mark the collision lane throughout wind-up; the leading edge arrives at contact.
  function hostile(id,slot,actor,x,phase,color,clock,primary,origin){
@@ -1168,6 +1218,14 @@ ${emeraldGLSL}
     const smoke=(q,r,seed,height=r)=>{
      mist(q,r,0x040003+(seed*61)%229,1.17,height,9)
     }
+    if(s.key==='overload'){
+     for(let j=0;j<5;j++){
+      const q=mid(ground,aim,.1+.18*j)
+      seal(q,.65+k,a*(j%2?1:-1),12,doomRune,.82,.11,1)
+      for(const side of sides)bolt(add(q,side*1.3,1.8),q,.17,green,k,side+j,9)
+     }
+     return
+    }
     const summonLanes=studio?[-1,1]:[-1,0,1].filter(lane=>lane!==max(-1,min(1,Math.round(x/2))))
     // The silhouettes absorb the backlight. Separate pockets of green break through.
     for(const side of sides){
@@ -1214,6 +1272,13 @@ ${emeraldGLSL}
      const mass=(studio?1.32:1.63)+.49*surge
      const mistScale=1+.59*(mass-1)
      const end=mid(h,aim,ease(f*2.6))
+     for(let j=0;j<3;j++){
+      const v=cl(f*6-.29*j),q=mid(h,aim,(.12+j*.16)*v/(studio?1:zoom*3))
+      const r=(.26+j*.078)*ease(v),angle=(j%2?-1:1)*a
+      seal(q,r,angle,12+3*j,doomInk,.97)
+      arc(q,r*.91,angle,5.8,.024,doomRune,.91)
+      for(let n=0;n<6;n++)cell(pol(q,r,angle+n*D/6),.043,angle,doomRune,.89)
+     }
      const track=u=>add(mid(h,end,u),.055*sin(a+u*11),.087*cos(a+u*8)-.13*pulse(u),.024)
      path(26,track,.21*mass,doomInk,1,0)
      const count=low?5:8
@@ -1271,156 +1336,160 @@ ${emeraldGLSL}
     }
    }
    if(s.dark){
-    const ink=0x010102,lilac=0xbf72ff,violet=0x7621fa
+    // Pure pitch-black obsidian ink + haunted deep purple palette matching MCU woven Eldritch whips and broken-arc runes.
+    const ink=0x010103,deep=0x450091,purple=0x8219f0,ghost=0xd49eff
     const focus=add(p,0,.08,-.61)
     for(const side of sides){
      const q=hand(side>0?1:0)
-     mist(q,.34+.12*k,side>0?0x0900a4:0x070036,.92,.41+.09*k,12)
+     mist(q,.36+.12*k,0x060012,.94,.42+.1*k,18)
+     seal(add(q,side*-.06,.04,-.24),(studio?.38:.46)*(1+.15*k),a*(side>0?1:-1),12,0x7c14ed,.96)
     }
     const flare=pulse((f-.1)/.72),radius=1.08+.37*flare
     if(!quiet&&flare>.01){
      for(const side of sides){
       const palm=hand(side>0?1:0)
-      const count=i===1?4:low?3:6
+      const count=i===1?2:low?2:3
       for(let m=0;m<count;m++){
        const b=(m+.35)*P/count-.94
        const end=add(focus,side*radius*(.72+.48*cos(b)),1.42*sin(b)+.37,-.21)
        const curve=u=>add(mid(palm,end,u),side*.24*pulse(u),pulse(u)*(.49+.28*sin(7*u+a+m)),.16*cos(3*u+a))
        if(!low&&m%2===0){
         const q=curve(.3+.43*frac(f*1.5+m*.31))
-        mist(q,.43,m===2?0x0900a4:0x070036,flare*.87,.51,12)
+        mist(q,.42,0x050010,flare*.92,.5,18)
        }
-       path(19,curve,.174,ink,flare,2)
-       path(19,u=>add(curve(u),0,.012,.044),.06,m%2?lilac:violet,flare,2)
+       path(11,curve,.17,ink,flare,2)
+       path(11,u=>add(curve(u),0,.012,.042),.055,m%2?purple:deep,flare,2)
        if(i===0){
         const note=curve(.32+.61*frac(f*1.28+m*.37)),tip=add(note,.062,.21,.01)
-        loop(note,.057,.044,lilac,flare,.59)
-        line(add(note,.057),tip,.031,0xdbb3ff,flare)
-        path(8,u=>add(tip,.086*sin(P*u),-.113*u),.037,violet,flare,2)
+        loop(note,.052,.04,purple,flare,.59)
+        line(add(note,.052),tip,.028,ghost,flare)
        }else if(i===1){
-        const ghost=add(end,0,.16*sin(a+m))
-        mist(ghost,.37,m%2?0x0900a4:0x070036,flare,.52,12)
+        const ghostPos=add(end,0,.16*sin(a+m))
+        mist(ghostPos,.36,0x050010,flare,.5,18)
         for(const dir of sides){
-         const shoulder=add(ghost,dir*.185,-.115)
-         const claw=add(ghost,dir*.24,-.41+.13*sin(a+m))
+         const shoulder=add(ghostPos,dir*.185,-.115)
+         const claw=add(ghostPos,dir*.24,-.41+.13*sin(a+m))
          const fold=u=>add(mid(shoulder,claw,u),dir*.068*sin(P*u),-.069*pulse(u))
-         path(9,fold,.155,ink,flare,2)
-         path(9,fold,.034,m%2?lilac:violet,flare,2)
-         tri(ghost,shoulder,add(ghost,dir*.09,-.47),0x140727,flare*.91)
-         for(let j=0;j<3;j++)path(6,u=>add(claw,dir*(.055*sin(u*P)-j*.026*u),-(.145-.019*j)*u),.024,lilac,flare,2)
+         path(7,fold,.15,ink,flare,2)
+         path(7,fold,.032,m%2?ghost:purple,flare,2)
+         tri(ghostPos,shoulder,add(ghostPos,dir*.09,-.47),ink,flare*.95)
         }
-        for(const s of sides)line(add(ghost,.02*s,.01,.01),add(ghost,.083*s,.042,.02),.04,0xd7acff,flare)
-        path(10,u=>add(ghost,u*.18*sin(u*6+a),-.69*u),.19,ink,flare,2)
+        for(const sd of sides)line(add(ghostPos,.02*sd,.01,.01),add(ghostPos,.083*sd,.042,.02),.038,ghost,flare)
+        path(8,u=>add(ghostPos,u*.18*sin(u*6+a),-.69*u),.19,ink,flare,2)
        }else if(i===2){
         const echo=add(focus,side*(.54+.69*flare),.66-m*.24,.07)
-        path(14,u=>add(echo,side*(.31*sin(P*u)+.44*u),u*(.9-.35*m)),.092,m%2?lilac:violet,flare,2)
-        shard(echo,.16,a+m,lilac,flare)
+        path(10,u=>add(echo,side*(.31*sin(P*u)+.44*u),u*(.9-.35*m)),.088,m%2?purple:deep,flare,2)
+        shard(echo,.16,a+m,ghost,flare,.32,ink,purple)
        }else{
         const angle=side*(a*.56+m*P/count)
         const cleft=u=>pol(focus,.37+u*1.89,angle+side*(.66*u+.035*sin(27*u)),1,.11)
-        path(23,cleft,.28,ink,flare,1)
-        path(23,cleft,.069,m%2?violet:lilac,flare,1)
-        shard(cleft(.61),.22,angle,0x811ffc,flare)
+        path(13,cleft,.26,ink,flare,1)
+        path(13,cleft,.065,m%2?deep:purple,flare,1)
+        shard(cleft(.61),.22,angle,purple,flare,.32,ink,ghost)
        }
       }
      }
     }
     for(const side of sides){
      const palm=hand(side>0?1:0)
-     for(let j=0;j<(low?3:5);j++){
+     for(let j=0;j<(low?2:3);j++){
       const curl=u=>{
        const b=side*(j*2.4+u*6.1-a*1.6),r=.09+.16*u
        return add(palm,side*u*(.43+.1*j)+r*sin(b),r*cos(b)+u*(.32*sin(j*4)+.31),.22*sin(b+.8))
       }
-      path(18,curl,.215,ink,1,2)
-      path(18,u=>add(curl(u),0,.046*(1-u)),.027,j%3?violet:lilac,.92,2)
+      path(11,curl,.21,ink,1,2)
+      path(11,u=>add(curl(u),0,.044*(1-u)),.028,j%2?purple:deep,.94,2)
      }
     }
     if(i===0){
-     // Each of twelve attacks follows a broken, curved stave from its own palm.
-     for(let j=0;j<12;j++){
+     // Volumetric black-and-haunted-purple forward plasma lightning cannon shooting into aim.
+     const gate=add(p,0,studio?1.16:1.58,studio?-.74:-1.45)
+     const hitU=ease((f-.04)*5.2),end=mid(gate,aim,hitU)
+     seal(gate,studio?.58:.78,a*.9,12,0x7c14ed,pulse(cl(f*1.4)))
+     for(let sidx=0;sidx<2;sidx++){
+      const weave=u=>{
+       const ph=sidx*3.14+t*14,arcV=sin(P*u)*(.22+.08*sidx)
+       return add(mid(hand(0),hand(1),u),arcV*sin(u*8+ph),arcV*cos(u*7-ph),-.22*sin(P*u))
+      }
+      path(10,weave,.28,ink,1,1)
+      path(10,weave,.14,sidx?ghost:purple,.96,1,8)
+      path(10,weave,.05,0xe6c8ff,1,1,8)
+     }
+     const beamCore=u=>add(mid(gate,end,u),.06*sin(P*u)*sin(u*14-t*16),.06*sin(P*u)*cos(u*12+t*13),0)
+     path(10,beamCore,.56,ink,.98,1)
+     path(10,beamCore,.28,purple,.98,1,8)
+     path(10,beamCore,.11,0xe6c8ff,1,1,8)
+     bolt(gate,end,studio?.2:.3,purple,1,3,13,ink,2.4)
+     bolt(mid(gate,end,.3),add(end,studio?-.45:-1.05,.24,.3),studio?.16:.24,ghost,.95,7,11,ink,1.9)
+     for(let j=0;j<6;j++){
       const side=j%2?1:-1,lane=Math.floor(j/2),palm=hand(j%2)
-      const u=cl((f-.038*lane)*1.58),b=side*(lane*.58+.34)
+      const u=cl((f-.05*lane)*1.58),b=side*(lane*.75+.34)
       if(!u||u>=1)continue
       const dest=studio?add(focus,side*(1.09+.14*sin(b)),1.06-.43*lane,.45):aim
       const stave=v=>{
        const q=pulse(v)
-       return add(mid(palm,dest,v),side*q*(.29+.14*sin(b+v*6)),q*(.48*cos(b)+.15*sin(a+b+v*9)),.54*q*cos(b))
+       return add(mid(palm,dest,v),side*q*(.32+.14*sin(b+v*6)),q*(.4*cos(b)+.12*sin(a+b+v*9)),.46*q*cos(b))
       }
       const trail=v=>stave(u*(1-v*.89)),tip=stave(u)
-      path(22,trail,.235,ink,1,2)
-      path(22,v=>add(trail(v),0,.055*(1-v)),.062,lane%2?violet:lilac,.81,2)
-      if(!low)for(let m=0;m<4;m++)mist(trail(m*.17),.23-.027*m,ink,.79)
-      const size=.14*pulse(u)
+      path(10,trail,.34,ink,1,2)
+      path(10,v=>add(trail(v),0,.05*(1-v)),.14,lane%2?purple:deep,.94,2,8)
+      if(!low)mist(trail(.35),.28,ink,.84,undefined,18)
+      const size=.22*pulse(u)
       const spike=pol(tip,size*1.34,b+a),left=pol(tip,size*.41,b+a+P/2),right=pol(tip,size*.41,b+a-P/2)
       tri(spike,left,right,ink,.98)
-      line(left,spike,.033,lilac,.97)
-      line(right,spike,.028,violet,.84)
-      for(let n=0;n<3;n++){
-       const cinder=add(trail(.14+n*.19),.04*sin(j*n+a),.13*cos(b+n+a))
-       line(cinder,pol(cinder,.064,b+a+n),.016,n===1?lilac:violet,.85)
-      }
+      line(left,spike,.055,ghost,.97);line(right,spike,.048,purple,.92)
+     }
+     if(hitU>.14){
+      glint(end,1.15*zoom,ghost,pulse(hitU))
+      loop(end,(.72+.42*k),.12,purple,pulse(hitU))
      }
      if(s.charged){
-      const wave=mid(mid(hand(0),hand(1),.5),aim,ease((f-.16)*2.74))
-      mist(wave,.81*k*zoom,0x02007e,.97,1.03*k*zoom,12)
-      for(let j=0;j<3;j++)arc(wave,(.54+j*.29)*k,a+j,4.2,.052,j===1?lilac:c,.95)
+      const wave=mid(gate,aim,ease((f-.16)*2.74))
+      mist(wave,.94*k*zoom,0x05000f,.98,1.12*k*zoom,18)
+      for(let j=0;j<3;j++)arc(wave,(.58+j*.32)*k,a+j,4.2,.11,j===1?ghost:purple,.98)
      }
     }else if(i===1){
-     for(let j=0;j<8;j++){
-      const b=j*D/8+a,q=pol(focus,1.15,b,.81,.52)
-      mist(q,.35,0x02000a+31*j,.94,.49,12)
-      loop(q,.1,.115,ink,1,1.2)
-      for(const sign of sides)line(add(q,.018*sign,.014,.083),add(q,.074*sign,.045,.083),.019,lilac,k)
-      if(quiet)for(const sign of sides)glint(add(q,.055*sign,.023,.038),.069,lilac)
-      path(13,u=>pol(focus,1.15-u*.24,b-u*.72,.81,.52),.116,violet,.88,1)
+     for(let j=0;j<6;j++){
+      const b=j*D/6+a,q=pol(focus,1.15,b,.81,.52)
+      mist(q,.38,0x05000f,.95,.54,18)
+      loop(q,.13,.15,ink,1,1.2)
+      for(const sign of sides)line(add(q,.018*sign,.014,.083),add(q,.082*sign,.055,.083),.034,ghost,k)
+      path(10,u=>pol(focus,1.15-u*.24,b-u*.72,.81,.52),.24,purple,.94,1,8)
      }
     }else if(i===2){
-     for(const side of sides){
-      const q=add(focus,side*(.53+.6*k),0)
-      // A broken silhouette lags behind each side of the rift.
-      const echo=add(q,side*.21*sin(a),.48+.14*sin(a+side),.02)
-      mist(echo,.24,0x020042,.98,.33,12)
-      mist(add(echo,0,-.51),.49,0x020071,.91,.66,12)
-      for(const sign of sides)path(16,u=>add(echo,sign*(.24+.32*u+.11*sin(6*u+a)),.09-u*1.41),.23,ink,k,2)
-      arc(q,.41,-a,5.9,.06,c,.94,2.5)
-      for(let j=0;j<7;j++){
-       const tip=add(q,.27*sin(j*1.3),1.24-j*.37)
-       bolt(tip,add(tip,side*.38,-.36),.056,lilac,.94,j,5)
-      }
-     }
+     feedback.rift(studio?add(p,.84,0,.4):[s.x,1.35,-2.27],a,.72+.39*k,k)
     }else{
      const sphere=studio?focus:mid(p,aim,.43),radius=(.32+1.29*pulse(f*1.25))*zoom
      const collision=ease((f-.12)/.46)
      for(const side of sides){
       const world=add(sphere,side*(1.54-1.21*collision)*zoom,side*(.62-.52*collision)*zoom,-.13)
-      const hue=side<0?violet:lilac,r=(.41+.39*k)*zoom
-      mist(world,r*1.42,side<0?0x070036:0x0900a4,1,r*1.42,12)
+      const hue=side<0?deep:purple,r=(.41+.39*k)*zoom
+      mist(world,r*1.42,0x05000e,1,r*1.42,18)
       for(let j=0;j<3;j++){
        const b=side*a*1.71+D*j/3
        arc(world,r,b,1.82,.085,hue,1,.94,.31)
        const q=pol(world,r,b)
-       bolt(q,pol(sphere,.35,b+side),.16,hue,k,j,9)
-       path(15,u=>pol(world,r*(1+u*.74),b+side*u*2.36,.41,.71),.112,hue,k,2)
+       bolt(q,pol(sphere,.35,b+side),.16,hue,k,j,9,ink)
+       path(12,u=>pol(world,r*(1+u*.74),b+side*u*2.36,.41,.71),.11,hue,k,2)
       }
      }
      const shock=pulse((f-.4)/.53)
      if(shock>.01){
       const span=(.38+2.32*ease((f-.4)/.53))*zoom
-      loop(sphere,span,.164,0xaf65ff,shock,.35,.71)
-      for(let j=0;j<(low?8:19);j++){
+      loop(sphere,span,.16,purple,shock,.35,.71)
+      for(let j=0;j<(low?7:14);j++){
        const b=j*2.41+a,outer=pol(sphere,span,b,.82,.57)
-       line(mid(sphere,outer,.62),outer,.093,j%2?lilac:violet,shock)
+       line(mid(sphere,outer,.62),outer,.09,j%2?ghost:purple,shock)
       }
      }
-     for(let j=0;j<14;j++){
-      const b=j*D/14+a
-      shard(pol(sphere,radius,b),.37*zoom,b+a,j%2?lilac:violet,.95)
-      bolt(pol(sphere,radius,b),sphere,.052,lilac,.8,j,6)
+     for(let j=0;j<10;j++){
+      const b=j*D/10+a
+      shard(pol(sphere,radius,b),.37*zoom,b+a,j%2?ghost:purple,.95,.32,ink,deep)
+      bolt(pol(sphere,radius,b),sphere,.052,purple,.8,j,6,ink)
      }
-     mist(sphere,radius*1.11,0x0200b1,.99,radius*1.11,12)
+     mist(sphere,radius*1.11,0x04000c,.99,radius*1.11,18)
      loop(sphere,radius*.31,radius*.64,ink,1)
-     loop(sphere,radius*.61,.08,lilac,1)
+     loop(sphere,radius*.61,.08,ghost,1)
     }
     return
    }
@@ -1784,7 +1853,7 @@ ${emeraldGLSL}
      }
     }else if(id===11)flame(src,.63*drive+.01,j,drive)
     else if(id===12)blade(src,.33+f*.49,j*8*f,P*1.34,white,drive,.4)
-    else if(id===4||id===8)bolt(src,add(src,j*.61,.6+drive,.29),.078,c,drive,j,9)
+    else if(id===4||id===8)bolt(src,add(src,j*.61,.6+drive,.29),.11,c,drive,j,9,0x1d0868,1.8)
     else if(id===13||id===7||id===16){
      for(let n=0;n<5;n++)shard(add(src,j*(.13*n+.64*f),.19*sin(n*4+f*4),-.15*n),.136*drive,n+f*7,n%2?alt:c,drive,.37)
     }else if(id===15){
@@ -1792,7 +1861,7 @@ ${emeraldGLSL}
     }else if(id===5){
      for(let n=0;n<count;n++){
       const angle=n*D/count+a
-      line(pol(src,.51,angle),pol(src,.54+.22*drive,angle+.19),.046,c,drive)
+      line(pol(src,.42,angle),pol(src,.64+.32*drive,angle+.24),.062,n%2?0xff6a00:0xfff0b0,drive)
      }
     }else if(id===0&&j>0&&rig.disc){
      const shield=joint(rig.disc,0,0,.156)
@@ -1818,8 +1887,8 @@ ${emeraldGLSL}
     const q=v(f)
     glint(q,.56,white)
     if(id===4){
-     for(let j of sides)bolt(q,add(q,j*.88,1.24,-.44),.19,c,.95,j,13)
-     bolt(add(q,0,1.6,-.25),q,.15,white,.92,3,11)
+     for(let j of sides)bolt(q,add(q,j*.88,1.24,-.44),.22,c,.98,j,13,0x1d0868,2.1)
+     bolt(add(q,0,1.6,-.25),q,.18,white,.95,3,11,0x1d0868,2.1)
      arc(q,.52,a*7,4.2,.048,c,.9,.3,-.2,1)
     }else{
      loop(q,.54,.048,red,.9);arc(q,.64,11*a,4.5,.055,white,.95)
@@ -1848,25 +1917,73 @@ ${emeraldGLSL}
     }
    }
    if(id===5){
-    const end=mid(h,aim,ease((f-.11)*4.3))
-    const charge=s.charged?1.34:1
-    const intensity=quiet?.58:.89+.11*sin(87*t)
-    const size=(studio?.245:.36)*charge*(1+.54*pulse((f-.18)/.4))
-    const frame=Math.floor(t*(quiet?3:16))
-    // All layers share the same kinked spine, including the white-hot core.
-    const spine=u=>{
-     const width=pulse(u)*size*(quiet?.13:studio?.29:.53)
-     return add(mid(h,end,u),width*sin(u*57+frame),width*(sin(u*41-frame)+.47*cos(91*u+frame)),0)
+    const hitU=ease((f-.04)*5.2)
+    const charge=s.charged?1.38:1
+    const intensity=quiet?.72:.96+.04*sin(87*t)
+    const size=(studio?.36:.52)*charge*(1+.38*pulse((f-.15)/.45))
+    const burnt=0xd92e00,amber=0xff7300,hot=0xffb838,core=0xfff6d2
+    // Directional forward-driven MCU Plasma Cannon + flanking wrist mandalas & crackling lightning bolts into aim.
+    const gate=add(p,0,studio?1.16:1.56,studio?-.74:-1.45)
+    const end=mid(gate,aim,hitU)
+    for(const j of [0,1]){
+     const hs=hand(j),hp=add(hs,j?-.12:.12,.06,-.32)
+     seal(hp,(studio?.42:.56)*(1+.16*k),a*(j?1:-1),12,amber,intensity)
+     glint(hp,.42*charge,core,intensity*.96)
     }
-    path(16,u=>mid(h,end,u),size*1.47,0xff7419,.68*intensity,1,8)
-    path(26,spine,size*.32,0xffec9c,intensity,1)
-    path(26,spine,size*.12,white,1,1)
-    if(!quiet)for(const side of sides){
-     bolt(h,end,size*(studio?.84:1.37),side>0?0xffae25:0xffdd8a,intensity,side*3,21)
-     if(!low)bolt(hand(0),spine(side>0?9/26:15/26),size*.67,0xffbc43,.85,side,14)
+    // Blazing woven molten-amber plasma stretched between both palms (Image 2).
+    for(let sidx=0;sidx<2;sidx++){
+     const weave=u=>{
+      const ph=sidx*3.14+t*14,arcV=sin(P*u)*(.22+.08*sidx)
+      return add(mid(hand(0),hand(1),u),arcV*sin(u*8+ph),arcV*cos(u*7-ph),-.22*sin(P*u))
+     }
+     path(9,weave,.34*charge,burnt,.9*intensity,1,8)
+     path(9,weave,.18*charge,amber,intensity,1,8)
+     path(9,weave,.072*charge,core,1,1,8)
     }
-    glint(h,size*2.3,white,intensity,.22)
-    glint(end,size*1.75*zoom,0xffb137,intensity,-.24)
+    seal(gate,(studio?.56:.76)*charge,a*.9,12,amber,intensity*pulse(cl(f*1.4)))
+    if(!studio)loop(mid(gate,end,.38),.56*charge,.09,hot,intensity*.9*pulse(hitU))
+    bolt(h,gate,studio?.12:.18,hot,intensity,1,12,burnt,2.2)
+    // Primary straight-driven fiery magma plasma core (no sideways bunched folds!).
+    const cannon=u=>{
+     const env=sin(P*u)
+     return add(mid(gate,end,u),.065*env*sin(u*14-t*16),.055*env*cos(u*12+t*13),0)
+    }
+    if(!quiet)path(12,cannon,.65*charge,burnt,.92*intensity,1,8)
+    path(12,cannon,.36*charge,amber,intensity,1,8)
+    path(12,cannon,.16*charge,core,1,1,8)
+    // Twin sleek helical plasma whips spiraling forward cleanly around the cannon (Image 3).
+    for(const side of sides){
+     const whip=u=>{
+      const env=sin(P*u)
+      return add(mid(gate,end,u),side*env*(studio?.18:.38)*charge*sin(u*8-t*14+side),.18*env*cos(u*7+t*11),0)
+     }
+     if(!quiet)path(12,whip,.34*charge,burnt,.86*intensity,1,8)
+     path(12,whip,.16*charge,amber,.98*intensity,1,8)
+     path(12,whip,.065*charge,core,1,1,8)
+    }
+    if(!quiet){
+     const bAmp=studio?.2:s.charged?.36:.28
+     bolt(gate,end,bAmp,amber,intensity,3,13,burnt,2.45)
+     bolt(mid(gate,end,.28),add(end,studio?-.42:-.98,.2,.35),bAmp*.8,hot,.96*intensity,9,11,burnt,1.95)
+     if(!low||s.charged)bolt(mid(gate,end,.5),add(end,studio?.42:.98,.24,-.3),bAmp*.76,0xffe48e,.96*intensity,13,11,burnt,1.95)
+    }
+    if(hitU>.14){
+     if(s.charged)seal(end,(.68+.34*k)*charge,-a*1.9,10,amber,intensity*pulse(hitU))
+     else loop(end,(.62+.32*k)*charge,.11,amber,intensity*pulse(hitU))
+     const rayCount=s.charged?7:5
+     for(let j=0;j<rayCount;j++){
+      const ang=j*D/rayCount+a*.7,len=(studio?.54:1.05)*charge*(.75+.62*frac(j*.618))*pulse(hitU)
+      line(end,pol(end,len,ang,.9,.35),.082,j%2?amber:white,intensity)
+     }
+    }
+    if(s.charged){
+     for(const side of sides){
+      if(!studio)bolt(add(end,side*1.35,3.2,-.6),end,.34,side>0?amber:hot,intensity*pulse(hitU),side*7,13,burnt,2.2)
+      shard(pol(end,.78*zoom*k,side*1.2+a),.28,a+side,amber,pulse(f),.45)
+     }
+    }
+    glint(gate,1.15*charge,white,intensity,.22)
+    glint(end,min(1.65,size*2.4*zoom),amber,intensity,-.24)
    }
    if(id===2){
      beam(h,aim,c,1,f,.24)
@@ -1973,12 +2090,45 @@ ${emeraldGLSL}
   }
   if(i===1){
    if(id===5){
-    const copper=0xff911b,ivory=0xffe396
-    seal(add(p,0,0,-.54),1.62,a,18,copper,.96)
-    seal(add(p,0,0,-.34),1.18,-a*1.4,12,ivory,.85)
-    for(const j of [0,1]){glyph(hand(j),.54,-a*1.2,copper,.96);seal(hand(j),.38,a,6,ivory,.88)}
+    const ember=0xff4800,crimson=0xc91426,flare=0xff6e1a,ivory=0xfff4c8
+    const bindTarget=studio?add(p,0,.95,-1.05):aim
+    const midAnchor=studio?bindTarget:add(p,0,1.25,-8.5)
+    const reach=ease(f*2.4),radius=(studio?.72:1.28)*(1.35-.72*ease(f*1.65))*zoom
+    const wardPos=add(p,0,studio?1.08:1.58,studio?-.72:-1.65)
+    // Molten crimson-amber MCU plasma whips (Image 3) + glowing Seraphim shield mandalas.
+    loop(add(p,0,1.22,-.56),.76,.052,ember,.72)
+    seal(wardPos,studio?.68:1.02,a*.85,14,flare,.94*pulse(f))
+    loop(wardPos,studio?.46:.68,.045,crimson,.9*pulse(f))
+    for(const j of [0,1]){
+     const palm=hand(j),sign=j?1:-1
+     seal(palm,.54,a*sign,12,flare,.98)
+     const endPos=mid(palm,bindTarget,reach)
+     const tether=u=>add(mid(palm,endPos,u),sign*sin(P*u)*(studio?.32:1.38),sin(P*u)*.38+.15*sin(11*u+a),0)
+     path(12,tether,.34,crimson,pulse(f)*.96,1,8)
+     path(12,tether,.16,ember,pulse(f),1,8)
+     path(12,tether,.062,ivory,pulse(f),1,8)
+     if(reach>.2){
+      const midCoil=u=>{
+       const ang=sign*(u*D*1.8+a*.8),rr=studio?.55:.86
+       return add(midAnchor,cos(ang)*rr,(u-.5)*(studio?1.0:1.6)+sin(ang)*.14,sin(ang)*rr)
+      }
+      if(!studio){
+       path(12,midCoil,.28,crimson,.92*pulse(f),1,8)
+       path(12,midCoil,.13,ember,pulse(f),1,8)
+       path(12,u=>add(midCoil(u),0,.03,0),.055,ivory,pulse(f),1,8)
+      }
+      const coil=u=>{
+       const ang=sign*(u*D*2.1+a*.65)
+       return add(bindTarget,cos(ang)*radius,(u-.5)*(studio?1.25:2.1)+sin(ang)*.16,sin(ang)*radius)
+      }
+      path(16,coil,.34,crimson,.96*pulse(f),1,8)
+      path(16,coil,.16,ember,pulse(f),1,8)
+      path(16,u=>add(coil(u),0,.04,0),.062,ivory,pulse(f),1,8)
+     }
+    }
+    loop(bindTarget,radius*.92,.11,ember,pulse(f)*.96,0,1)
    }
-   else if(id!==15)guardFX(id,p,f,c,alt)
+   else if(id!==15&&![1,4,6,8,9,11,12,14,16,19].includes(id))guardFX(id,p,f,c,alt)
    if(id===15){
     const v=rig?joint(rig.head):add(p,0,.91)
     for(let j=0;j<14;j++){let b=.09+j*P/13
@@ -2016,16 +2166,16 @@ ${emeraldGLSL}
     for(let j=0;j<2;j++){
      const q=add(p,0,0,studio?-.47-j*.41:-1.07-j*3.7),r=1.26+.38*k
      const tone=id===6?(j?0x46ff99:blue):j?alt:c
-     if(id===5)seal(q,r,a*(j?1:-1),24,tone,.98)
+     if(id===5){if(!j)seal(q,r,a*(j?1:-1),14,0xff7300,.98);else loop(q,r,.12,0xff7300,.96);loop(q,r*.78,.06,0xfff2ba,.96);arc(q,r*.55,a*2,4.4,.095,0xff4800,.94)}
      else for(const s of sides){
       const at=u=>add(q,s*(.91+.24*sin(8*u+a)+.08*sin(u*47)),1.88-3.76*u)
       path(39,at,.147,tone,.91,1)
       for(let m=0;m<7;m++){const v=at(frac(f+m/7));shard(v,.27,j+a,tone,k)}
      }
-     if(id===5)for(let z=0;z<44;z++){
-      let b=z*2.4+a*1.6,v=pol(q,r,b),tan=pol(v,.12+.54*frac(z*.72),b+1.45)
-      line(v,tan,.044,z%3?gold:fire,.92)
-      if(z%4===0)glint(tan,.12,gold,.75)
+     if(id===5)for(let z=0;z<16;z++){
+      let b=z*2.4+a*1.6,v=pol(q,r,b),tan=pol(v,.14+.56*frac(z*.72),b+1.45)
+      line(v,tan,.065,z%3?0xff9818:0xff4400,.96)
+      if(z%4===0)glint(tan,.18,0xfff2ba,.88)
      }
 
      if(id===8)crest(add(q,.97,.93),.41,7,-a*.37,c,.64)
@@ -2155,9 +2305,9 @@ ${emeraldGLSL}
    if(id===4||id===8){
     const n=id===4?(low?3:5):10
     if(id===4){
-     for(let s=0;s<3;s++)arc(add(p,0,studio?1.9:3.1,-.3),size*(.75+.28*s),a*(s%2?-1.4:1.2),D*.78,.062,storm[s],pulse(f)*.92,.45,.35,1)
-     seal(impact,size*1.48*ease(f*1.3),a*.35,12,c,pulse(f)*.92,0,1)
-     bolt(add(impact,0,studio?2.9:6.8,0),impact,.38,white,pulse(f),11,17)
+     for(let s=0;s<3;s++)arc(add(p,0,studio?1.9:3.1,-.3),size*(.75+.28*s),a*(s%2?-1.4:1.2),D*.78,.095,storm[s],pulse(f)*.94,.45,.35,1)
+     seal(impact,size*1.48*ease(f*1.3),a*.35,12,c,pulse(f)*.94,0,1)
+     bolt(add(impact,0,studio?2.9:6.8,0),impact,.44,white,pulse(f),11,14,0x1d0868,2.2)
     }else{
      arc(impact,size*1.34*ease(f*1.5),-a*1.6,4.8,.095,0x14082b,pulse(f)*.88,.34,-.25,1)
      arc(impact,size*1.32*ease(f*1.5),-a*1.6,4.8,.052,c,pulse(f)*.94,.34,-.25,1)
@@ -2165,8 +2315,8 @@ ${emeraldGLSL}
     for(let j=0;j<n;j++){
      const b=D*j/n+a*.067,q=pol(impact,size*1.42,b,1,.3),u=cl(f*1.63-.071*(j%5))
      if(id===4){
-      if(u>0&&u<1)bolt(add(q,.59*sin(j),studio?2.67:6.43,0),q,.33,j%2?c:white,pulse(u),j)
-      if(j===0)bolt(h,add(h,.35,4,-.36),.32,white,k,8)
+      if(u>0&&u<1)bolt(add(q,.59*sin(j),studio?2.67:6.43,0),q,.36,j%2?c:white,pulse(u),j,12,0x1d0868,2.0)
+      if(j===0)bolt(h,add(h,.35,4,-.36),.32,white,k,8,12,0x1d0868,2.0)
      }else{
       const star=add(q,(1-ease(u*1.5))*1.84,(1-ease(u*1.5))*3.72,0)
       crest(star,size*.28,5,a+j,0x14082b,pulse(u)*.9)
@@ -2178,22 +2328,22 @@ ${emeraldGLSL}
      glint(q,.62*size,white,pulse(u))
     }
    }
-   if(id===5){
-    // Two counter-wound bands tighten around the target on impact.
+   if(id===5&&s.key==='bands'){
+    // Two counter-wound Crimson Bands of Cyttorak tighten around the target on impact.
     const center=studio?add(p,.14,0,-.54):aim
-    const radius=size*(1.66-.91*ease(release))
+    const radius=size*(1.72-.94*ease(release))
     for(const sign of sides){
      const palm=hand(sign<0?0:1)
-     glyph(palm,.57,-a*sign,0xffab52,.95)
+     glyph(palm,.64,-a*sign,0xff6b3d,.96)
      const strand=u=>{
-      const angle=sign*(u*D*2.25+a*.5)
-      return add(center,cos(angle)*radius,(u-.5)*size*2.5+sin(angle)*.17,sin(angle)*radius)
+      const angle=sign*(u*D*2.35+a*.55)
+      return add(center,cos(angle)*radius,(u-.5)*size*2.65+sin(angle)*.19,sin(angle)*radius)
      }
-     bolt(palm,strand(0),.08,0xff9428,.86,sign,8)
-     path(52,strand,.145,0xf07218,.96,1)
-     path(52,u=>add(strand(u),0,.055,0),.032,0xffbf59,1,1)
+     bolt(palm,strand(0),.095,0xff4936,.88,sign,10)
+     path(52,strand,.17,0xb8142b,.96,1)
+     path(52,u=>add(strand(u),0,.055,0),.044,0xff9e54,1,1)
     }
-    seal(center,radius*.8,-a,12,0xffba42,pulse(f)*.86,0,1)
+    seal(center,radius*.86,-a,12,0xff4f3a,pulse(f)*.92,0,1)
    }
    if(id===6){
     for(let j=0;j<6;j++){
@@ -2369,5 +2519,5 @@ ${emeraldGLSL}
   power=1
  }
 
- return {weather,hostile,arcaneRay,doomRay,moving,reset,begin,bind,finish,travel,skill,cue,stats:()=>({vertices:n,triangles:l/3,overflow:over,finite:arr.subarray(0,n*9).every(Number.isFinite)})}
+ return {feedback,weather,hostile,arcaneRay,doomRay,moving,reset,begin,bind,finish,travel,skill,cue,stats:()=>({vertices:n,triangles:l/3,overflow:over,finite:arr.subarray(0,n*9).every(Number.isFinite)})}
 }

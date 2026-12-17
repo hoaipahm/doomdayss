@@ -1,3 +1,7 @@
+import art from '../assets/runner-icons.json' with {type:'json'}
+import profiles from './runner-profiles.json' with {type:'json'}
+export const profileIndex=(id,other=false)=>id===5&&other?6:id===20&&other?22:id+(id>5?1:0)
+export const profileFor=(id,other)=>profiles[profileIndex(id,other)]
 import {night} from './midnight.js'
 import {refineRoster} from './hero-identities.js'
 // All values are game rules. Each power uses the same stats in the HUD and in combat.
@@ -47,7 +51,7 @@ export const kits=[
  skill('Bolts of Balthakk','Bolts',2.5,38,1,'magic','Xuyên 2 hàng. Giữ 0,8 giây để phá giáp, gây 76 sát thương. Trúng boss +1 ấn.',{rows:2}),
  skill('Shield of the Seraphim','Shield',7,0,1,'seraphim','45 khiên trong 3 giây. Đỡ chuẩn phản 150%, choáng 1,5 giây và +2 ấn.',{guard:45,time:3}),
  skill('Gateway of Kamar-Taj','Gate',6,35,1,'portal','Né qua cổng +1 ấn, trả đạn. Bấm lại trong 2 giây để quay về.',{dash:1.6,fly:1.6}),
- skill('Mirror Dimension','Mirror',16,165,1,'mirror','Trói và làm chậm 80% trong 4 giây. Thêm 15 mỗi ấn. Đủ 6 ấn, giữ R để hóa thân.',{rows:4,crush:true})]],
+ skill('Winds of Watoomb','Winds',11,90,1,'watoomb','Cuồng phong Watoomb',{rows:2})]],
  ['Thanos','Titan',156,3,[
  skill('Power & Mind','Power',3,37,3,'nova','Khóa mục tiêu và xuyên hai hàng. Tăng sức mạnh cú búng tay.'),
  skill('Reality & Soul','Reality',6,0,3,'guard','Biến tường, cổng và quái giả dạng hàng đầu thành khiên.',{guard:34,time:3}),
@@ -78,11 +82,38 @@ kits.push(...night)
 kits[5].darkSkills=[
  skill('Symphony of Madness','Symphony',2,65,1,'symphony','12 nốt nhạc truy kích. Giữ 0,8 giây hợp thành sóng âm gây 130 sát thương.',{rows:3,translation:['Giao hưởng điên loạn','Nhạc ma','12 homing notes. Hold 0.8s for a 130 damage sonic wave.']}),
  skill('Souls of the Damned','Souls',8,0,1,'damned','8 linh hồn đỡ đòn trong 4 giây. Phản công, hồi 25% sát thương gây ra.',{translation:['Linh hồn bị nguyền rủa','Oan hồn','Eight souls guard for 4s. Their retaliation heals for 25% of damage dealt.']}),
- skill('Dreamwalking','Dreamwalk',9,90,1,'dreamwalk','Phân thân 5 giây sao chép Q/E với 60% sức mạnh. Bấm lại để đổi chỗ.',{translation:['Mộng hành đa vũ trụ','Mộng hành','A double copies Q/E at 60% for 5s. Recast to swap before it explodes.']}),
+ skill('Dreamwalking Rift','Rift',9,115,1,'dreamwalk','Mộng hành đa vũ trụ'),
  skill('Incursion','Incursion',22,380,3,'incursion','Xóa vật cản, choáng 3 giây. Thêm 10 mỗi giây còn lại, tối đa 550. Trở về dạng thường.',{rows:99,crush:true,translation:['Va chạm đa vũ trụ','Va chạm','Clear the road and stun for 3s. +10 per second left, capped at 550. End corruption.']})
 ]
 kits[5].darkTrait=['Tha hóa','+35% phép · Mất 1,5% HP/giây. Hạ địch hồi máu, kéo dài 18 → 25 giây. Dưới 15% HP tự thoát.','Corruption','+35% spell power. Lose 1.5% HP/s. Kills heal and extend 18s to 25s. Revert below 15% HP.']
 refineRoster(kits)
+for(const [id,kit] of kits.entries()){
+ for(const alt of [false,true]){
+  const set=alt?kit.darkSkills||kit.voidSkills:kit.skills
+  if(!set)continue
+  const spec=profileFor(id,alt)
+  set.forEach((skill,i)=>{
+   const {title,description,colors}=spec.skills[i]
+   skill.text=description
+   if(skill.translation)skill.translation[0]=title
+   skill.colors=id===10?[0x09a64d,0x063322]:colors.map(c=>parseInt(c.slice(1),16))
+  })
+ }
+}
+// Runner 03 p. 2 defaults to one row unless the skill specifies a depth.
+for(const kit of kits){
+ const ultimate=kit.skills[3]
+ if(!ultimate.transform)ultimate.rows=1
+}
+kits[2].skills[3].rows=3
+kits[5].skills[3].rows=2
+for(const id of [3,6,9,12,18,20])delete kits[id].skills[3].crush
+for(const id of [11,12])delete kits[id].skills[3].slow
+kits[5].darkSkills[0].rows=1
+kits[20].skills[3].rows=1
+for(const skill of kits[20].voidSkills)delete skill.crush
+kits[20].voidSkills[2].dash=2
+
 export const hpBoss=[185,208,228,264,288,310,375,292,312,330,295,...night.map(n=>n.boss)]
 export const icons={
  knives:'M6 34L12 26 8 22 18 27 33 5 14 21 17 23M7 6L19 16M25 22L34 32M27 33L34 26',
@@ -192,6 +223,8 @@ Object.assign(icons,{
  incursion:'M6 9Q22 2 29 15L18 17L28 20Q35 34 19 36M34 31Q18 38 11 25L22 23L12 20Q5 6 21 4M4 28L12 25M28 15L36 12'
 })
 export function icon(k,id,slot,alternate=false){
+ const index=4*profileIndex(id,alternate)+slot
+ if(art[index])return '<svg class="sigil" data-icon="'+index+'" aria-hidden="true" viewBox="0 0 40 40"><image width="40" height="40" href="'+art[index]+'"/></svg>'
  const path=(!alternate&&variants[id+':'+slot])||icons[k]
  const rim=alternate?'M3 15L8 7L16 3M25 4L35 10L37 17M36 25L29 34L23 37M15 37L6 30L3 23':
   'M5 13A17 17 0 0 1 13 5M27 5A17 17 0 0 1 35 13M35 27A17 17 0 0 1 27 35M13 35A17 17 0 0 1 5 27'
@@ -210,7 +243,7 @@ export const traits=[
  ['Điều phối lò phản ứng','Q và F nạp tối đa ba vạch. E và R dùng chung nguồn điện.'],
  ['Cơn giận gamma','Nhận đòn hoặc phá vật cản bằng Q, F để tích ba nấc Nộ. Nộ giảm dần.'],
  ['Đường dẫn thiên lôi','Ném và gọi búa về tích điện cho R, tối đa ba nấc.'],
- ['Tinh thông huyền thuật','Tích 6 ấn. Nhấn R dùng Kính Giới, giữ R 1,2 giây để mở Darkhold.'],
+ ['Tinh thông huyền thuật','Tích 3 ấn. Nhấn R dùng Cuồng phong Watoomb, giữ R để mở Darkhold.'],
  ['Sáu viên Vô cực','Q, E, F thắp ba cặp đá khác nhau. Dùng đủ ba để mở R.'],
  ['Nhật hoa','Máu hồi dư tạo khiên 4 giây. Giữ khiên cho R.'],
  ['Ba điềm báo','Mũi tên chỉ làn có địch cho Q. Khi E hoạt động, mũi tên chỉ đường an toàn.'],
@@ -219,7 +252,7 @@ export const traits=[
 ]
 
 traits.push(...night.map(n=>n.trait.slice(0,2)))
-traits[5]=['Tinh thông huyền thuật','Q/E/F tích 3 ấn. Giữ R 0,45 giây để mở Darkhold; nhấn R gọi đoàn Ikonn.']
+traits[5]=['Tinh thông huyền thuật','Q/E/F tích 3 ấn. Giữ R 0,45 giây để mở Darkhold, nhấn R gọi Cuồng phong Watoomb.']
 traits[7]=['Lông vũ mặt trời','Bay và đổi làn tích ba lông vũ. R tiêu lông để gây nhật thực nhiều nhịp.']
 traits[9]=['Khối lượng bất khuất','E giảm sát thương; F phá tuyến để lại vết nứt cho R.']
 traits[20]=['Triệu mặt trời','Giảm 35% sát thương. E hồi 18 HP và tích tối đa ba điểm Ổn định.']

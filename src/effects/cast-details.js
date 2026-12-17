@@ -73,10 +73,12 @@ export function castDetails(draw){
     bolt(add(center,.36,1.65*size),center,.12,white,alpha*.9,row+3,7)
     loop(center,r*.82,.04,c,alpha*.8)
    }else if(id===5){
-    seal(center,r*1.12,age*2,12,0xffb844,alpha*.9,0,1)
-    for(let j=0;j<(low?4:6);j++){
-     const b=j*tau/(low?4:6)+age*.8,A=pol(center,r*.86,b),B=pol(center,r*1.18,b+.55),C=pol(center,r*.64,b-.48)
-     tri(A,B,C,j%2?0xffce62:0xff942e,alpha*.62);line(A,B,.034,white,alpha)
+    // Lightweight fiery MCU contact seal: broken burnt-orange outer arc, bright amber ring & core sparks.
+    arc(center,r*1.12,age*2,PI*1.72,.034,0xff4400,alpha*.92,0,1)
+    loop(center,r*.88,.02,0xffb838,alpha*.94,0,1)
+    for(let j=0;j<4;j++){
+     const b=j*PI/2+age*1.1
+     line(pol(center,r*.78,b,0,1),pol(center,r*.78,b+PI/2,0,1),.018,j%2?0xfff2ba:0xff7b00,alpha*.88)
     }
    }else if(id===18)cell(center,r,age,c,alpha,.13)
    else{
@@ -338,72 +340,44 @@ export function castDetails(draw){
     break
    case 5:
     both((side,palm)=>{
-     const timeCol=amber,coreCol=white,sparkCol=0xff871c
-     const radius=(i===1?.66:i===2?.28:.38)*k
+     const radius=(i===1?.56:i===2?.34:.42)*k
      const focus=add(palm,0,0,studio?.14:-.15)
-     if(!small){
-      // Counter-rotating ticks with incandescent sparks peeling off the rim.
-      for(let j=0;j<18;j++){
-       const angle=j*tau/18-side*a*.46
-       const start=pol(focus,radius*1.09,angle)
-       const end=pol(focus,radius*(j%3?1.16:1.27),angle+.034)
-       line(start,end,j%3?.014:.026,sparkCol,opacity)
-       if(j%3===0)line(end,pol(focus,radius*1.22,angle+.18),.016,coreCol,opacity)
-      }
-     }
-     for(let j=0;j<2;j++){
-      const spin=side*a*(j?-.68:1.35)
-      const at=n=>pol(focus,radius*(j?.76:1),spin+n*PI/2)
-      for(let n=0;n<4;n++){
-       line(at(n),at(n+1),.056,0x240c04,opacity*.85)
-       line(at(n),at(n+1),.028,j?coreCol:timeCol,opacity)
-      }
-     }
-     for(let j=0;j<count*2;j++){
+     for(let j=0;j<count;j++){
       const b=side*a+j*2.4,u=(j*.37+f*2)%1
-      const q=pol(focus,radius+.31*u,b)
-      line(q,add(q,-side*sin(b)*.096,.096*cos(b)-.09*u),.023,sparkCol,k*pulse(u))
+      const q=pol(focus,radius+.34*u,b)
+      line(q,add(q,-side*sin(b)*.11,.11*cos(b)-.09*u),.024,j%3?0xff7b00:0xfff2ba,k*pulse(u))
      }
     })
-    if(i===2)for(const side of sides)sparks(add(p,.86*side,0),1.13,amber,count*2,.78)
+    if(i===2)for(const side of sides)sparks(add(p,.86*side,0),1.13,0xff7b00,count*2,.78)
     if(i===0)break
     if(i===1){
-     const copper=0xff9123,sunlight=0xffdf8d,bronze=0x44160a
-     both((side,palm)=>{
-      seal(palm,.54*k,side*a,12,copper,opacity)
-      seal(palm,.38*k,-side*a*1.4,6,sunlight,opacity*.9)
-     })
-     seal(chest,1.02*k,-a*.85,18,copper,opacity*.92,1,.05)
-     seal(chest,.76*k,a*1.15,12,sunlight,opacity*.82,1,.08)
+     const molten=0xff5a00,solar=0xff961e,coreCol=0xfff2ba
      for(let j=0;j<6;j++){
       const b=j*PI/3-a*.7,pt=pol(chest,.9*k,b,1,.08),rc=pol(chest,.64*k,b+.26,1,.09)
-      line(pol(chest,.72*k,b-.15,1,.08),pt,.028,sunlight,opacity*.85)
-      shard(pt,.12*k,b,copper,opacity*.88,.35,bronze)
-      line(pol(rc,.08*k,b+1.57),pol(rc,-.08*k,b+1.57),.022,sunlight,opacity*.92)
-      line(pol(rc,.08*k,b+1.57),pol(rc,.06*k,b+(j%2?0:PI)),.02,copper,opacity*.9)
-      if(j%2===0)line(rc,pol(rc,.07*k,b-.9),.018,sunlight,opacity*.86)
+      line(pol(chest,.72*k,b-.15,1,.08),pt,.028,coreCol,opacity*.9)
+      line(pol(rc,.08*k,b+1.57),pol(rc,-.08*k,b+1.57),.022,solar,opacity*.92)
+      if(j%2===0)line(rc,pol(rc,.07*k,b-.9),.02,molten,opacity*.88)
       const q=(f*1.8+j/6)%1,liftPt=pol(add(p,0,-.55+q*1.9),(.55+.25*sin(q*PI))*k,b+q*2.2,.82,.45)
-      line(add(liftPt,-.055,0),add(liftPt,.055,0),.022,sunlight,opacity*sin(q*PI))
-      line(add(liftPt,0,-.055),add(liftPt,0,.055),.022,sunlight,opacity*sin(q*PI))
+      line(add(liftPt,-.055,0),add(liftPt,.055,0),.022,coreCol,opacity*sin(q*PI))
+      line(add(liftPt,0,-.055),add(liftPt,0,.055),.022,solar,opacity*sin(q*PI))
      }
      for(const side of sides){
-      arc(add(p,side*.46,-.22),(.75+.2*k),.2*side+PI*.5,1.8,.038,amber,opacity*.72,.7,.35)
+      arc(add(p,side*.46,-.22),(.75+.2*k),.2*side+PI*.5,1.8,.038,molten,opacity*.82,.7,.35)
      }
-    }
-    else if(i===2){
+    }else if(i===2){
      for(const side of sides){
       const v=add(p,side*.84,0,side*.41)
-      arc(v,.8*k,side*a,5.86,.092,amber,k,1.41)
-      for(let j=0;j<count;j++){const b=j*2.4+a;line(pol(v,.8*k,b,1.41),pol(v,1.02*k,b-.12,1.41),.039,amber,k)}
+      arc(v,.8*k,side*a,5.6,.078,0xff4800,k,1.41)
+      arc(v,.76*k,side*a+1.2,4.4,.032,0xfff0b0,k,1.41)
+      for(let j=0;j<count;j++){const b=j*2.4+a;line(pol(v,.8*k,b,1.41),pol(v,1.02*k,b-.12,1.41),.034,j%2?0xff7b00:0xff3c00,k)}
      }
-     }else{
-      // Keep the center open so the intersecting bands remain readable.
-      for(const side of sides){
-       const palm=hand(side>0?1:0)
-       path(20,u=>add(mid(palm,target,u),side*.28*sin(PI*u),.11*sin(u*tau+a)),.058,0xff2938,opacity,1)
-       arc(palm,.43*k,a*side,4.9,.04,0xffcd65,k)
-      }
+    }else{
+     for(const side of sides){
+      const palm=hand(side>0?1:0)
+      arc(palm,.46*k,a*side,4.9,.036,0xff880e,k)
+      arc(palm,.38*k,-a*side*1.3,3.8,.018,0xfff2ba,k)
      }
+    }
     break
    case 6:
     if(i===0)attract(h,0xae50ff)

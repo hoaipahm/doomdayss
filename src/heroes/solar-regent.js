@@ -18,7 +18,7 @@ export function regentHead(h){
  }
  // A continuous swept hairline with ridges in the growth direction.
  const pos=[],idx=[],colors=[],tint=new T.Color(),highlight=new T.Color(0x563225)
- const width=128,length=32
+ const width=48,length=14
  for(let j=0;j<=length;j++){
   const v=j/length,b=v*pi
   for(let i=0;i<=width;i++){
@@ -66,9 +66,9 @@ export function regentHead(h){
  jewel(h,ember,0,.105,.207,.011,.026,.009,light)
  ring(h,brass,0,.048,-.275,.336,.011)
  ring(h,ivory,0,.048,-.275,.316,.003,light)
- for(let i=0;i<24;i++){
-  const a=i*pi/12
-  jewel(h,i%3?brass:gilt,.346*sin(a),.048+.346*cos(a),-.275,.012,i%3?.025:.069,.01,metal,-a)
+ for(let i=0;i<16;i++){
+  const a=i*pi/8
+  jewel(h,i%2?brass:gilt,.346*sin(a),.048+.346*cos(a),-.275,.012,i%2?.025:.069,.01,metal,-a)
  }
 }
 

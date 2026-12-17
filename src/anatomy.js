@@ -30,7 +30,7 @@ function grid(parent,columns,rows,sample,material){
 
 // Tessellate across the temples so the mask wraps close to the eye sockets.
 export function visorPanel(h,side,color){
- grid(h,36,14,(u,v)=>{
+ grid(h,20,8,(u,v)=>{
   const x=.154*u
   const lower=-.035-.019*bell(x/.018)-.006*bell((x-.112)/.023)+.036*u**9
   const y=blend(lower,.11-.052*u**3,v)
@@ -87,7 +87,7 @@ export function anatomy(h,id,profile,base,ink,roots){
  const shadow=new T.Color(titan?0x56225d:hulk?0x374721:0x853c32)
  const beardTint=new T.Color(0x15121a)
  const stubble=new T.Color(doc?0x301d25:id===4?0x422116:0x573834)
- grid(h,regent||id===4||doc?112:80,regent||id===4||doc?124:84,(u,v)=>{
+ grid(h,regent||id===4||doc?48:38,regent||id===4||doc?52:40,(u,v)=>{
   const y=v<.18?blend(chin,-.136,v/.18):v<.84?blend(-.136,.076,(v-.18)/.66):blend(.076,.221,(v-.84)/.16)
   const [w,d]=contour(y),theta=(u-.5)*PI
   const x=w*(theta*.52+sin(theta)*.48)/(.52*PI*.5+.48)
@@ -127,7 +127,7 @@ export function anatomy(h,id,profile,base,ink,roots){
   const crease=wide||doc?bell((y-.091+.011*cos(x*31))/.003)*bell(a/.097):0
   return [x,y,z-.0014*crease,tint,shade*(1-.22*crease)]
  },skin)
- grid(h,20,18,(u,v)=>{
+ grid(h,14,12,(u,v)=>{
   const y=blend(chin,.221,v),[w,d]=contour(y)
   return [w*cos(PI*u),y,-d*sin(PI*u),base,.86]
  },skin)
@@ -140,7 +140,7 @@ export function anatomy(h,id,profile,base,ink,roots){
   const slope=regent?.003:hulk?.011:titan?.009:loki?.005:sun?.007:doc?.0036:.006
   const aperture=regent?.009:wide?.0084:doc?.0086:cap?.009:.0096
   // Clip the iris to the upper lid. Its centre sits under the brow at rest.
-  grid(pivot,54,22,(u,v)=>{
+  grid(pivot,20,10,(u,v)=>{
    const r=2*u-1,lens=(max(0,1-r*r))**.74
    const X=r*span,Y=r*side*slope+(v*2-1)*aperture*lens
    const radius=Math.hypot(X+.002*side,Y-.002)
@@ -196,7 +196,7 @@ export function anatomy(h,id,profile,base,ink,roots){
  }
  if(hulk){
   // A tense snarl. The lips occlude the outer teeth instead of a flat grin.
-  grid(h,40,12,(u,v)=>{
+  grid(h,20,8,(u,v)=>{
    const q=2*u-1,X=q*.083,Y=-.116-.007*q*q+(.029-.013*q*q)*(2*v-1)
    const seam=abs(q*5.5-Math.round(q*5.5))
    const dark=v<.12||v>.86||abs(q)>.93||abs(v-.41)<.074

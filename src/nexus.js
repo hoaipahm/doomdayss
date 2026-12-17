@@ -236,17 +236,22 @@ function double(root,s){
  gl_FragColor=vec4(vec3(.25,1.,.56)+vec3(.45,.14,.0)*rim,amount*(.112+.43*rim*rim+.048*band)*fade);}`})
  function copy(from,to){
   for(const obj of from.children){
-   if(obj.userData.echo)continue
+   if(obj.userData.echo||obj.name==='eyelids'||obj.name==='middle'||obj.name==='tip')continue
    const target=obj.isMesh?new T.Mesh(obj.geometry,mat):new T.Group()
    target.frustumCulled=false;to.add(target);pairs.push([obj,target]);copy(obj,target)
   }
  }
  twin.userData.echo=true;copy(root,twin)
- return (t,o,run)=>{
+ return (t,o,run,lane)=>{
   twin.visible=o>.012
   if(!twin.visible)return
   mat.uniforms.time.value=t+s;mat.uniforms.amount.value=o
   twin.position.set(s*(run?1.65:1.08)*(.52+.48*o),-.081,.24*(run?1:-1))
+  if(run&&lane!==undefined){
+   // The parent faces -Z. Convert a fixed world lane into local coordinates.
+   const dx=lane*2-root.position.x
+   twin.position.set(dx*cos(root.rotation.y),-.081,dx*sin(root.rotation.y)-.23)
+  }
   twin.rotation.y=s*.28;twin.scale.setScalar(.9)
   for(let [a,b] of pairs){b.position.copy(a.position);b.quaternion.copy(a.quaternion);b.scale.copy(a.scale);b.visible=a.visible}
  }
@@ -294,7 +299,7 @@ export function nexusRig(parent,k,wristPose){
    o.position.set(start*cos(angle)*(1+.44*u),.42+.59*sin(angle)+.47*u,-.4+.18*cos(angle+.44))
    o.scale.setScalar((run?.88:.81)*(1+.19*u));o.rotation.set(-.13,.27*cos(angle),-.28*sin(angle))
   }
-  for(const [j,update] of echoes.entries())update(t,j<n?(run?.81:Math.max(e*.46,block,mob,u,q*.64)):0,run)
+  for(const [j,update] of echoes.entries())update(t,j<n?(run?.81:Math.max(e*.46,block,mob,u,q*.64)):0,run,rig.imageLanes?.[j])
  }
  return Object.assign(rig,{
   reveal(t,a,e,h){pose(t,0,0,0,-1,0,0,0,e,h,loki?2:h>.65?0:3)},

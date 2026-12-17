@@ -3,9 +3,9 @@ import {shieldModel,hammerModel} from './relics.js'
 import * as T from 'three'
 import {worlds} from './arsenal.js'
 const tau=Math.PI*2
-const cube=new T.BoxGeometry(),orb=new T.SphereGeometry(1,14,10),gem=new T.OctahedronGeometry(),cone=new T.ConeGeometry(1,1,8),arc=new T.TorusGeometry(1,.055,6,32),cyl=new T.CylinderGeometry(.75,1,1,10)
+const cube=new T.BoxGeometry(),orb=new T.SphereGeometry(1,10,8),gem=new T.OctahedronGeometry(),cone=new T.ConeGeometry(1,1,8),arc=new T.TorusGeometry(1,.055,4,18),cyl=new T.CylinderGeometry(.75,1,1,10)
 // Variations in the crown break up the silhouettes of nearby trees.
-const foliage=new T.IcosahedronGeometry(1,2)
+const foliage=new T.IcosahedronGeometry(1,1)
 const leaf=foliage.attributes.position
 for(let j=0;j<leaf.count;j++){
  const x=leaf.getX(j),y=leaf.getY(j),z=leaf.getZ(j),r=1+.17*Math.sin(13*x+24*y)*Math.cos(11*z+34*x)+.075*Math.sin(23*y+12*z)
@@ -378,7 +378,7 @@ export function monsterBar(scene){
  m(root,plane,flat(0x090e14),0,0,.008,.97,.116,1)
  m(root,plane,flat(0x52697a),0,0,0,1.03,.15,1)
  root.visible=false
- return {root,set(x,y,z,ratio){root.visible=true;root.position.set(x,y,z);bar.scale.x=.92*ratio;bar.position.x=-.46*(1-ratio)}}
+ return {root,set(x,y,z,ratio){const u=Math.max(0,Math.min(1,ratio));root.visible=true;root.position.set(x,y,z);bar.scale.x=.92*u;bar.position.x=-.46*(1-u)}}
 }
 const plane=new T.PlaneGeometry()
 // Fixed-size effects pool. Each cast uses a separate object so fast casts can overlap.

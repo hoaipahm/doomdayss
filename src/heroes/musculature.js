@@ -9,7 +9,7 @@ const lerp=(a,b,t)=>a+(b-a)*t
 // both normals and volume, without layering separate floating muscle meshes.
 export function musculature(parent,color){
  const positions=[],colors=[],indices=[],base=new T.Color(color)
- const width=112,height=84
+ const width=52,height=40
  for(let j=0;j<=height;j++){
   const y=-.15+.98*j/height
   // Keep a broad bull-neck and towering traps instead of a thin collar taper.
@@ -76,7 +76,7 @@ function section(rows,y){
  })
 }
 export function muscleLimb(parent,color,part,side){
- const n=52,rows=44,pos=[],cols=[],idx=[],profile=profiles[part]
+ const n=28,rows=22,pos=[],cols=[],idx=[],profile=profiles[part]
  const base=new T.Color(color),dark=new T.Color(0x132c22)
  for(let j=0;j<=rows;j++){
   const y=lerp(profile[0][0],profile.at(-1)[0],j/rows)
@@ -133,7 +133,7 @@ export function muscleLimb(parent,color,part,side){
 
 // The ragged hem follows the thigh, including its forward quadriceps.
 export function tornShorts(parent,color,waist=false){
- const n=72,rows=20,pos=[],cols=[],idx=[]
+ const n=34,rows=10,pos=[],cols=[],idx=[]
  const cloth=new T.Color(color),thread=new T.Color(0x714875)
  for(let j=0;j<=rows;j++){
   const v=j/rows

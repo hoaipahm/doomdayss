@@ -177,3 +177,246 @@ export function perform(body,k,t,cycle,bank,air,phase,jump,land,slot,f,calm,stag
  }
  if(active)castPose(body.model||body,k,slot,f,scale)
 }
+
+// Apply after the authored pose so a slide can coexist with an upper-body cast.
+export function blendTraversal(body,id,remaining,hurt,ritual,wind,power,calm){
+ const {torso,head,arms}=body.model||body
+ const [mass,roll,lead]=traits[id]
+ const slide=cap(Math.min(remaining,.64-remaining)*8)
+ const u=slide*slide*(3-2*slide)
+ const bounce=calm?0:beat(hurt,.12,.074)
+ if(u>0){
+  body.root.position.y-=u*.68
+  torso.rotation.x+=u*.75
+  torso.rotation.z+=u*roll
+  head.rotation.x-=u*.43
+  for(const {leg,knee,foot,s} of arms){
+   const forward=s<0
+   leg.rotation.x+=u*((forward?-1.33:-1.94)-leg.rotation.x)
+   knee.rotation.x+=u*((forward?.28:1.84)-knee.rotation.x)
+   foot.rotation.x+=u*((forward?.51:-.41)-foot.rotation.x)
+  }
+ }
+ head.rotation.z+=bounce*roll*.81
+ torso.rotation.x-=bounce*.12/mass
+ if(id===3||id===14)torso.rotation.x-=power*.035
+ if(id===5&&wind>0&&!ritual){
+  const close=cap((.53-wind)/.42)
+  torso.rotation.y+=lead*sin(PI*wind)*.29
+  for(const {a,el,s} of arms){
+   const weight=cap(Math.min(2-wind,wind)*7)
+   a.rotation.z+=s*(.38-.55*close)*weight
+   el.rotation.x-=.47*weight
+  }
+ }
+}
+
+// Add the individual running silhouette after the base pose. The casting
+// envelope takes precedence over arm carriage, but never stops the stride.
+export function runnerPose(body,id,m,time,cycle,lean,air,lift,cast,energy,voidForm,calm){
+ const {torso,head,arms}=body.model||body
+ const [right,left]=arms
+ const weight=(calm?.38:1)*(1-cap(cast)),bank=lean*weight
+ const step=sin(cycle),stride=(1-air)*(1-cap(lift))*weight
+ const plant=(.5+.5*cos(2*cycle-.44))*stride
+ const turn=abs(bank)
+ switch(id){
+ case 0:
+  left.a.rotation.z+=.22*weight+.17*turn
+  left.el.rotation.x-=.34*turn
+  torso.rotation.y-=.19*bank
+  break
+ case 1:
+  torso.rotation.x+=.15*stride+.18*turn
+  head.rotation.y-=.28*bank
+  for(const {a,s,el} of arms){
+   a.rotation.z+=s*.26*turn
+   el.rotation.x-=max(0,-s*step)*.18*stride
+  }
+  break
+ case 2:
+  torso.rotation.x+=(.12*air+.16*turn-.035*plant)*weight
+  for(const {a,s} of arms)a.rotation.z+=s*(.16+.26*max(0,s*bank))*air*weight
+  break
+ case 3:
+  torso.rotation.x+=.14*plant-.032*energy*stride
+  torso.rotation.z-=.19*bank
+  head.rotation.x-=.076*plant
+  for(const {a,s} of arms)a.rotation.x+=.18*stride*s*sin(cycle-.65)
+  break
+ case 4:
+  if(m.weapon){
+   right.a.rotation.z-=.27*weight
+   torso.rotation.y+=.105*weight*(m.weapon.axis-lean)
+   right.el.rotation.x-=.17*turn
+  }else right.a.rotation.x*=1-.34*stride
+  break
+ case 5:
+  head.rotation.x-=(m.corrupt?.18:.05)*weight
+  torso.rotation.x-=.10*stride
+  for(const {a,el,s} of arms){
+   a.rotation.z+=s*(m.corrupt?.33+.08*sin(time*2+s):.13)*weight
+   el.rotation.x-=.15*turn
+  }
+  break
+ case 6:
+  torso.rotation.y+=.18*bank
+  left.el.rotation.x-=.42*weight*(.5+.5*cos(time*1.6))
+  left.a.rotation.x-=.25*weight
+  break
+ case 7:
+  right.a.rotation.y-=.14*stride
+  left.a.rotation.z+=.23*stride+.18*turn
+  for(const {foot} of arms)foot.rotation.x+=.09*plant
+  break
+ case 8:
+  right.a.rotation.x-=(.25+.09*cos(time*2.8))*weight
+  right.el.rotation.x-=.23*weight
+  head.rotation.y-=.27*bank
+  break
+ case 9:
+  torso.rotation.z*=1-.45*weight
+  for(const {s,knee,leg} of arms){
+   knee.rotation.x+=.17*plant
+   leg.rotation.z+=.16*max(0,s*bank)*s
+  }
+  break
+ case 10:
+  head.rotation.x-=.09*weight
+  torso.rotation.x-=.06*stride
+  body.root.position.y+=.073*turn
+  for(const {a,s} of arms)a.rotation.y+=s*turn*.22
+  break
+ case 11:
+  torso.rotation.x+=.12*stride
+  for(const {a,el} of arms){a.rotation.x-=.15*stride;el.rotation.x-=.19*stride}
+  break
+ case 12:
+  torso.rotation.x+=.23*turn
+  for(const {a,s,el} of arms){
+   a.rotation.z+=s*.29*turn
+   el.rotation.x+=.34*max(0,s*bank)
+  }
+  break
+ case 13:
+  right.a.rotation.x+=.18*stride
+  right.el.rotation.x+=.19*stride
+  head.rotation.x-=.06*weight
+  break
+ case 14:
+  torso.rotation.x+=.22*plant+.16*turn
+  for(const {a,s} of arms)a.rotation.x-=.34*max(0,s*step)*stride
+  break
+ case 15:
+  head.rotation.y-=.39*bank
+  torso.rotation.y+=.29*bank
+  for(const {a,knee,leg,s} of arms){
+   a.rotation.z+=.20*s*stride
+   const twist=max(0,-bank*s)
+   knee.rotation.x+=.48*twist;leg.rotation.x-=.37*twist
+  }
+  break
+ case 16:
+  for(const {a,foot,s} of arms){
+   a.rotation.x*=1-.53*stride
+   a.rotation.z+=.21*s*weight
+   foot.rotation.x+=air*.22*weight
+  }
+  break
+ case 17:
+  torso.rotation.z+=.14*step*stride-.19*bank
+  torso.rotation.x+=.23*turn
+  for(const {a,s} of arms)a.rotation.x+=.24*max(0,s*bank)
+  break
+ case 18:
+  torso.rotation.y+=.39*bank
+  head.rotation.y-=.25*bank
+  for(const {leg,s} of arms)leg.rotation.z+=s*turn*.08
+  break
+ case 19:
+  head.rotation.y-=.53*bank
+  torso.rotation.y-=.17*bank
+  for(const {el} of arms)el.rotation.x-=.11*weight
+  break
+ case 20:
+  if(voidForm){
+   torso.rotation.x+=.16*weight
+   head.rotation.z+=.075*weight*sin(time*1.75)
+   for(const {a,s} of arms)a.rotation.z+=s*(.18+.08*sin(time*2.35+s))*weight
+  }else{
+   for(const {leg,knee,s} of arms){
+    leg.rotation.x+=s*.135*weight
+    knee.rotation.x+=.1*weight*(1-s)
+   }
+  }
+ }
+}
+
+// Add reactions on top of the current stride. The recovery lags the impact
+// and rotates through the other shoulder without moving the collision body.
+export function reactToHit(body,id,hurt,dark){
+ if(hurt>=.43)return
+ const {torso,head,arms}=body.model||body
+ const [right,left]=arms
+ const u=hurt/.43
+ const shock=sin(PI*u)*Math.exp(-3*u)*2.8,recover=sin(PI*u)*u
+ const stance=(arm,rise,fold)=>{
+  arm.a.rotation.x-=rise*shock
+  arm.el.rotation.x-=fold*shock
+ }
+ switch(id){
+  case 0:
+   stance(left,.78,.52);left.a.rotation.y+=.14*sin(u*PI*8)*shock
+   torso.rotation.y+=.31*shock;break
+  case 1:
+   torso.rotation.x+=.61*shock;right.knee.rotation.x+=.58*shock
+   stance(right,.47,-.63);head.rotation.x-=.37*shock;break
+  case 2:
+   torso.rotation.z-=.27*shock-.21*recover;stance(right,-.33,.11);break
+  case 3:
+   head.rotation.y+=.51*recover;torso.rotation.y+=.13*shock;break
+  case 4:
+   torso.rotation.y-=.29*shock;head.rotation.x+=.19*shock;stance(right,.32,.21);break
+  case 5:
+   torso.rotation.y+=(dark?-.38:.23)*shock;head.rotation.x-=(dark?.25:.1)*shock
+   for(const arm of arms)arm.a.rotation.z+=arm.s*(.39*shock-.21*recover)
+   break
+  case 6:stance(left,-.28,.17);head.rotation.x+=.09*shock;break
+  case 7:stance(right,.57,.32);stance(left,.57,.32);head.rotation.x+=.31*shock;break
+  case 8:torso.rotation.z+=.25*sin(PI*u*2)*shock;head.rotation.y-=.24*shock;break
+  case 9:torso.rotation.x-=.19*shock-.13*recover;stance(right,-.11,.42);break
+  case 10:head.rotation.x-=.17*shock;stance(left,.31,.56);break
+  case 11:head.rotation.y+=.42*shock;torso.rotation.z-=.19*shock;break
+  case 12:head.rotation.x+=.48*shock-.31*recover;stance(left,.38,.26);break
+  case 13:stance(right,.12,.15);head.rotation.y-=.09*shock;break
+  case 14:torso.rotation.x-=.53*shock-.34*recover;head.rotation.z-=.25*shock;break
+  case 15:torso.rotation.z+=.46*shock;right.knee.rotation.x+=.61*shock;stance(left,.65,.18);break
+  case 16:torso.rotation.z-=.15*shock;left.a.rotation.z+=.45*shock;break
+  case 17:left.knee.rotation.x+=.78*shock;torso.rotation.x+=.47*shock;stance(right,.39,-.23);break
+  case 18:head.rotation.z-=.26*shock;torso.rotation.y-=.35*shock;stance(right,.37,.51);break
+  case 19:head.rotation.y+=.55*shock-.29*recover;torso.rotation.x-=.11*shock;break
+  case 20:torso.rotation.z+=(dark?-.25:.12)*shock;head.rotation.x-=(dark?.34:.08)*shock;break
+ }
+}
+
+export function chargePose(body,id,slot,progress,dark){
+ const {torso,arms}=body.model||body
+ const weight=cap(progress*3)
+ for(const arm of arms){
+  const {a,el,s}=arm
+  if(id===5){
+   const extend=slot===0&&s>0
+   a.rotation.x+=((extend?-1.32:-.71)-a.rotation.x)*weight
+   a.rotation.z+=(s*(slot===3?.26:.57)-a.rotation.z)*weight
+   el.rotation.x+=((extend?-.56:-1.19)-el.rotation.x)*weight
+   a.rotation.y+=s*(dark?-.59:.75)*weight
+  }else if(id===2&&s>0){
+   a.rotation.x+=(-1.42-a.rotation.x)*weight
+   el.rotation.x+=(-.19-el.rotation.x)*weight
+  }else if(id===3||id===19){
+   a.rotation.z+=s*(id===3?.51:-.13)*weight
+   el.rotation.x-=(id===3?.45:.33)*weight
+  }
+ }
+ torso.rotation.x+=(id===3?.22:-.061)*weight
+}

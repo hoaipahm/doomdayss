@@ -60,7 +60,7 @@ export function darkhold(model){
  }
  eye.position.set(0,.072,.166)
  oval(eye,0x472729,0,0,0,.031,.012,.008,leather)
- oval(eye,0xc473ff,0,.001,.007,.010,.010,.003,light)
+ oval(eye,0xffb969,0,.001,.007,.010,.010,.003,light)
  oval(eye,0x0b0412,0,.001,.01,.004,.009,.002,leather)
  oval(eye,0xe5ceff,-.004,.005,.012,.0018,.0018,.001,light)
  for(const piece of [collar,sash,eye,book])bake(piece)
@@ -79,7 +79,7 @@ export function darkhold(model){
    const turn=Math.min(1,elapsed*12,remaining*12)
    const weight=turn*turn*(3-2*turn)
    const read=Math.min(1,Math.max(0,elapsed*8),remaining*8)
-   root.rotation.y+=(.42-root.rotation.y)*weight
+   root.rotation.y+=.12*weight
    torso.rotation.x*=1-weight
    torso.rotation.y*=1-weight
    head.rotation.x+=(.49*read-head.rotation.x)*weight
@@ -97,8 +97,8 @@ export function darkhold(model){
    pages.forEach((page,j)=>{page.rotation.y=(j?1:-1)*fold})
    leaf.rotation.y=fold+(Math.PI-2*fold)*(reduced?.18:(elapsed*2.7)%1)
   }
-  eye.visible=active||remaining>0&&remaining<1
-  eye.scale.y=active?1:Math.min(1,Math.max(.01,(1-remaining)*3))
+  eye.visible=active||remaining>0&&remaining<.17
+  eye.scale.y=active?1:Math.min(1,Math.max(.01,(.17-remaining)/.17))
  }
  model.setForm(false)
  return model

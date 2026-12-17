@@ -3,7 +3,7 @@ import {shape,cord,band,sculpt,disk,ring,fabric,metal,gold,silver,steel} from '.
 
 // A ruled fabric surface with the selvedge sampled from the same curve.
 function cloth(parent,side,tint,point,trim){
- const cols=36,rows=18,positions=[],indices=[],colors=[]
+ const cols=20,rows=10,positions=[],indices=[],colors=[]
  const dye=new T.Color(tint)
  for(let j=0;j<=rows;j++)for(let i=0;i<=cols;i++){
   const u=i/cols,v=j/rows,[x,y,z,shade]=point(u,v)
@@ -18,8 +18,8 @@ function cloth(parent,side,tint,point,trim){
  geo.setIndex(indices);geo.computeVertexNormals()
  shape(parent,geo,tint,0,0,0,1,1,1,fabric)
  function stitch(sample,color,radius,material){
-  const path=Array.from({length:25},(_,j)=>{
-   const [x,y,z]=point(...sample(j/24))
+  const path=Array.from({length:15},(_,j)=>{
+   const [x,y,z]=point(...sample(j/14))
    return [side*x,y,z]
   })
   cord(parent,color,path,radius,material)

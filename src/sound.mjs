@@ -7,7 +7,20 @@ export function createSound(ctx){
  master.gain.value=.86
  bus.connect(limiter).connect(master).connect(ctx.destination)
  const musicBus=ctx.createGain(),effectsBus=ctx.createGain()
- musicBus.connect(bus);effectsBus.connect(bus)
+ const duck=ctx.createGain()
+ musicBus.connect(duck).connect(bus);effectsBus.connect(bus)
+ const live=new Set()
+ function track(source){
+  live.add(source)
+  source.onended=()=>{live.delete(source);source.disconnect()}
+ }
+ function reset(){
+  coast()
+  for(const source of live)source.stop(ctx.currentTime)
+  live.clear()
+  duck.gain.cancelScheduledValues(ctx.currentTime)
+  duck.gain.setValueAtTime(1,ctx.currentTime)
+ }
  let output=effectsBus
  const noise=ctx.createBuffer(1,2*ctx.sampleRate,ctx.sampleRate),data=noise.getChannelData(0)
  for(let i=0;i<data.length;i++)data[i]=Math.random()*2-1
@@ -60,7 +73,7 @@ export function createSound(ctx){
   const source=ctx.createBufferSource(),gain=ctx.createGain()
   source.buffer=texture(kind);source.playbackRate.value=rate
   gain.gain.value=volume;source.connect(gain);route(gain,Math.max(-1,Math.min(1,pan)))
-  source.start(cursor+Math.max(0,delay))
+  track(source);source.start(cursor+Math.max(0,delay))
  }
  // Material at contact for Q, E, F and R, including both transformed forms.
  const materials=['1150','6546','6140','2020','1650','6156','6670','6740','6746','2120','6640','1143','5141','3340','3353','5541','1640','1151','6746','6160','6740','3360','6360']
@@ -106,7 +119,7 @@ export function createSound(ctx){
  g.gain.setValueAtTime(.00001,now)
  g.gain.linearRampToValueAtTime(amp,now+rise)
  g.gain.exponentialRampToValueAtTime(.00001,now+dur)
- node.connect(g);route(g,pan);if(src.buffer)src.start(now,(now*.713+Math.abs(pan)*.37)%1.9);else src.start(now);src.stop(now+dur+.01)
+ track(src);node.connect(g);route(g,pan);if(src.buffer)src.start(now,(now*.713+Math.abs(pan)*.37)%1.9);else src.start(now);src.stop(now+dur+.01)
  }
  function note(w,f,f2,d,v,l=0,p=0,r=.009){
  const a=ctx.createOscillator()
@@ -130,7 +143,7 @@ export function createSound(ctx){
  [196,[0,7,12,16]], [155.56,[0,3,0,-5,0]], [246.94,[0,12,19,14]],
  [73.42,[7,0,-5]], [146.83,[0,7,14,19]], [220,[12,7,0,11,14]],
  [98,[0,3,7,10,15]], [233.08,[0,4,7,12,16]], [185,[12,6,7,0]],
- [82.41,[0,0,7,-2]], [123.47,[0,-5,1,0]],[82.41,[0,3,6,-5]],[293.66,[0,7,12,14]],[55,[0,1,7,-5]],[65.41,[0,6,3,0]],[220,[0,7,12,16]],[110,[0,7,10,14]],[87.31,[0,0,3,-2]],[246.94,[0,7,15,14,19]],[65.41,[0,1,6,0,-5]],[146.83,[0,7,12,16,19]],[46.25,[12,6,1,0,-5]]]
+ [82.41,[0,0,7,-2]], [123.47,[0,-5,1,0]],[82.41,[0,3,6,-5]],[293.66,[0,7,12,14]],[55,[0,1,7,-5]],[65.41,[0,6,3,0]],[220,[0,7,12,16]],[110,[0,7,10,14]],[87.31,[0,0,3,-2]],[246.94,[0,7,15,14,19]],[65.41,[0,1,6,0,-5]],[146.83,[0,7,12,16,19]],[46.25,[12,6,1,0,-5]],[110,[0,1,6,-1,-5]]]
  const bassAt=(t=0,f=122,a=.41,pan=0)=>{wave(f,34,.81,a,t,pan);tri(f*1.7,47,.37,a*.45,t,pan);air(620,60,.56,a,t,pan)}
  function score(k,i,p){
  const [root,steps]=calls[k]
@@ -529,16 +542,21 @@ export function createSound(ctx){
    sweep(260,2180,p,0,at+.18,.36)
    for(let j=0;j<3;j++)bow(root*[1,1.5,2][j],j*.049,.93+j*.15,p,.052)
    if(slot===0){
-    sweep(2910,184,p,at,.36,.65)
-    layer(0,.28,.92,at,p)
-    for(const [j,delay] of [0,.032,.087,.19,.215,.34].entries()){
-     air(8200-540*j,510,.044+.012*j,.31-.033*j,at+delay,p*.5+(j%2?.3:-.3),1.1,.002)
+    sweep(3600,195,p,at,.34,.68)
+    layer(0,.3,.95,at,p)
+    ring(587,.09,p,at+.01);ring(880,.06,-p,at+.04)
+    for(const [j,delay] of [0,.028,.071,.13,.19,.27].entries()){
+     air(8800-480*j,360,.048+.014*j,.38-.035*j,at+delay,p*.5+(j%2?.38:-.38),1.0,.0018)
     }
    }
-   if(slot===1)ring(392,.083,p,at)
-   if(slot===2)for(const side of [-1,1])sweep(1770,120,side*.69,at+(side+1)*.12,.87,.58)
-   if(slot===3)for(let j=0;j<8;j++)air(3300+j*157,702,.24,.24,at+.029*j,.58*sinPan(j),2)
-   bassAt(at,slot===1?156:105,slot===3?.49:.32,p)
+   if(slot===1){ring(392,.095,p,at);ring(294,.07,-p,at+.06);sweep(2400,160,p,at,.38,.52);bassAt(at,138,.36,p)}
+   if(slot===2)for(const side of [-1,1])sweep(1770,120,side*.69,at+(side+1)*.12,.87,.62)
+   if(slot===3){
+    for(const side of [-1,1])sweep(3800,180,side*.78,0,1.9,.46)
+    for(let g=0;g<4;g++)sweep(2100+g*220,165,g%2?.58:-.58,.35+g*.4,.28,.45)
+    bassAt(2.0,96,.52,p);sweep(2900,110,p,2.0,.32,.66)
+   }
+   bassAt(at,slot===1?156:105,slot===3?.52:.38,p)
    return
   }
   // A low, detuned response trails the lead voice of the corrupted book.
@@ -682,10 +700,73 @@ export function createSound(ctx){
   return true
  }
  const sinPan=j=>Math.sin(j*2.4)
- function play(name,pan=0,k=0,when=ctx.currentTime,contact){
+ function play(name,pan=0,k=0,when=ctx.currentTime,contact,voice,confirmed=true){
  output=name==='music'?musicBus:effectsBus
  cursor=when
- if(name==='music')orchestra(pan,k>=0,contact??(k>=0?.325:.464))
+ if(name==='warning'||name==='strike'){
+  duck.gain.cancelScheduledValues(when)
+  duck.gain.setTargetAtTime(.708,when,.014)
+  duck.gain.setTargetAtTime(1,when+.25,.074)
+ }
+ if(name==='music'){
+  const step=contact??(k>=0?.325:.464)
+  orchestra(pan,k>=0,step)
+  if(voice!==undefined){
+   const [root,notes]=calls[voice],index=pan%notes.length
+   const pitch=root*2**(notes[index]/12)
+   const shape=['triangle','sine','triangle','sine','triangle','sine','triangle','sine','sine','triangle','sine','sawtooth','sine','triangle','sawtooth','triangle','sine','triangle','sine','square','triangle','sine','sawtooth'][voice]
+   const attack=voice===21||voice===22?.19:voice===10?.12:.014
+   note(shape,pitch,pitch*.997,step*1.62,shape==='sawtooth'||shape==='square'?.024:.061,.005,.24*Math.sin(pan),attack)
+   if(voice===10||voice===5||voice===20)wave(2*pitch,2*pitch,step*1.48,.029,.015,-.33,.082)
+   if(voice===8&&pan%7===0)ring(pitch*2,.046,.34)
+   if(voice===21&&pan%4===0)wave(68,39,.22,.13)
+  }
+ }
+ if(name==='slide')return air(1600,190,.49,.22,0,pan)
+ if(name==='ritual'){tri(104,54,.65,.18);ring(440,.09,pan);return}
+ if(name==='charge'){ring((calls[k]?.[0]||155)*3,.065,pan);return}
+ if(name==='contact'){layer(+materials[k][contact],.17,1+contact*.12,0,pan);return}
+ if(name==='contactHit'){
+  impactVoice(k,contact,pan,0)
+  return
+ }
+ if(name==='crossfire'){
+  for(const side of [-1,1]){
+   const f=side<0?326:392
+   tri(f,f*.36,.18,.088,.037+side*.022,side*.75)
+   air(2650,210,.119,.15,.04+side*.022,side*.75)
+  }
+  return
+ }
+ if(name==='resource'){
+  const f=(calls[k]?.[0]||155)*2**(1+contact/4)
+  tri(f,f*1.5,.096,.061,0,pan)
+  ring(f*2,.037,pan,.04)
+  return
+ }
+ if(name==='metal'){
+  const high=k===4?177:398
+  layer(1,.28,1+.12*contact,0,pan)
+  ring(high*(1+.15*contact),.093,pan)
+  return
+ }
+ if(name==='catch'){
+  layer(k===4?1:5,.21,.85,0,pan)
+  wave(k===4?130:197,58,.105,.145,0,pan)
+  return
+ }
+ if(name==='return'){layer(1,.33,1.32,.19,pan);air(2100,210,.24,.26,0,-pan);return}
+ if(name==='gust'){wave(136-13*k,42,.29,.2,0,pan);air(820,133,.31,.32,0,-pan);return}
+ if(name==='compress'||name==='overload'||name==='rupture'){
+  layer(name==='rupture'?1:0,.46,.78,0,pan)
+  bassAt(.01,name==='overload'?74:103,.31,pan)
+  if(name==='compress')ring(294,.091,pan,.035)
+  return
+ }
+ if(name==='pulse'){
+  if(live.size<180)layer(k===4?5:+materials[k][3],.145,.87+.06*(contact%4),0,pan)
+  return
+ }
  if(Object.hasOwn(beasts,name)){
   const [kind,rate]=beasts[name]
   layer(kind,.34,rate,0,pan)
@@ -713,7 +794,7 @@ export function createSound(ctx){
  }
  if(/^skill[0-3]$/.test(name)){
   const slot=+name[5],at=contact??[.18,.26,.22,.48][slot]
-  impactVoice(k,slot,pan,at)
+  if(confirmed)impactVoice(k,slot,pan,at)
   if(powerCast(k,slot,pan,at))return
   if(k===21||k===20&&slot===3){
    layer(3,.26,.57+slot*.065,at,pan)
@@ -835,5 +916,5 @@ export function createSound(ctx){
  break}
  }
  }
- return {play,bus,motion,coast,levels(music,effects){musicBus.gain.setTargetAtTime(music,ctx.currentTime,.015);effectsBus.gain.setTargetAtTime(effects,ctx.currentTime,.015)},realm(id){world=terrain[id]?id:0},mute(v){if(v)coast();master.gain.setTargetAtTime(v?0:.86,ctx.currentTime,.009)}}
+ return {play,bus,motion,coast,track,reset,voices:()=>live.size,levels(music,effects){musicBus.gain.setTargetAtTime(music,ctx.currentTime,.015);effectsBus.gain.setTargetAtTime(effects,ctx.currentTime,.015)},realm(id){world=terrain[id]?id:0},mute(v){if(v)coast();master.gain.setTargetAtTime(v?0:.86,ctx.currentTime,.009)}}
 }
