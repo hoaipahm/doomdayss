@@ -48,6 +48,7 @@ jobs:
         with:
           name: release-verification
           path: |
+            dist/runner-03/slots.json
             dist/visual/
             dist/settings-*.png
             dist/station-*.png
@@ -64,9 +65,11 @@ jobs:
 
       - name: Prepare Pages artifact
         run: |
-          mkdir -p _site/v1
+          mkdir -p _site/v1 _site/v2
           cp Crownfall-Nexus.html _site/index.html
           cp Crownfall-Nexus.html _site/Crownfall-Nexus.html
+          cp Crownfall-Nexus.html _site/v2/index.html
+          cp Crownfall-Nexus.html _site/v2/Crownfall-Nexus.html
           cp .version-1/Crownfall-Nexus.html _site/v1/index.html
           cp .version-1/Crownfall-Nexus.html _site/v1/Crownfall-Nexus.html
           touch _site/.nojekyll
