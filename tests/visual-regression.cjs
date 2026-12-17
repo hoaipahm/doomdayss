@@ -30,7 +30,7 @@ window.visualProbe=(hero,slot,dark)=>{
    assert.ok(result.stats.finite&&!result.stats.overflow&&result.signature.some(n=>n>20),'Blank or invalid scene: '+name)
    const screenshot=await page.locator('#stage').screenshot({path:'dist/visual/'+name+'.png'})
    const file='tests/visual/'+name+'.json'
-   if(process.env.UPDATE_VISUALS==='1'){
+   if(process.env.UPDATE_VISUALS==='1'||process.env.UPDATE_VISUALS===name){
     fs.writeFileSync(file,JSON.stringify({viewport:[1000,760],signature:result.signature},null,2)+'\n')
     fs.writeFileSync('tests/visual/'+name+'.png',screenshot)
     console.log('Reference captured:',name)

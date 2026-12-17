@@ -941,7 +941,7 @@ function traitLabel(){
  case 2:return L('Tích điện ','Reactor ')+energy+' / 3'
  case 3:return L('Nộ ','Rage ')+energy+'/3'
  case 4:return L('Dẫn sét ','Conductors ')+energy+'/3'+(mastery.expires>elapsed?L(' · Q gọi búa',' · Q recall'):'')
- case 5:return mastery.ritual?'Darkhold · '+mastery.ritual.toFixed(1)+'s':mastery.corrupt?'Darkhold · '+Math.ceil(mastery.until-elapsed)+'s · '+mastery.souls+' ◈':L('Pháp ấn ','Seals ')+energy+'/6'+(mastery.exposed>elapsed?' · ◉':'')
+ case 5:return mastery.ritual?'Darkhold · '+mastery.ritual.toFixed(1)+'s':mastery.corrupt?'Darkhold · '+Math.ceil(mastery.until-elapsed)+'s · '+mastery.souls+' ◈':L('Pháp ấn ','Seals ')+energy+'/3'+(energy===3?L(' · Giữ R để hóa thân',' · Hold R to transform'):'')
  case 6:return L('Đá Vô cực ','Infinity ')+2*popcount(mastery.mask)+'/6 · '+['Q','E','F'].filter((_,j)=>!(mastery.mask&(1<<j))).join(' ')
  case 7:return (barrier?L('Nhật hoa +','Corona +')+barrier:'')+(mastery.feathers?L(' · Lông vũ ',' · Feathers ')+mastery.feathers:'')
  case 8:return L('Điềm ','Omens ')+energy+'/3  '+['←','↑','→'][omenLane()+1]
@@ -1027,7 +1027,51 @@ function checkPerfectDodge(kind,prevLane){
 function createMastery(){
  return {marks:0,mask:0,expires:0,exposed:0,stagger:0,vision:0,record:0,backup:true,stability:0,
   pounce:false,storedHit:0,feathers:0,anchor:0,shieldLane:0,growth:0,lastClaw:-10,corrupt:false,ritual:0,until:0,limit:0,drain:0,portal:0,mirror:0,
-  souls:0,soulTime:0,copiedWard:false,double:0,swapped:false,echoAt:0,echoPower:0,charged:false}
+  souls:0,soulTime:0,copiedWard:false,double:0,swapped:false,echoAt:0,echoPower:0,charged:false,
+  defense:0,pulses:[]}
+}
+// Combat-time jobs are reset with mastery on every run. Pausing freezes them.
+function queuePower(count,interval,power,type,fxKey,heal=0){
+ const corruption=player===5&&mastery.corrupt&&type===1?1.35:1
+ const bleed=['blade','snikt'].includes(fxKey)
+ const targets=bleed?events.filter(row=>row.at-scroll<=59&&row.bad.length).slice(0,player===13?3:rageLeft>0?2:1).map(row=>({row,lanes:row.bad.slice(),types:row.type.slice()})):null
+ mastery.pulses.push({left:count,next:elapsed+interval,interval,power:Math.round(power*relics.dmgMult*corruption),type,fxKey,heal,owner:player,dark:mastery.corrupt,targets,boss:warden,bossNumber:bossNum})
+}
+function tickPowerIdentity(){
+ const m=mastery
+ for(const job of m.pulses){
+  if(job.owner!==player||job.owner===5&&job.dark!==m.corrupt){job.left=0;continue}
+  while(job.left>0&&elapsed+1e-8>=job.next){
+   job.left--;job.next+=job.interval
+   const col=formColor(player,job.dark||player===20&&voidForm)
+   let dealtDamage=0,target=V(lane*2,1.3,-12)
+   if(warden>=0&&(!job.targets||job.boss===warden&&job.bossNumber===bossNum)){
+    target=bosses[warden].root.position.clone()
+    dealtDamage=hitBoss(dealt(Math.round(job.power*relics.bossDmgMult),job.type,warden),job.type,col)
+   }
+   // Periodic attacks follow living targets instead of a stale cast-time position.
+   const targets=job.targets?job.targets.filter(target=>events.includes(target.row)):events.filter(row=>row.at-scroll<=59&&row.bad.length).slice(0,2).map(row=>({row}))
+   for(const {row,lanes,types} of targets){
+    for(let j=row.bad.length-1;j>=0;j--){
+     if(lanes&&(lanes.indexOf(row.bad[j])<0||types[lanes.indexOf(row.bad[j])]!==row.type[j]))continue
+     const crater=row.type[j]==='strike'&&(row.bossKind===3||row.bossKind===6&&row.stone===0)
+     if(crater)continue
+     const amount=Math.round(job.power*(enemyStats[row.type[j]][2]===job.type?.91:1))
+     dealtDamage+=Math.min(row.lives[j],amount);row.lives[j]-=amount
+     target=V(row.bad[j]*2,1.2,scroll-row.at)
+     if(row.lives[j]<=0){
+      if(player===5&&m.corrupt&&row.type[j]!=='strike')feedDarkhold()
+      for(const values of [row.bad,row.lives,row.type])values.splice(j,1)
+      bounty+=Math.round(75*relics.bountyMult)
+     }
+    }
+   }
+   if(job.heal&&dealtDamage)recover(Math.round(dealtDamage*job.heal))
+   if(!job.targets&&![4,5,19].includes(player))fx.trigger(player,3,job.fxKey,col,x,1+Math.max(jumpLift,fly*3.47),target,[],scroll,energy)
+   fx.impact(target.x,target.y,target.z,col)
+  }
+ }
+ m.pulses=m.pulses.filter(job=>job.left>0)
 }
 let mastery=createMastery(),dreamDouble
 const popcount=mask=>(mask&1)+((mask>>1)&1)+((mask>>2)&1)
@@ -1082,7 +1126,7 @@ function feedDarkhold(){
  mastery.until=Math.min(mastery.limit,mastery.until+.5)
 }
 function mysticStrike(amount,origin,heal=false){
- const col=mastery.corrupt?0xad6dff:0xffb04b
+ const col=player===5?(mastery.corrupt?0xad6dff:0xff8a16):formColor(player,voidForm)
  let dealtDamage=0
  if(warden>=0){
   const pos=bosses[warden].root.position
@@ -1109,6 +1153,7 @@ function switchSorcery(corrupt){
  const m=mastery
  cancelHolds();bufferSkills.fill(0)
  m.corrupt=corrupt;m.mirror=m.ritual=m.portal=m.double=m.echoAt=m.souls=m.soulTime=m.drain=0
+ m.pulses=[]
  m.charged=m.swapped=m.copiedWard=false
  energy=barrier=armour=dash=0
  if(corrupt){
@@ -1147,7 +1192,7 @@ function tickSorcery(dt){
  if(m.double&&elapsed>=m.double){
   m.double=0
   fx.impact(m.anchor*2,1.46,0,0xa968ff,true)
-  mysticStrike(36,m.anchor)
+  mysticStrike(72,m.anchor)
  }
 }
 function cast(i,held=false){
@@ -1157,7 +1202,7 @@ function cast(i,held=false){
  if(doctor&&i===2&&(dark?m.double>elapsed&&!m.swapped:m.portal>elapsed)){
   const origin=lane
   lane=m.anchor;x=lane*2;lean=0;grace=Math.max(grace,.38)
-  if(dark){m.anchor=origin;m.swapped=true}else m.portal=0
+  if(dark){m.anchor=origin;m.swapped=true;m.double=0;mysticStrike(72,origin)}else m.portal=0
   burst(origin*2,1,0,21,3);burst(x,1,0,21,3)
   fx.impact(x,1,0,formColor(5,dark))
   effect('skill2',lane*.42,dark?22:5);display();return
@@ -1170,13 +1215,13 @@ function cast(i,held=false){
  const castOrigin=x,s={...activeKit(player,curVoid||dark)[i]},botCast=player===10&&bots>0&&!detonate
  const q=i===0,e=i===1,f=i===2,r=i===3
  if(doctor&&!dark&&r&&held){
-  if(energy<6||health<maxHP*.15){
-   message(energy<6?L('Cần đủ 6 Pháp Ấn','Requires 6 seals'):L('Cần ít nhất 15% HP','Requires at least 15% HP'),1)
+  if(energy<3||health<maxHP*.15){
+   message(energy<3?L('Cần đủ 3 Pháp Ấn','Requires 3 seals'):L('Cần ít nhất 15% HP','Requires at least 15% HP'),1)
    return
   }
-  energy=0;m.ritual=3;cancelHolds();bufferSkills.fill(0)
-  grace=Math.max(grace,3);m.portal=0
-  message(L('Đang mở Darkhold…','Opening the Darkhold…'),3)
+  energy=0;m.ritual=.65;cancelHolds();bufferSkills.fill(0)
+  grace=Math.max(grace,.65);m.portal=0
+  message(L('Đang mở Darkhold…','Opening the Darkhold…'),.65)
   effect('skill3',0,22,2.44);display();return
  }
  if(player===6&&r&&m.mask!==7){
@@ -1187,7 +1232,6 @@ function cast(i,held=false){
  const initialEnergy=energy
  let bonus=0,spellColor=formColor(player,curVoid||dark),extraRow=0
  const add=n=>energy=Math.min(3,energy+n)
- const shield=(value,time=3)=>{barrier+=value;armour=Math.max(armour,time)}
  const interrupt=duration=>{
   if(warden<0)return
   clearStrikes();m.stagger=elapsed+duration
@@ -1219,7 +1263,7 @@ function cast(i,held=false){
  case 2:
   if(q||f)add(1)
   if(q&&(held||flight>0)){extraRow=1;bonus=10;mark()}
-  if(e){if(energy)energy--;else{s.guard=12;s.heal=0}}
+  if(e){s.heal=energy?28:14;if(energy)energy--;mark()}
   if(r){bonus=energy*15+(marked?12:0);if(energy===3){s.crush=true;extraRow=2};energy=0}
   break
  case 3:
@@ -1243,18 +1287,20 @@ function cast(i,held=false){
   m.charged=q&&held
   if(dark){
    if(q){
-    if(held){s.power=130;s.crush=true}
+    if(held){s.power=170;s.crush=true}
+    queuePower(2,.32,held?28:19,1,'symphony')
     if(m.double>elapsed){
      m.echoAt=elapsed+.23
-     m.echoPower=Math.round(s.power*1.35*.6*relics.dmgMult)
+     m.echoPower=Math.round(s.power*1.35*.9*relics.dmgMult)
     }
    }
    if(e){
     m.souls=8;m.soulTime=elapsed+4;m.copiedWard=m.double>elapsed
+    queuePower(8,.5,m.copiedWard?30:16,1,'damned',.25)
    }
    if(f){
     m.anchor=lane===0?(events[0]?.safe||1):0
-    m.double=elapsed+5;m.swapped=false;grace=Math.max(grace,.78)
+    m.double=elapsed+6;m.swapped=false;grace=Math.max(grace,.78)
    }
    if(r){
     bonus=Math.min(170,Math.floor(m.until-elapsed)*10)
@@ -1263,17 +1309,19 @@ function cast(i,held=false){
   }else{
    if(q){
     if(held){s.power=76;s.crush=true;m.exposed=elapsed+3}
-    if(warden>=0)energy=Math.min(6,energy+1)
+    energy=Math.min(3,energy+1)
    }
+   if(e){energy=Math.min(3,energy+1);interrupt(1.8);slow=Math.max(slow,1.8)}
    if(f){
     const danger=events.find(row=>row.bad.length&&row.at-scroll<=speed()*1.6)
     m.anchor=lane;m.portal=elapsed+2
-    if(danger?.bad.includes(lane))energy=Math.min(6,energy+1)
+    energy=Math.min(3,energy+1)
     const safe=danger?.safe??events[0]?.safe??lane
     aimLane(safe===lane?lane===0?1:0:safe)
    }
    if(r){
     bonus=energy*15;energy=0;m.mirror=elapsed+4;mirrorTime=1.15
+    queuePower(8,.5,18+initialEnergy*3,1,'mirror')
     interrupt(4)
    }
   }
@@ -1287,7 +1335,7 @@ function cast(i,held=false){
    for(const stone of pair)stoneSeen.add(stone)
    if(stoneSeen.size===6&&!thanosStoneRun){thanosStoneRun=1;bumpAndToast({thanosCycles:1})}
    if(q){mark();bonus=12;extraRow=1}
-   if(e)s.transmute=true
+   if(e){s.transmute=true;interrupt(1);s.rows=3}
    if(f)aimLane(events[0]?.safe??lane)
   }else{
    m.mask=energy=0;bonus=marked?48:22;interrupt(1);s.rows=6
@@ -1295,10 +1343,11 @@ function cast(i,held=false){
   break
  case 7:
   if(q&&hasTarget)mark()
-  if(e&&health+s.heal>maxHP)shield(health+s.heal-maxHP,4)
+  if(e&&health+s.heal>maxHP)m.feathers=Math.min(3,m.feathers+1)
   if(f){m.feathers=1;m.mask=1<<(lane+1)}
   if(r){
-   if(barrier){bonus=barrier+14*m.feathers;extraRow=m.feathers;barrier=armour=0}
+   bonus=14*m.feathers;extraRow=m.feathers
+   queuePower(6,.5,12+m.feathers*4,2,'ray')
    if(marked)bonus+=17
    m.feathers=0
   }
@@ -1311,9 +1360,9 @@ function cast(i,held=false){
   break
  case 9:
   if(e){m.shieldLane=lane;m.growth=0}
-  if(f){bonus=Math.floor(barrier/2);extraRow=Math.floor(barrier/20);s.crush=true;armour=barrier=0;mark()}
+  if(f){bonus=m.defense>elapsed?24:12;extraRow=1;s.crush=true;mark()}
   if(q&&marked){bonus=20;extraRow=1}
-  if(r){bonus=m.marks*20;if(m.marks)interrupt(1.15);m.marks=0}
+  if(r){bonus=m.marks*20;if(m.marks)interrupt(1.15);cds[0]=Math.max(0,cds[0]-m.marks);cds[2]=Math.max(0,cds[2]-m.marks);queuePower(1,.65,24+m.marks*8,0,'quake');m.marks=0}
   break
  case 10:
   if(detonate){bots=0;s.bots=0;s.power=86;s.rows=3;s.fx='nova';s.crush=true;bonus=m.storedHit;m.storedHit=0}
@@ -1341,7 +1390,8 @@ function cast(i,held=false){
   break
  case 13:
   if(q||f)m.mask|=1<<(lane+1)
-  if(e&&m.mask){m.mask&=m.mask-1;s.guard+=18}
+  if(q)queuePower(3,.45,12,3,'blade')
+  if(e){interrupt(m.mask?2.4:1.8);slow=Math.max(slow,1.8);if(m.mask){m.mask&=m.mask-1;bonus=28}}
   energy=popcount(m.mask)
   if(r){
    bonus=energy*21;extraRow=energy
@@ -1352,8 +1402,8 @@ function cast(i,held=false){
  case 14:
   if(q&&hasTarget){mark();add(1)}
   if(f&&marked){add(1);bonus=18;extraRow=1}
-  if(e){if(energy){energy--;s.guard+=15}else s.heal=12}
-  if(r){bonus=energy*15;extraRow=energy;recover(7*energy);energy=0}
+  if(e){s.heal=energy?38:18;if(energy)energy--}
+  if(r){bonus=energy*15;extraRow=energy;recover(7*energy);energy=0;cds[2]=0}
   break
  case 15:
   if(q){extraRow=1;mark()}
@@ -1376,10 +1426,11 @@ function cast(i,held=false){
    mark()
    if(rageLeft>0){extraRow=1;if(Math.abs(elapsed-m.lastClaw-1.1)<.29)bonus+=21}
    m.lastClaw=elapsed
+   if(marked)queuePower(3,.45,rageLeft>0?15:9,0,'snikt')
   }
   if(e){regenLeft=4;regenTick=0;regenHeal=7;regenStep=1}
   if(f&&marked){bonus=22;cds[0]=0}
-  if(r){rageLeft=4;cds[0]=0;bonus=marked?24:0}
+  if(r){rageLeft=5;cds[0]=0;bonus=marked?24:0}
   break
  case 18:
   if(q)bonus+=energy*9
@@ -1394,7 +1445,7 @@ function cast(i,held=false){
  case 19:
   if(q&&energy>=2)extraRow=1
   if(q||f)add(1)
-  if(e&&energy){energy--;recover(18);spentUnits=1;recallTime=.52}
+  if(e){recover(energy?32:16);if(energy){energy--;spentUnits=1;recallTime=.52}}
   if(r){
    bonus=energy*(held?28:13);extraRow=energy
    if(held){spentUnits=energy;recallTime=1.25;energy=0}
@@ -1409,14 +1460,34 @@ function cast(i,held=false){
    message(curVoid?L('Bình minh','Dawn'):L('The Void thức tỉnh','Void unleashed'),1)
   }else if(curVoid){
    m.stability--
-   if(e&&marked){s.guard+=16;extraRow=1}
+   if(e){interrupt(1.2);if(marked){bonus+=16;extraRow=1}}
    if(q)mark()
    if(f&&marked){bonus=26;m.exposed=0}
   }else{
    if(q)mark()
+   if(e){s.heal=18;m.stability=Math.min(3,m.stability+1)}
    if(f&&marked){bonus=24;extraRow=1}
   }
   break
+ }
+ if(e){
+  if([1,4,9,11].includes(player))m.defense=elapsed+({1:1.4,4:1.1,9:3,11:3}[player])
+  if(player===8){dash=Math.max(dash,1.15);add(1)}
+  if(player===12){recover(28);energy=popcount(m.mask)}
+  if(player===16){add(1);interrupt(1.6);slow=Math.max(slow,1.6)}
+ }
+ if(r){
+  if(player===0)cds[2]=0
+  if(player===1){mark();cds[0]=cds[2]=0}
+  if(player===3)queuePower(3,.55,18+initialEnergy*4,0,'quake')
+  if(player===4)queuePower(10,.5,15+initialEnergy*4,1,'bolt')
+  if(player===8)queuePower(3,.6,15+initialEnergy*4,1,'mirror')
+  if(player===11)queuePower(6,.5,12+initialEnergy*3,1,'stare')
+  if(player===12&&initialEnergy===3)queuePower(3,.4,22,0,'crescent')
+  if(player===15){interrupt(2);queuePower(3,.35,15+initialEnergy*4,0,'waldo')}
+  if(player===16)queuePower(3,.65,18+initialEnergy*6,2,'emp')
+  if(player===18){energy=1;imageTime=5}
+  if(player===19&&!held)queuePower(10,.5,12+initialEnergy*4,2,'swarm')
  }
  if(r&&bonus>0)showText('+'+bonus+' · '+talent(player,curVoid||dark)[0],'#ffe9a4',true)
  if(r&&bonus>0)fx.impact(x,1.5,0,spellColor,true)
@@ -1477,7 +1548,7 @@ function cast(i,held=false){
  }
  if(s.transmute){
   result=left
-  if(['gate','wall','mimic'].includes(type)){result=0;shield(8)}
+  if(['gate','wall','mimic'].includes(type))result=0
  }
  if(player===3&&q&&type==='strike'&&!crater)result=0
  if(result<=0&&player===3&&!r){add(1);m.expires=elapsed+5}
@@ -1523,7 +1594,7 @@ function cast(i,held=false){
  const runCasts=uses[0]+uses[1]+uses[2]+uses[3]
  if(runCasts>=35)bumpAndToast({bestCastsRunMax:runCasts})
  U.fxColor.value.set(spellColor);U.fxLight.value.set(target.x,Math.max(-24,target.z),i===3?1.45:1.05,i===3?.55:.85)
- fx.trigger(player,i,s.fx,spellColor,castOrigin,1+Math.max(jumpLift,fly*3.47),target,contacts,scroll,initialEnergy,doctor&&held)
+ fx.trigger(player,i,s.fx,spellColor,castOrigin,1+Math.max(jumpLift,fly*3.47),target,contacts,scroll,initialEnergy,(doctor||player===19)&&held)
  const caption=$('caption');caption.textContent=detonate?L('Tự hủy Doombot','Doombot overload'):recall?L('Thu hồi Mjolnir','Recall Mjolnir'):skillText(player,i,curVoid||dark).name
  caption.getAnimations().forEach(v=>v.cancel())
  caption.animate([{opacity:0},{opacity:1,offset:.12},{opacity:1,offset:.59},{opacity:0}],{duration:i===3?1280:840})
@@ -1560,9 +1631,14 @@ function damage(type,boss=-1,stone=-1,slot=0){
  const elem=type==='strike'?kits[boss].skills[slot].type:enemyStats[type][2]
  if(type==='strike')raw=Math.round(raw*difficulty.damage*(slot===3?1.2:slot===2?.88:1))
  let points=dealt(raw,elem,player)
+ if(mastery.defense>elapsed){
+  if(player===1){stored=Math.min(34,stored+points);mastery.defense=0;registerPerfect('guard');return}
+  if(player===4){mastery.defense=0;energy=Math.min(3,energy+1);mysticStrike(Math.round(points*1.6),lane);registerPerfect('guard');return}
+  if(player===9)points=Math.max(1,Math.round(points*.35))
+  if(player===11){mysticStrike(16,lane);energy=Math.min(3,energy+1)}
+ }
  if(player===5&&mastery.corrupt&&mastery.souls&&mastery.soulTime>elapsed){
-  mastery.souls--
-  const absorbed=Math.min(points,24+(mastery.copiedWard?14:0))
+  const absorbed=Math.round(points*.5)
   points-=absorbed
   mysticStrike(Math.round(absorbed*1.35),lane,true)
   if(!points)return
@@ -1726,6 +1802,7 @@ function update(dt){
  const paceSpeed=speed()*trackDt*(slow>0&&!riding?.57:1)
  elapsed+=dt;scroll+=paceSpeed
  if(player===5&&!practiceEnd)tickSorcery(dt)
+ if(!practiceEnd)tickPowerIdentity()
  if(player===3&&energy&&mastery.expires<=elapsed){energy--;mastery.expires=elapsed+2}
  if(player===9&&armour>0&&lane===mastery.shieldLane){
   mastery.growth+=dt*9
@@ -2125,7 +2202,7 @@ function pressSkill(i,key){
  if(mode!=='play'||draftOpen||practiceEnd>0)return
  if(player===5&&(i===0||i===3&&!mastery.corrupt)||player===2&&i===0||player===3&&i===1||player===19&&i===3){
   if(cds[i]>.115)return
-  const delay=player===5?(i===3?1200:800):350
+  const delay=player===5?(i===3?450:650):350
   skills[i].style.setProperty('--hold',delay+'ms')
   holds.set(key,{i,start:performance.now(),delay})
   skills[i].classList.add('charging')

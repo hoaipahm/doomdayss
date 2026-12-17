@@ -73,12 +73,12 @@ export function darkhold(model){
   changes.forEach(apply=>apply(on))
  }
  model.ritual=(remaining,t,reduced=false)=>{
-  book.visible=remaining>0&&remaining<2.7
+  book.visible=remaining>0
   if(remaining>0){
-   const elapsed=3-remaining
-   const turn=Math.min(1,elapsed*2.55,remaining*2.55)
+   const elapsed=.65-remaining
+   const turn=Math.min(1,elapsed*12,remaining*12)
    const weight=turn*turn*(3-2*turn)
-   const read=Math.min(1,Math.max(0,(elapsed-.27)*2.2),remaining*2.7)
+   const read=Math.min(1,Math.max(0,elapsed*8),remaining*8)
    root.rotation.y+=(.42-root.rotation.y)*weight
    torso.rotation.x*=1-weight
    torso.rotation.y*=1-weight

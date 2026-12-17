@@ -1,5 +1,8 @@
 # Crownfall · Nexus
 
+Bộ kỹ năng hiện tại: [cơ chế mới của 20 tướng ngoài Doom](docs/ROSTER-REWORK.md).
+Các bảng kỹ năng và mô tả ảnh bên dưới ghi lại phiên bản trước bản cập nhật này.
+
 ## Điện Latveria
 
 Bấm biểu tượng Doom trên thanh công cụ để mở thiết lập đồ họa/âm thanh, hướng dẫn tương tác, tổng hiệu lực thánh vật, nhiệm vụ có thưởng và sao lưu dữ liệu. Bốn ảnh ngai vàng/thánh đường được nhúng trong bản HTML; bấm **Xem ảnh** để xem trọn từng ảnh. Có thể bắt đầu hướng dẫn từ **Học chơi / Cách chơi**.

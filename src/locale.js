@@ -15,11 +15,11 @@ const passive=[
  ['Arc reactor','Q and F charge three cells shared by E and R.'],
  ['Rage','Taking hits or smashing obstacles with Q or F builds up to three Rage.'],
  ['Stormcaller','Throw and recall the hammer for up to three storm charges.'],
- ['Mystic Mastery','Build 6 seals. Tap R for Mirror Dimension or hold R for 1.2s to open the Darkhold.'],
+ ['Mystic Mastery','Q/E/F build three seals. Hold R for 0.45s to open the Darkhold; tap R for Images of Ikonn.'],
  ['Stone cycle','Q, E and F light different pairs. Light all six to unlock R.'],
- ['Corona','Excess healing forms a 4s shield. Save it for R.'],
+ ['Solar feathers','Flight and lane changes gather feathers for a sustained eclipse.'],
  ['Omen','Follow the omen for Q. During E arrows show safe lanes.'],
- ['Battering ram','F spends shield to smash obstacles and create up to three faults.'],
+ ['Battering ram','E reduces damage. F smashes obstacles and creates faults for R.'],
  ['Rune legion','Collect five runes. Press R again while bots are active to detonate.']
 ]
 const tips=[
@@ -38,7 +38,8 @@ const tips=[
 export const role=i=>L(kits[i].role,roles[i])
 export function talent(i,alternate=false){
  const t=alternate&&(kits[i]?.darkTrait||kits[i]?.voidTrait)
- return t?L(t.slice(0,2),t.slice(2)):L(traits[i],passive[i])
+ const current=i===20?['Million Exploding Suns','Take 35% less damage. E heals 18 HP and builds up to three Stability.']:passive[i]
+ return t?L(t.slice(0,2),t.slice(2)):L(traits[i],current)
 }
 export const attack=i=>L(tips[i][0],data[i][1])
 export const hint=i=>L(data[i][6],tips[i][1])
@@ -98,7 +99,7 @@ export function skillText(hero,i,voidMode=false){
   const [vi,short,english]=vs.translation
   return {name:L(vi,vs.name),short:L(short,vs.short),text:L(vs.text,english),title:L(vi+' / '+vs.name,vs.name)}
  }
- const a=kits[hero].skills[i], [vi,short,english]=skills[4*hero+i]
+ const a=kits[hero].skills[i], [vi,short,english]=a.translation||skills[4*hero+i]
  return {name:L(vi,a.name),short:L(short,a.short),text:L(a.text,english),title:L(vi+' / '+a.name,a.name)}
 }
 export const helpEN=`<h2>Crownfall</h2>

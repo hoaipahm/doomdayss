@@ -3,6 +3,7 @@ import {castDetails} from './effects/cast-details.js'
 // keeps black ink, coloured glass and additive cores in submission order.
 import * as T from 'three'
 import {powerSignatures} from './effects/power-signatures.js'
+import {rosterSignatures} from './effects/roster-signatures.js'
 const {sin,cos,abs,max,min,sqrt,PI:P}=Math,D=2*P,cl=v=>min(1,max(0,v)),mix=(a,b,t)=>a+(b-a)*t
 const frac=x=>x-Math.floor(x),pulse=q=>sin(P*cl(q)),ease=x=>1-(1-cl(x))**3
 const sides=[-1,1],white=0xf3ffff,blue=0x56ceff,gold=0xffbd37,red=0xff3048,fire=0xff5515,night=0x0c0921,green=0x00c33e,doomInk=0x000000,doomRune=0x009e2c
@@ -1007,6 +1008,7 @@ ${emeraldGLSL}
  // All strokes share the existing dynamic buffers and depth ordering.
  const accentsForCast=castDetails({doomRune,add,mid,pol,path,line,loop,arc,glint,tri,shard,cell,crest,bolt,seal})
  const signature=powerSignatures({add,mid,pol,path,line,loop,arc,glint,tri,shard,bolt,mist})
+ const rosterSignature=rosterSignatures({add,mid,path,line,loop,arc,tri,bolt,mist,shard})
  // Mark the collision lane throughout wind-up; the leading edge arrives at contact.
  function hostile(id,slot,actor,x,phase,color,clock,primary,origin){
   const hand=j=>joint(actor.arms?.[j]?.center||actor.hand||actor.root)
@@ -1118,6 +1120,7 @@ ${emeraldGLSL}
     }
    }
    // Hero-specific silhouettes replace the generic burst and spell overlays.
+   if(rosterSignature({s,f,p,ground,aim,hand,studio,low}))return
    if(signature({s,f,p,ground,aim,hand,foot,chest,hammer,
     blade:rig?.blade?joint(rig.blade,0,1.1,0):null,studio,low,zoom,road}))return
    // A short contact burst for the remaining kits and wards.

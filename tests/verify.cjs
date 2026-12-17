@@ -106,25 +106,24 @@ window.sim={
  begin(0,6);cast(1);damage('brute');check(energy&&barrier>0,'counter');cast(0);check(energy,'counter retained');cast(2);cast(3);check(!energy,'counter spend')
  begin(1,6);cast(1);damage('wall');check(stored===28,'kinetic');cast(0);check(stored===28,'retain kinetic');cast(3);check(!stored,'consume')
  begin(2,6);step(1.6);cast(0,true);check(energy===1&&mastery.exposed>elapsed,'charged lock')
- cast(1);check(energy===0&&barrier===23,'allocate power')
+ cast(1);check(energy===0&&barrier===0,'allocate repair power without shield')
  begin(2,6);cast(0);cast(2);check(energy===2,'reactor');cast(3);check(!energy,'unibeam')
  begin(3,6);step(2);damage('wall');check(energy===1,'rage');cast(1,true);check(!energy,'rage healing')
  begin(4);cast(0);check(energy===1,'mjolnir');cast(0);check(energy===2&&!mastery.expires,'recall');cast(3);check(!energy,'storm')
  begin(5,6);step(1.61);cast(1)
- check(cds[1]===7&&barrier===45&&armour===3,'Seraphim')
- grace=0;damage('wall');check(energy===2&&mastery.stagger>elapsed,'perfect counter')
- cast(2);check(flight===1.6&&mastery.portal>elapsed,'portal')
+ check(cds[1]===5.5&&barrier===0&&energy===1&&mastery.stagger>elapsed,'Cyttorak bind')
+ cast(2);check(flight===3.2&&mastery.portal>elapsed,'portal')
  cast(2);check(!mastery.portal&&lane===mastery.anchor,'return through portal')
  const seals=energy;cast(0,true);check(energy===seals+1&&mastery.exposed>elapsed,'charged bolt')
  cast(3);check(!energy&&mastery.mirror>elapsed&&mastery.stagger>elapsed,'mirror dimension')
- begin(5);energy=5;cast(3,true);check(!mastery.ritual&&energy===5,'require six seals')
- energy=6;pressSkill(3,'r');holds.get('r').start-=1210;releaseSkill('r')
- check(mastery.ritual===3&&!energy,'open book')
- step(1);fx.begin(t,false,false);animateActors(.1);fx.finish()
+ begin(5);energy=2;cast(3,true);check(!mastery.ritual&&energy===2,'require three seals')
+ energy=3;pressSkill(3,'r');holds.get('r').start-=460;releaseSkill('r')
+ check(mastery.ritual===.65&&!energy,'open book')
+ step(.25);fx.begin(t,false,false);animateActors(.1);fx.finish()
  const book=hero.root.getObjectByName('Darkhold')
  check(book.visible&&book.position.z>.4&&hero.head.rotation.x>.22,'book in front, head lowered')
  check(mastery.ritual>0&&!hero.root.userData.corrupt,'ritual in progress')
- step(2.1);check(mastery.corrupt&&hero.root.userData.corrupt,'dark form')
+ step(.45);check(mastery.corrupt&&hero.root.userData.corrupt,'dark form')
  cast(2);const anchor=mastery.anchor
  cast(0,true);cast(1);check(mastery.echoAt&&mastery.copiedWard&&mastery.souls===8,'double cast')
  fx.begin(t,false,false);animateActors(.1);fx.finish()
@@ -142,7 +141,7 @@ window.sim={
  cast(3);check(!mastery.mask&&uses[3]===1,'snap consumed')
  check(events.reduce((n,e)=>n+e.bad.length,0)===2,'snap halves non-boss targets')
  begin(10,6);charge=5;cast(3);cast(3);check(!bots&&uses[3]===2,'early detonation')
- begin(7);cast(1);check(barrier===22,'sun')
+ begin(7);cast(1);check(barrier===0&&mastery.feathers===1,'solar feather without shield')
  cast(2);move(-1);move(1);check(mastery.feathers===2,'unique feather lanes')
  move(1);check(mastery.feathers===3,'third feather');cast(3);check(!barrier&&!mastery.feathers,'corona discharge')
  begin(8);lane=omenLane();cast(0);check(energy===2,'omens');cast(3);check(!energy,'tempest')
@@ -170,7 +169,7 @@ window.sim={
  const dest=events[0].safe;cast(2);check(lane===dest&&x===dest*2&&energy===1,'blink')
  begin(h,13);step(1.6);cast(1)
  let before=bossLife;cast(0);check(before-bossLife===dealt(50,1,13)&&energy===2,'double daggers')
- before=bossLife;cast(3);check(before-bossLife===dealt(125,3,13)&&!energy,'stories')
+ before=bossLife;cast(3);check(before-bossLife===dealt(125,3,13)&&energy===1,'stories leaves a decoy')
  const at=scroll,clock=bossTimer;step(1.45)
  check(scroll===at&&bossTimer===clock&&cds[3]<11,'time stop')
  step(.11);check(scroll>at&&bossTimer<clock,'time resume')
@@ -178,7 +177,7 @@ window.sim={
  }
  if(h===19){
  cast(0);cast(2);step(2.4);cast(0);check(energy===3,'drone assembly')
- health=maxHP-40;cast(1);check(health===maxHP-22&&energy===2&&barrier===26,'repair')
+ health=maxHP-40;cast(1);check(health===maxHP-8&&energy===2&&barrier===0,'drone repair')
  begin(h,13);step(1.6);health=1;energy=3;damage('brute')
  check(health===32&&!energy&&grace===1,'backup')
  const before=bossLife;energy=3;cast(3,true);check(before-bossLife===dealt(170,2,13)&&!energy,'imperative')
@@ -187,7 +186,7 @@ window.sim={
  if(h===16){
  cast(0);cast(1);const health0=health
  damage('wall')
- check(energy===2&&health===health0&&barrier<40,'block adds metal')
+ check(energy===2&&health<health0&&barrier===0,'polarity gathers metal without shield')
  step(2.65);cast(0);check(energy===3,'metal cap')
  const before=bossLife
  cast(3);check(!energy&&slow===2&&before-bossLife===dealt(134,2,13),'EMP burst')
@@ -207,8 +206,8 @@ window.sim={
  damage('wall');const wounded2=health
  step(3.84);check(health===wounded2,'passive delay '+[health,wounded2,restTime,regenTick])
  step(.25);check(health===wounded2+2,'passive recovery')
- cast(0);cast(3);check(cds[0]===0&&rageLeft===4,'rage refund')
- cast(0);check(cds[0]===1.1,'rage cooldown');step(4.1)
+ cast(0);cast(3);check(cds[0]===0&&rageLeft===5,'rage refund')
+ cast(0);check(cds[0]===1.1,'rage cooldown');step(5.1)
  cast(0);check(cds[0]===2.2&&!rageLeft,'rage expires')
  continue
  }
@@ -234,7 +233,7 @@ window.sim={
  check(!voidForm&&!hero.getVoid(),'sentry initial normal form')
  const bBefore=bossLife
  cast(0);check(bBefore-bossLife===dealt(42,2,13),'sentry solar beam')
- const hpMid=health;cast(1);check(barrier===45&&armour===3.5&&health===Math.min(maxHP,hpMid+18),'sentry rebuild')
+ const hpMid=health;cast(1);check(barrier===0&&health===Math.min(maxHP,hpMid+18)&&mastery.stability===1,'sentry rebuild')
  cast(2);check(flight===2.3&&bossLife===bBefore-dealt(42,2,13)-dealt(52,2,13),'sentry flight')
  cast(3);check(voidForm&&hero.getVoid()&&cds[3]===1.5&&cds[0]===0&&cds[1]===0&&cds[2]===0,'void transform + 1.5s CD + reset')
  health=maxHP-20

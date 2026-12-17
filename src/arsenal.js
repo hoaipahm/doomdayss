@@ -1,4 +1,5 @@
 import {night} from './midnight.js'
+import {refineRoster} from './hero-identities.js'
 // All values are game rules. Each power uses the same stats in the HUD and in combat.
 export const classes=['Vật lý','Phép','Năng lượng','Vũ trụ']
 export const typeColors=['#ffba75','#d6a9ff','#76eaff','#ffd76e']
@@ -81,6 +82,7 @@ kits[5].darkSkills=[
  skill('Incursion','Incursion',22,380,3,'incursion','Xóa vật cản, choáng 3 giây. Thêm 10 mỗi giây còn lại, tối đa 550. Trở về dạng thường.',{rows:99,crush:true,translation:['Va chạm đa vũ trụ','Va chạm','Clear the road and stun for 3s. +10 per second left, capped at 550. End corruption.']})
 ]
 kits[5].darkTrait=['Tha hóa','+35% phép · Mất 1,5% HP/giây. Hạ địch hồi máu, kéo dài 18 → 25 giây. Dưới 15% HP tự thoát.','Corruption','+35% spell power. Lose 1.5% HP/s. Kills heal and extend 18s to 25s. Revert below 15% HP.']
+refineRoster(kits)
 export const hpBoss=[185,208,228,264,288,310,375,292,312,330,295,...night.map(n=>n.boss)]
 export const icons={
  knives:'M6 34L12 26 8 22 18 27 33 5 14 21 17 23M7 6L19 16M25 22L34 32M27 33L34 26',
@@ -217,3 +219,7 @@ export const traits=[
 ]
 
 traits.push(...night.map(n=>n.trait.slice(0,2)))
+traits[5]=['Tinh thông huyền thuật','Q/E/F tích 3 ấn. Giữ R 0,45 giây để mở Darkhold; nhấn R gọi đoàn Ikonn.']
+traits[7]=['Lông vũ mặt trời','Bay và đổi làn tích ba lông vũ. R tiêu lông để gây nhật thực nhiều nhịp.']
+traits[9]=['Khối lượng bất khuất','E giảm sát thương; F phá tuyến để lại vết nứt cho R.']
+traits[20]=['Triệu mặt trời','Giảm 35% sát thương. E hồi 18 HP và tích tối đa ba điểm Ổn định.']

@@ -156,7 +156,8 @@ export function radiance(scene,studio=false){
  }
  function trigger(id,i,key,c,x,y,target,contacts=[],road=0,charges=3,charged=false){
  const [span,contact]=castBeat(id,i,id===20&&['voidHand','tendrils','shadowRift','solarDawn'].includes(key))
- const life=studio?1.91:span
+ const sustained=i===3&&(id===4||id===19&&!charged)
+ const life=studio?1.91:sustained?5:id===5&&i===3&&key==='mirror'?4:span
  if(spells.length>=8)spells.shift()
  const dark=id===5&&['symphony','damned','dreamwalk','incursion'].includes(key)
  // Bind the effect to the spell being cast, even if the form changes mid-flight.
@@ -525,7 +526,9 @@ export function radiance(scene,studio=false){
    const strength=1/Math.pow(max(1,spells.length),.46)
    detail.skill(s,px,py,strength,road)
    intensity=base*(s.id===10?(studio?.038:.095):(studio?.21:.41))*strength*(s.i===3?.77:1)
-   if(!hasPowerSignature(s.id)&&!s.dark&&s.id!==14&&s.id!==10&&s.key!=='magic')paint(s,px,py)
+   const bespokeDefense=s.i===1&&[1,4,5,6,8,9,11,12,13,14,16,19,20].includes(s.id)
+   const bespokeUltimate=s.i===3&&[5,7,11,15,16].includes(s.id)
+   if(!bespokeDefense&&!bespokeUltimate&&!hasPowerSignature(s.id)&&!s.dark&&s.id!==14&&s.id!==10&&s.key!=='magic')paint(s,px,py)
   }
  }
  intensity=base*.45
