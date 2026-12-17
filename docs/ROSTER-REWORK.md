@@ -1,3 +1,5 @@
+> Historical release notes. For Runner 03, see the [current roster matrix](../CROWNFALL_IMPLEMENTATION_STATUS.md). Strange now uses Winds of Watoomb. Dark Strange opens a rift.
+
 # Roster identity rework
 
 The rework applies to the 20 playable heroes other than Doctor Doom. Doom's kit,

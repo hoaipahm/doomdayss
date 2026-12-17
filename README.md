@@ -1,9 +1,21 @@
 # Crownfall · Nexus
 
+**[Chơi V2](https://hoaipahm.github.io/doomdayss/v2/)** · [Trang chính](https://hoaipahm.github.io/doomdayss/) · [Tải HTML V2](https://github.com/hoaipahm/doomdayss/raw/refs/heads/main/Crownfall-Nexus.html)
+
+V1 và V2 trên Pages dùng chung bộ nhớ của trình duyệt. Hãy xuất bản sao dữ liệu trong cài đặt trước khi chuyển phiên bản.
+
 **Version 1 (v1.0.0)** - [Play preserved V1](https://hoaipahm.github.io/doomdayss/v1/) | [Release and maintenance notes](docs/VERSION-1.md).
 
-Bộ kỹ năng hiện tại: [cơ chế mới của 20 tướng ngoài Doom](docs/ROSTER-REWORK.md).
-Các bảng kỹ năng và mô tả ảnh bên dưới ghi lại phiên bản trước bản cập nhật này.
+## Runner 03 · bản chạy cục bộ
+
+Mở [Crownfall-Nexus.html](Crownfall-Nexus.html) trong trình duyệt hỗ trợ WebGL 2. Vào **Tướng** để xem kỹ năng, chọn **Đấu tập** để thử với boss. Dùng A/D hoặc ←/→ đổi làn, Space hoặc ↑ để nhảy, S hoặc ↓ để trượt. Điện thoại hỗ trợ vuốt theo bốn hướng. Các phím Q, E, F, R cũng nhận 1–4. Nhấn P hoặc Esc để tạm dừng.
+
+- Strange tích tối đa ba ấn bằng Q/E/F. Chạm R để mở Cuồng phong Watoomb. Giữ R 0,45 giây khi đủ ấn và còn ít nhất 15% máu để bắt đầu nghi thức Darkhold dài 0,65 giây. Trong dạng tối, F neo khe, F lần nữa trở về khe. R chủ động dùng Incursion.
+- Sentry dùng E để tích Ổn định trước khi nhấn R. Void tiêu một điểm mỗi lần dùng Q/E/F. Trở về sớm bằng R để hồi máu. Nếu tiêu hết điểm, bạn tự trở về và không được hồi.
+- Doom nhặt năm Rune rồi dùng R, chặn bằng E trong đội hình để dự trữ lực. Q hoặc lần bấm R tiếp theo tiêu lực này. Nếu đợi quá mười giây, máy tự thu hồi.
+- Chọn chất lượng và giảm hiệu ứng trong cài đặt. Để dựng lại bản HTML, chạy `npm ci` rồi `npm run build`. Chạy `npm run check:syntax` và `npm test`. Đặt biến môi trường `CHROME` trỏ tới trình duyệt Chromium tương thích nếu chưa có trình duyệt Playwright.
+
+Xem [ma trận 92 ô](CROWNFALL_IMPLEMENTATION_STATUS.md), [cân bằng](docs/RUNNER-BALANCE.md), [kiểm thử và hiệu năng](docs/RUNNER-QA.md) và [màu gốc của Doom](docs/DOOM-BASELINE.md). Bản lưu V1 và các bảng chiêu lịch sử bên dưới mô tả phiên bản cũ.
 
 ## Điện Latveria
 
@@ -42,9 +54,9 @@ Mỗi chiêu có ba khung hình từ lúc lấy đà đến khi kết thúc. Cá
 ![The Void Bàn Tay Hư Vô](screenshots/07-sentry-void.jpg)
 *Sentry bay lơ lửng vĩnh viễn trên không với 2 trạng thái biến đổi qua R (12s hồi chiêu, hồi ngay Q/E/F): Dạng Thần Hoàng Kim giảm 35% sát thương nhận và phóng Tia Mặt Trời; The Void giơ bàn tay 5 ngón ép quái thường/vật cản thành vệt bóng dưới đất (+3 HP).*
 
-### Chiêu cuối 3D — Doctor Strange · Mirror Dimension
-![Doctor Strange Mirror Dimension](screenshots/08-strange-mirror.jpg)
-*Chiêu cuối Mirror Dimension với hai tầng mảnh gương không gian đa diện lồng ghép cùng pháp trận Eldritch.*
+### Chiêu cuối 3D — Doctor Strange · Winds of Watoomb
+![Doctor Strange gọi cuồng phong](tests/visual/strange-watoomb.png)
+*Bốn nhịp gió quét ba làn. Đòn kết giữ trục lúc nhả R.*
 
 ### Chọn tướng 3D — Doctor Doom
 ![Màn hình chọn tướng Doctor Doom](screenshots/03-hero-doctor-doom.jpg)
@@ -302,7 +314,7 @@ Swipe, tap either side, or use A/D to change lanes. Tap the four skill icons or 
 | F | Jet Flight | 4 giây | Bay 1,8 giây. Bay lại trên không sẽ kéo dài chuyến bay. Sét vẫn đánh trúng. |
 | R | Doombot Legion | 6 giây | Tốn 5 Rune. Hai bản sao tồn tại 10 giây, đặt lại ngay thời gian hồi của ba chiêu đầu, sau đó Q/E/F hồi trong 1 giây mỗi lần dùng. |
 
-R không tự tung các chiêu còn lại. Mỗi khi Doom dùng Q, E hay F, hai bản sao cùng bắn, cùng dựng khiên hoặc cùng bay. Khiên được làm mới, không cộng dồn vô hạn. Thời gian hồi 6 giây của R chạy ngay khi gọi quân. Không thể gọi chồng quân. Rune nhặt trong lúc phân thân vẫn tính điểm và chuỗi. Khi hai bản sao biến mất, có thể tích lại 5 Rune.
+R không tự tung các chiêu còn lại. Mỗi khi Doom dùng Q, E hay F, hai bản sao cùng bắn, cùng dựng khiên hoặc cùng bay. Khiên được làm mới, không cộng dồn vô hạn. Thời gian hồi 6 giây của R chạy ngay khi gọi quân. Không thể gọi chồng quân. Rune nhặt trong lúc phân thân vẫn tính điểm và chuỗi. Có thể tích tiếp 5 Rune khi máy còn hoạt động.
 
 Khi phân thân, boss chọn ngẫu nhiên một trong ba mục tiêu với xác suất bằng nhau. Dấu ngắm đỏ đánh dấu làn ở thời điểm khóa mục tiêu. Đòn nhắm bản sao không trừ máu Doom kể cả nếu đổi làn sau đó. Khi bị nhắm trực tiếp, Doom có thể né hoặc chắn. Hai quái cùng hàng nhắm hai mục tiêu khác nhau. Đòn đã đến quá gần (dưới khoảng 0,74 giây) giữ nguyên đường đánh. Tường và cổng là vật cản.
 
@@ -331,7 +343,7 @@ Chạy các lệnh từ thư mục gốc. Mã game nằm trong `src/`, mô hình
 
 Sau khi build, chạy `node tools/review-regent.cjs --oracle` để xuất 11 ảnh vào `dist/storm-oracle/review.html`. Bỏ `--oracle` để xem Solar Regent. Chạy `node tests/storm-oracle.cjs` để kiểm tra trục xoay và chuyển động của vòng phép.
 
-Chạy `node tools/roster.cjs` để dựng lại `dist/roster/index.html` từ cảnh 3D của game. Mỗi tướng có ảnh cận mặt, toàn thân và bốn thời điểm ra chiêu. The Void có hàng riêng. Nút dưới ảnh mở trực tiếp mô hình hoặc chiêu trong game. Ví dụ, `Crownfall-Nexus.html#hero-5-3` mở Mirror Dimension của Doctor Strange. Kéo trên mô hình để xem mặt sau áo choàng.
+Chạy `node tools/roster.cjs` để dựng lại `dist/roster/index.html` từ cảnh 3D của game. Mỗi tướng có ảnh cận mặt, toàn thân và bốn thời điểm ra chiêu. The Void có hàng riêng. Nút dưới ảnh mở trực tiếp mô hình hoặc chiêu trong game. Ví dụ, `Crownfall-Nexus.html#hero-5-3` mở Winds of Watoomb của Doctor Strange. Kéo trên mô hình để xem mặt sau áo choàng.
 
 Chạy `node tests/cast-details.cjs` để kiểm tra tư thế, chuyển động vải và giới hạn bộ đệm khi chồng bốn chiêu ở hai mức chi tiết trong trận và phòng trưng bày.
 
