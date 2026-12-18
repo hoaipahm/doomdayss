@@ -25,8 +25,11 @@ window.checkRide=()=>{
   count+=28
   damage('strike',4);check(barrier<30,'post ride damage')
   begin();cast(3);cast(2);tick(1,fps)
-  check(Math.abs(scroll-56.25)<1e-5&&slow>0,'R before F')
-  begin();cast(2);cast(3);tick(1,fps);check(Math.abs(scroll-56.25)<1e-5,'R after F')
+  check(Math.abs(scroll-56.25)<1e-5&&uses[3]===1&&energy===1,'R before F')
+  begin();cast(2);cast(3);tick(1,fps)
+  check(Math.abs(scroll-56.25)<1e-5&&uses[3]===1&&energy===0,'R after F')
+  begin();cast(0);cast(2);tick(.5,fps)
+  check(Math.abs(scroll-28.125)<1e-5&&slow>0,'Q slow does not affect ride speed')
   begin();cast(2);events=[threat(101.22),threat(101.27),threat(188)];nextRow=200
   tick(1.8-1/fps,fps);update(1/fps+.001)
   check(health===148,'missed protection at edge')
