@@ -78,7 +78,7 @@ export function selectOne(targets,order,marked=false){
 export function pulseRule(job,current){
  const {fxKey:key,axis,step,route,omen,anchor}=job
  let lane=axis,one=false,any=false
- if(key==='quake'&&job.owner===3||key==='emp')lane=current
+ if(key==='quake'&&job.owner===3)lane=current
  if(key==='bolt'||key==='swarm'||key==='waldo'||key==='damned'){
   lane=current;one=any=true
  }
@@ -96,5 +96,5 @@ export function pulseRule(job,current){
   order.splice(order.indexOf(anchor),1);order.splice(1,0,anchor)
  }
  if(key==='bolt')any=false
- return {lanes:key==='wind'||job.targets?tracks:any?order:key==='bolt'?order.filter(b=>Math.abs(b-lane)<=1):[lane],order,one}
+ return {lanes:key==='wind'||key==='emp'||job.targets?tracks:any?order:key==='bolt'?order.filter(b=>Math.abs(b-lane)<=1):[lane],order,one}
 }

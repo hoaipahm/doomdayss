@@ -1,3 +1,4 @@
+import {technique} from './heroes/techniques.js'
 import {contactPlan,pendingContact,crossedTargets} from './contact.js'
 import {throwWeapon,recallWeapon,advanceWeapon,placeWeapon} from './weapon-flight.js'
 import {mountVisitCounter} from './visits.js'
@@ -7,18 +8,18 @@ import {createUpgradeUI} from './upgrade-ui.js'
 import {createTraining} from './training.js'
 import {createSanctumEffects} from './sanctum-effects.js'
 import {recordVisit,abandonInterruptedRuns,trackMetric,trackRun,trackContract,rewardInfo,equipReward,completeTutorial} from './profile.js'
-import {doomInscription,emeraldWard} from './nova.js'
+import {palmFields,doomCircle,doomInscription,emeraldWard} from './nova.js'
 import {spellColors,spellAccents} from './radiance.js'
 import {createPostFX} from './postfx.js'
 import {cyclorama,stance,plantFeet} from './stage.js'
 import {fitCape,beginCapePass} from './tailor.js'
-import {perform,cadence,blendTraversal,runnerPose,reactToHit,chargePose} from './motion.js'
+import {channelWind,transferWeight,perform,cadence,blendTraversal,runnerPose,reactToHit,chargePose} from './motion.js'
 import {shieldModel,hammerModel} from './relics.js'
 import {masonry,surface} from './masonry.js'
 import {L,language,flip,zone,category,role,talent,attack,hint,skillText,helpEN} from './locale.js'
 import {saveRun,newEntry,clock,journal} from './journal.js'
 import {radiance} from './radiance.js'
-import {footLane,orderedLanes,landingLane,isHole,isLightning,isProjectile,isEnemy,members,removeMember,gather,bodyHit,roadTargets,selectOne,pulseRule} from './lanes.js'
+import {footLane,orderedLanes,landingLane,isHole,isLightning,isProjectile,isEnemy,isLight,members,removeMember,gather,bodyHit,roadTargets,selectOne,pulseRule} from './lanes.js'
 import {kits,profileIndex,profileFor,traits,worlds,icon,classes,typeColors,enemyStats,resist,hpBoss,dealt} from './arsenal.js'
 import {extraEnemy,healthDrop,overchargeDrop,surgeArch,monsterBar,realms,spellFX} from './realms.js'
 import {castBeat,poseTime} from './beats.js'
@@ -345,6 +346,49 @@ function effect(name,pan=0,k=0,contact,confirmed=true){
  sound.play(name,pan,dark?21:k,ac.currentTime,contact,undefined,confirmed)
 }
 let followX=0,strideClock=0,footfall=0,impactClock=10,actionAge=10,actionSpan=1,contactTime=.36
+let linkedKeys='',releaseCast=null
+function linkActive(){
+ return actionAge<=Math.min(1.65,actionSpan+.42)
+}
+function finisherReady(){
+ if(!linkActive()||linkedKeys.length<3)return false
+ const tail=linkedKeys.slice(-3)
+ return tail.includes('Q')&&tail.includes('E')&&tail.includes('F')
+}
+let contactAt=-1,contactForce=0
+const contactOrigin=V(0,0,0),previewOrigin=V(0,0,0)
+let contactTint=0xffffff
+function confirmImpact(pos,color,damage,opts,boss=false){
+ if(damage<=0)return
+ const slot=opts.slot??0
+ const force=clamp(.18+damage/108+(slot===3?.16:0))
+ const dark=opts.dark??(player===5&&mastery.corrupt)
+ const abyss=opts.abyss??(player===20&&voidForm)
+ fx.contact(pos.x,pos.y,pos.z+(boss?.35:0),color,force,player,slot,dark,abyss,boss?null:scroll)
+ // A multi-target strike gives one camera impulse, even across adjacent frames.
+ if(elapsed-contactAt>.13){
+  contactAt=elapsed
+  contactForce=force
+  contactOrigin.copy(pos)
+  contactTint=color
+ }else contactForce=Math.max(contactForce,force)
+}
+function followThrough(body,keys,phase){
+ if(reduced||keys.length<2||phase>=1)return
+ const rig=body.model||body
+ const previous=keys.at(-2),next=keys.at(-1)
+ const side=previous==='Q'||previous==='F'?1:-1
+ const transfer=Math.sin(Math.PI*clamp(phase/.34))**2
+ const drive=next==='R'?1.3:next==='E'?.65:1
+ const roll=side*transfer*drive
+ rig.torso.rotation.y+=roll*.21
+ rig.head.rotation.y-=roll*.14
+ rig.torso.rotation.z+=roll*.068
+ for(const {s,a,el} of rig.arms){
+  a.rotation.x+=s*roll*.18
+  el.rotation.x-=transfer*(s===side?.28:.12)
+ }
+}
 function soundStep(){
  if(!sound||quiet)return
  if(elapsed>=beatAt&&!freezeTime){
@@ -514,7 +558,7 @@ function legacyStrike(){
  return {root:p,pose(z,kind){
  bolt.visible=kind===0;storm.visible=kind===1;crush.visible=kind===2
  crush.position.y=.6+3*clamp((z-.44)/6)
- paint.color.set([0xff5424,0xa743f0,0xfa321a][kind])
+ paint.color.set([0xffc11d,0xa743f0,0xfa321a][kind])
  storm.rotation.y=worldTime*7;circle.rotation.z=worldTime*3;bolt.scale.x=bolt.scale.z=.11+(z<5?.9:.02);paint.opacity=.43+.13*Math.sin(worldTime*15)}}
 }
 function obstacle(){
@@ -569,7 +613,8 @@ function showObjects(){
  const b=e.bad[j],h=hazards[j],type=e.type[j],a=h[type],unit=members(e)[j]
  const pull=unit.pullAt===undefined?0:clamp(1-(elapsed-unit.pullAt)/.28)
  const drawX=2*b+(pull?2*(unit.from-b)*pull*pull:0)
- const flinch=unit.flash>elapsed?Math.sin(Math.PI*(unit.flash-elapsed)/.19):0
+ const flinch=!reduced&&unit.flash>elapsed?Math.sin(Math.PI*(unit.flash-elapsed)/.19):0
+ const recoil=flinch*(unit.kick||0)
  fx.feedback.marker(drawX,2.13,z,elapsed,unit,formColor(player,voidForm||mastery.corrupt),player)
  if(type==='strike'){
   fx.feedback.warning(e,b,z,reduced?0:t,bots&&e.locks?.[b]>0)
@@ -578,7 +623,9 @@ function showObjects(){
   fx.enemy('strike',2*b,1.1,z,worldTime,e.bossKind===6?stones[e.stone]:colors[e.bossKind])
  }
  if(h.mobs[type]){
- const m=h.mobs[type];m.root.visible=true;m.root.position.set(drawX,.13*flinch,z-.24*flinch);m.pose(worldTime,z,e.id+b);fx.enemy(type,drawX+m.core.position.x,m.core.position.y,z,e.id,m.hue)
+ const m=h.mobs[type];m.root.visible=true
+ m.root.position.set(drawX+.14*recoil,.17*flinch,z-.42*flinch)
+ m.pose(worldTime,z,e.id+b);fx.enemy(type,drawX+m.core.position.x,m.core.position.y,z,e.id,m.hue)
  h.bar.set(b*2,type==='crawler'?1.21:type==='mimic'?1.57:2.55,z,rowRatio(e,j));continue
  }
  if(type==='fiend')h.bar.set(b*2,2.15,z,rowRatio(e,j))
@@ -591,7 +638,7 @@ function showObjects(){
  if(type==='fiend'){
  const u=worldTime*3+e.id
  a.position.x+=.21*Math.sin(u);a.position.y+=.14*Math.sin(u*.93)
- a.rotation.z=.16*Math.sin(u);a.rotation.x=-.15+.23*clamp(1+z/7)
+ a.rotation.z=.16*Math.sin(u)-recoil*.41;a.rotation.x=-.15+.23*clamp(1+z/7)-.38*flinch
  h.enemy.pose(worldTime,clamp(1+z/7))
  fx.enemy(type,a.position.x,a.position.y,z,e.id,0xff622d)
  }
@@ -630,6 +677,24 @@ float s=.04+.11*pow(abs(sin(21.*normalV.y+tm*4.)),14.);
 gl_FragColor=vec4(hue,min(1.,1.16*e+s*.77));}`})
 const wardClock={value:0}
 const wardMap=dialMap(0,true)
+const floorRunes=canvasMap(512,c=>{
+ c.translate(256,256)
+ c.strokeStyle='#fff'
+ for(const radius of [153,159,228,233]){
+  c.lineWidth=radius===159?4:2
+  c.beginPath();c.arc(0,0,radius,0,tau);c.stroke()
+ }
+ for(let j=0;j<20;j++){
+  c.rotate(tau/20)
+  runePath(c,j,0,-193,3.13)
+  c.save();c.rotate(tau/40)
+  c.beginPath();c.moveTo(-3,-194);c.lineTo(0,-201);c.lineTo(3,-194);c.lineTo(0,-187);c.closePath();c.stroke()
+  c.restore()
+ }
+})
+const doomFloor=doomCircle(floorRunes,wardClock)
+scene.add(doomFloor)
+const combatFields=palmFields(scene,wardMap)
 const wardEngraving=dialMap(0,true)
 const engraving=wardEngraving.image.getContext('2d')
 engraving.lineWidth=7
@@ -847,6 +912,16 @@ function updateWeapon(){
   const hit=strikeTargets([t],power,type,color,{slot:0})
   if(!hit.first)return
   const point=hit.first
+  if(!back&&flight.ricochet){
+   const {delay,power:extra,coverage,pattern}=flight.ricochet
+   flight.ricochet=null
+   const next=targets(2,coverage,{enemies:true}).find(candidate=>
+    !flight.impacts.some(hit=>hit.target.unit===candidate.unit))
+   if(next){
+    queuePower(1,delay,extra,type,'technique',0,{axes:coverage,targets:[next.unit],slot:0,pattern,color})
+    fx.cue('perfect',point.x,point.y,point.z,color,delay)
+   }
+  }
   burst(point.x,point.y,point.z,flight.hammer?17:10,3.8)
   effect('metal',point.x*.35,player,back?2:t.index||0)
   if(flight.hammer)fx.echo('bolt',point,0xffb12f,scroll)
@@ -902,7 +977,7 @@ function animateActors(dt){
  }
  if(player===18)hero.imageLanes=mastery.images
  if(player>=18){hero.charges=energy;hero.spent=recallTime>0?spentUnits:0}
- hero.run(t,swing,lean,fly,lastSkill,amp,player===6?energy:Math.floor(t*2)%5,[4,5,7,8,14,20].includes(player)?progress:flightTime?1-flight/flightTime:0,dash,armour,energy,rageLeft,regenLeft,progress)
+ hero.run(t,swing,lean,fly,lastSkill,amp,player===6?energy:Math.floor(t*2)%5,[4,5,7,8,14,16,20].includes(player)?progress:flightTime?1-flight/flightTime:0,dash,armour,energy,rageLeft,regenLeft,progress)
  hero.root.rotation.y=(1-turn*turn*(3-2*turn))*Math.PI-lean*.19
  }
  if(tuck)(hero.model||hero).tuck(tuck)
@@ -915,8 +990,12 @@ function animateActors(dt){
   hero.torso.rotation.z+=lean*.087*load
   hero.bike.fit()
  }else perform(hero,player,t,swing,lean,fly,1-flight/flightTime,tuck,footfall,lastSkill,progress,reduced)
+ if(releaseCast&&!mastery.ritual)transferWeight(hero,player,lastSkill,progress,releaseCast.alternate,reduced)
+ if(!onBike()&&!mastery.ritual)followThrough(hero,linkedKeys,progress)
  if(!onBike()&&!mastery.ritual)runnerPose(hero,player,mastery,t,swing,lean,fly,tuck,amp,energy,voidForm,reduced)
  if(!onBike())blendTraversal(hero,player,slideLeft,impactClock,mastery.ritual,mastery.wind-elapsed,energy,reduced)
+ if(player===5&&lastSkill===3&&mastery.wind&&!mastery.ritual&&!mastery.corrupt)
+  channelWind(hero,elapsed-mastery.wind+2,reduced)
  if(mastery.caughtAt>0&&elapsed-mastery.caughtAt<.24){
   const recoil=Math.sin(Math.PI*(elapsed-mastery.caughtAt)/.24)
   const arm=hero.arms[player===4?0:1]
@@ -934,6 +1013,8 @@ function animateActors(dt){
  drawLocks(ay)
  spells.update(dt,x,ay)
  fx.animate(dt,x,ay,hero,scroll)
+ // The hand release follows the pose even when a projectile has its own clock.
+ if(releaseCast&&progress<.96)fx.releaseAtJoints(releaseCast,progress)
  fx.feedback.state(hero.model||hero,player,mastery,elapsed,t,x,ay,flight,dash,holdProgress,energy,perfTier>0||reduced,charging?.i)
  mastery.lane=currentLane()
  fx.feedback.body(hero.model||hero,player,mastery,elapsed,reduced?0:t,energy,stored,flight,lean,perfTier>0||reduced,voidForm)
@@ -948,6 +1029,14 @@ function animateActors(dt){
  const timeActive=player===5&&!mastery.corrupt&&mastery.vision>elapsed
  force.visible=(armour>0||timeActive)&&(player===5&&!mastery.corrupt||player===10);force.position.set(x,ay+1.095,0)
  wardClock.value=reduced?0:t
+ combatFields(hero.model||hero,player,wardClock.value,amp,mastery.corrupt,reduced)
+ doomFloor.visible=player===10
+ if(doomFloor.visible){
+  const heat=reduced?0:Math.max(amp,bots>0?.46:0,fly*.55)
+  doomFloor.position.set(x,ay+.085,0)
+  doomFloor.scale.setScalar(1.08+.19*heat)
+  doomFloor.userData.charge.value=heat
+ }
  shieldSurface.material=player===10?obsidianShell:shell
  shell.uniforms.hue.value.set(timeActive?0xff9d26:colors[player])
  sealShield.visible=player!==10
@@ -1087,14 +1176,14 @@ function traitLabel(){
  case 11:case 12:case 14:case 15:return L(kit.trait[0],kit.trait[2])+'  '+energy+' / 3'+(energy===3?'  ✦':'')
  case 18:return freezeTime>0?L('Dừng thời gian ','Time stop ')+freezeTime.toFixed(1)+'s':L('Ảo ảnh ','Doubles ')+energy+'/2'+(imageTime>0?' · '+imageTime.toFixed(1)+'s':'')
  case 19:return 'Drone '+energy+'/3'+(energy&&mastery.backup?L(' · Dự phòng',' · Backup'):'')
- case 16:return L('Thép ','Metal ')+energy+' / 3  ·  R +'+energy*15
+ case 16:return L('Thép ','Metal ')+energy+' / 3  ·  R +'+energy*22
  case 17:return [rageLeft>0?L('Cuồng nộ ','Rage ')+rageLeft.toFixed(1)+'s':'',regenLeft>0?L('Tái tạo ','Heal ')+regenLeft.toFixed(1)+'s':health<maxHP?restTime<3?L('Tự lành sau ','Regen in ')+(3-restTime).toFixed(1)+'s':'+2 HP/s':''].filter(Boolean).join('  ·  ')
  case 20:return (voidForm?'The Void  ·  ':'Sentry  ·  ')+L('Ổn định ','Control ')+mastery.stability+(voidForm?'':'/3')
  case 10:return bots>0?'Doombot  ·  '+bots.toFixed(1)+'s · +'+mastery.storedHit+' · '+charge+'/5':charge===5?L('Doombot sẵn sàng','Legion ready'):'Doombot  ·  '+charge+L('/5 Rune','/5 runes')
  }
 }
 function emitLandingShockwave(){
- strikeTargets(roadTargets(events,scroll,1,lanes,{range:32}),26,0,formColor(player,voidForm||mastery.corrupt))
+ strikeTargets(roadTargets(events,scroll,1,lanes,{range:32}),26,0,formColor(player,voidForm||mastery.corrupt),{relicDamage:true})
  fx.cue?.('relic',x,.2,0,formColor(player,voidForm||mastery.corrupt),.46)
 }
 function recordBossDefeatStats(defeated,wasPhase2,wasNoHit){
@@ -1190,6 +1279,7 @@ function strikeTargets(list,amount,type,color,opts={}){
  for(const t of list){
   const {boss,row,unit,b}=t
   const power=typeof amount==='function'?amount(t):amount
+  const skillDamage=opts.relicDamage?1:1.06
   const mark=opts.mark||0
   if(boss){
    if(warden<0||unit!==mastery.boss)continue
@@ -1205,7 +1295,7 @@ function strikeTargets(list,amount,type,color,opts={}){
    if(opts.breakArmor)unit.broken=elapsed+3
    const damage=relics.pierce?(resist[warden]===type?raw:Math.round(dealt(raw,type,warden)*1.24)):pierce?raw:dealt(raw,type,warden)
    if(t.marked)bled.push(unit)
-   actual+=hitBoss(damage,type,color)
+   actual+=hitBoss(Math.round(damage*skillDamage),type,color,opts)
    continue
   }
   const j=members(row).indexOf(unit)
@@ -1220,19 +1310,20 @@ function strikeTargets(list,amount,type,color,opts={}){
   if(opts.transmute&&!obstacle)continue
   if(enemy&&mark)unit.mark=elapsed+mark
   if(enemy&&opts.consumeMark)unit.mark=0
-  if(enemy&&opts.bind)unit.bind=elapsed+opts.bind
+  if(enemy&&opts.bind)unit.bind=Math.max(unit.bind||0,elapsed+opts.bind)
   if(enemy&&t.marked)bled.push(unit)
   if(opts.markOnly)continue
   if(!power&&!opts.transmute&&!hazard)continue
   const resisted=!opts.breakArmor&&!(unit.broken>elapsed)&&enemyStats[kind][2]===type
   if(opts.breakArmor)unit.broken=elapsed+3
   const destroy=hazard||opts.erase||opts.transmute||opts.clear||opts.snap||opts.smash&&obstacle
-  const taken=destroy?life:Math.min(life,Math.round(power*(resisted?.91:1)))
+  const taken=destroy?life:Math.min(life,Math.round(power*(resisted?.91:1)*skillDamage))
   if(enemy)actual+=taken
   row.lives[j]-=taken
   contacts.push({x:pos.x,z:pos.z,row:t.index})
   first??=pos
   unit.flash=elapsed+.19
+  unit.kick=(pos.x<x?-1:1)*clamp(taken/44)
   if(row.lives[j]>0){
    if(opts.pull!==undefined)gather(row,j,opts.pull,elapsed)
   }else{
@@ -1243,7 +1334,10 @@ function strikeTargets(list,amount,type,color,opts={}){
    bounty+=Math.round((opts.erase?95:75)*relics.bountyMult)
    if(opts.erase&&!hazard){erased++;voidFX.eraseShadow(pos.x,kind,pos.z)}
   }
-  if(!opts.erase)fx.impact(pos.x,pos.y,pos.z,color,kind==='brute')
+  if(!opts.erase){
+   if(enemy)confirmImpact(pos,color,taken,opts)
+   else fx.impact(pos.x,pos.y,pos.z,color)
+  }
  }
  if(erased){
   bumpAndToast({voidErased:erased})
@@ -1260,17 +1354,43 @@ function queuePower(count,interval,power,type,fxKey,heal=0,extra={}){
   power:Math.round(power*relics.dmgMult*corruption),type,fxKey,heal,owner:player,dark:m.corrupt,
   axis:currentLane(),turn:m.turn,anchor:m.rift>elapsed?m.anchor:null,omen:omenLane(),route:m.route.slice(),...extra})
 }
+function strikeTechnique(job){
+ const {pattern:p,color,slot}=job
+ const axes=p.follow?[currentLane()]:p.landingFlanks?lanes.filter(b=>b!==currentLane()):job.axes
+ let list=targets(job.targets?99:p.depth||2,axes,{enemies:!p.dispel&&!p.smash,dispel:p.dispel})
+ if(job.targets)list=list.filter(t=>job.targets.includes(t.unit))
+ if(p.minions)list=list.filter(t=>!t.boss)
+ if(p.light)list=list.filter(t=>!t.boss&&isLight(t.type))
+ if(p.marked)list=list.filter(t=>t.marked)
+ if(p.shotsOnly)list=list.filter(t=>t.type==='strike')
+ if(p.dispel&&!p.smash)list=list.filter(t=>t.boss||t.type==='strike'||isEnemy(t.type))
+ if(p.one)list=list.slice(0,1)
+ const {actual,first}=strikeTargets(list,job.power,job.type,color,{
+  slot,mark:p.mark,bind:p.bind,pull:p.pull,smash:p.smash,fault:p.fault,
+  pierce:p.shred,breakArmor:p.shred})
+ if(p.heal&&actual)recover(Math.round(actual*p.heal))
+ if(first){
+  effect('pulse',first.x*.28,activeVoice(),job.step)
+  fx.impact(first.x,first.y,first.z,color,slot===3)
+ }
+}
 function tickPowerIdentity(){
  const m=mastery
  if(!m.pulses.length)return
  for(const job of m.pulses){
   if(job.owner!==player||job.owner===5&&job.dark!==m.corrupt){job.left=0;continue}
   while(job.left>0&&elapsed+1e-8>=job.next){
+   if(job.pattern){
+    strikeTechnique(job)
+    job.step++;job.left--;job.next+=job.interval
+    continue
+   }
    const rule=pulseRule(job,currentLane()),key=job.fxKey
    const finish=key==='compress',land=key==='landing'
-   const col=finish?0xffbc49:key==='wind'?0x27dbce:key==='bolt'?0xffce52:job.dark?0x8219f0:formColor(player,voidForm)
+   const col=key==='overdrive'?job.color:finish?0xffbc49:key==='wind'?0x27dbce:key==='bolt'?0xffce52:job.dark?0x8219f0:formColor(player,voidForm)
    const opts={crush:finish||land,dispel:key==='wind',enemies:!finish&&!land&&key!=='wind',range:land?Math.max(4,speed()*.35):59}
-   let list=targets(job.targets?99:land?1:2,land?[currentLane()]:rule.lanes,opts)
+   const overdrive=key==='overdrive'
+   let list=targets(job.targets?99:land?1:2,overdrive?lanes:land?[currentLane()]:rule.lanes,opts)
    if(land&&warden>=0&&!list.some(t=>t.boss)&&bodyHit(bosses[warden].root.position.x,[currentLane()]))list.push({boss:true,type:'boss',unit:m.boss,b:currentLane()})
    if(job.targets)list=list.filter(t=>job.targets.includes(t.unit))
    if(rule.one){
@@ -1282,7 +1402,7 @@ function tickPowerIdentity(){
     if(marked)list=[marked]
    }
    const {actual,first}=strikeTargets(list,job.power,job.type,col,{
-    pull:key==='wind'?job.axis:undefined,rage:land,smash:land,slot:key==='damned'?1:job.targets?0:3})
+    pierce:overdrive,breakArmor:overdrive,pull:key==='wind'?job.axis:undefined,rage:land,smash:land,slot:key==='damned'?1:job.targets?0:3})
    if(job.heal&&actual)recover(Math.round(actual*job.heal))
    if(key==='damned')m.souls=Math.max(0,m.souls-1)
    if(finish||key==='wind'){
@@ -1290,7 +1410,8 @@ function tickPowerIdentity(){
     if(finish)fx.impact(job.axis*2,1,-8,col,true)
    }else if(first){
     effect('pulse',first.x*.28,activeVoice(),job.step)
-    if(!job.targets)fx.echo(key,first,col,scroll)
+    if(overdrive)fx.impact(first.x,first.y,first.z,col,true)
+    else if(!job.targets)fx.echo(key,first,col,scroll)
    }
    job.step++;job.left--;job.next+=job.interval
   }
@@ -1313,13 +1434,13 @@ function changeForm(dark){
  syncThemeHue(formColor(20,dark))
  refreshPowers(dark)
 }
-function hitBoss(points,type,spellColor){
+function hitBoss(points,type,spellColor,opts={}){
  if(warden<0||practiceEnd)return 0
  const pos=bosses[warden].root.position,actual=Math.min(bossLife,points)
  bossLife=Math.max(0,bossLife-points);hit=.42
  showText('−'+points+' '+category(type),typeColors[type])
  effect('bossHit',0,warden)
- fx.impact(pos.x,pos.y,pos.z+.35,spellColor)
+ confirmImpact(pos,spellColor,actual,opts,true)
  if(bossLife>0&&!bossPhase2&&bossLife<=bossMax*.5){
   bossPhase2=true;effect('enrage');fx.cue?.('enrage',pos.x,pos.y,pos.z,0xff2a48,.72)
   message(names[warden]+L(' · CUỒNG NỘ GIAI ĐOẠN 2!',' · PHASE 2 ENRAGED!'),1.5)
@@ -1426,7 +1547,11 @@ function cast(i,held=false){
   else m.portal=0
   burst(origin*2,1,0,21,3);burst(x,1,0,21,3)
   fx.impact(x,1,0,formColor(5,dark))
-  if(!dark)effect('skill2',lane*.42,5)
+  if(!dark){
+   const lift=Math.max(jumpLift,fly*3.47)
+   fx.trigger(5,2,'portal',formColor(5,false),origin*2,1+lift,new T.Vector3(x,1+lift,0))
+   effect('skill2',lane*.42,5)
+  }
   display();return
  }
  const detonate=player===10&&i===3&&bots>0
@@ -1477,20 +1602,26 @@ function cast(i,held=false){
   if(!q)effect('return',axis*.42,4)
   m.expires=0;add(1)
  }
+ const prior={marks:m.marks,feathers:m.feathers,nests:m.mask,images:m.images,stored,
+  guarding:m.defense>elapsed,catching:m.expires>elapsed,health}
+ let reactorLock,ricochet
+ const refund=(slot,seconds)=>{cds[slot]=Math.max(0,cds[slot]-seconds)}
  switch(player){
  case 0:
-  if(q){m.expires=elapsed+2.2;extraRow=1;if(energy)bonus=16}
-  if(f&&m.expires>elapsed){bonus=24;s.crush=true;addMark();m.expires=0;recallWeapon(m.weapon,elapsed,axes[0],[],0,s.type,spellColor)}
-  if(r&&energy){bonus=35;boost=23;extraRow=2;interrupt(.9);energy=0}
+  if(q){m.expires=elapsed+2.2;extraRow=1;if(energy){bonus=16;extraRow=2}}
+  if(e)refund(2,1.5)
+  if(f&&m.expires>elapsed){bonus=24;s.shred=true;s.root=1.2;s.crush=true;addMark();m.expires=0;recallWeapon(m.weapon,elapsed,axes[0],[],0,s.type,spellColor)}
+  if(r&&energy){axes=lanes;bonus=35;boost=23;extraRow=2;interrupt(.9);energy=0}
   break
  case 1:
-  if(q)addMark()
-  if(f){boost=18;if(m.pounce){m.pounce=false;s.cd=.48}}
+  if(q){addMark();boost=12}
+  if(e){refund(0,1);refund(2,1)}
+  if(f){boost=18;s.root=1.3;if(m.pounce){m.pounce=false;s.cd=.48}}
   if(r){
    const prey=chosen()
    if(prey)axes=[prey.b]
    bonus=stored;boost=18;extraRow=Math.ceil(stored/12)
-   if(stored>=28)bumpAndToast({pantherFullNukes:1})
+   if(stored>=28){axes=lanes;s.shred=true;bumpAndToast({pantherFullNukes:1})}
    if(stored)slow=Math.max(slow,1.15)
    stored=0
   }
@@ -1498,29 +1629,35 @@ function cast(i,held=false){
  case 2:
   if(q||f)add(1)
   if(q&&(held||flight>0)){extraRow=1;bonus=10;addMark()}
+  if(q)bonus+=6*initialEnergy
+  if(f)cds[0]=0
   if(e){
+   if(energy)refund(2,2)
    s.heal=energy?28:14;if(energy)energy--
    const order=orderedLanes(axis,m.turn)
    const lock=selectOne(targets(3,order,{enemies:true}),order)
+   reactorLock=lock
    if(lock)strikeTargets([lock],0,s.type,spellColor,{mark:5,markOnly:true})
   }
-  if(r){bonus=energy*15;boost=12;if(energy===3){s.crush=true;extraRow=2}energy=0}
+  if(r){bonus=energy*15;boost=12;if(energy===3){axes=lanes;s.shred=true;s.crush=true;extraRow=2}energy=0}
   break
  case 3:
-  if(q){extraRow=1;s.crush=true;if(axis!==toward)axes.push(toward)}
-  if(e){if(held&&energy){energy--;s.heal=47}else s.heal=18}
-  if(f){queuePower(1,s.fly*relics.airMult,s.power,s.type,'landing');s.power=0}
-  if(r){bonus=energy*20;extraRow=energy;if(energy===3)interrupt(1.25);energy=0}
+  if(q){extraRow=1;s.crush=true;if(energy>=2)axes=lanes;else if(axis!==toward)axes.push(toward)}
+  if(e){if(held&&energy){energy--;cds[2]=0;s.heal=47}else s.heal=18}
+  if(f){queuePower(1,s.fly*relics.airMult,s.power+energy*12,s.type,'landing');s.power=0}
+  if(r){bonus=energy*20;extraRow=energy;if(energy===3){axes=lanes;s.crush=true;interrupt(1.25)};energy=0}
   break
  case 4:
   if(q){
    if(recall){s.power=0;hammerReturn()}
-   else{m.expires=elapsed+2.4;add(1)}
+   else{if(flight>0){bonus=18;extraRow=1}m.expires=elapsed+2.4;add(1)}
   }
+  if(e)refund(2,2.4)
+  if(f&&energy){bonus=energy*8;s.dispel=true}
   if((e||f)&&m.expires>elapsed){
    hammerReturn()
   }
-  if(r){bonus=energy*19;extraRow=energy;if(energy)interrupt(.9);energy=0}
+  if(r){if(energy===3){axes=lanes;s.shred=true}bonus=energy*19;extraRow=energy;if(energy)interrupt(.9);energy=0}
   break
  case 5:
   m.charged=q&&held
@@ -1569,33 +1706,36 @@ function cast(i,held=false){
    energy=pair[1]
    for(const stone of pair)stoneSeen.add(stone)
    if(stoneSeen.size===6&&!thanosStoneRun){thanosStoneRun=1;bumpAndToast({thanosCycles:1})}
-   if(q){addMark();bonus=12;extraRow=1}
-   if(e){s.transmute=true;interrupt(1);s.rows=3;axes=lanes}
-   if(f)safeMove()
+   if(q){addMark();s.root=1.4;bonus=12;extraRow=1}
+   if(e){recover(15);s.transmute=true;interrupt(1);s.rows=3;axes=lanes}
+   if(f){safeMove();m.vision=elapsed+4;s.dispel=true}
   }else{
-   m.mask=energy=0;bonus=22;boost=26;interrupt(1);s.rows=6;axes=lanes
+   cds[0]=cds[1]=cds[2]=0;m.mask=energy=0;bonus=22;boost=26;interrupt(1);s.rows=6;axes=lanes
   }
   break
  case 7:
-  if(q)addMark()
+  if(q){bonus=m.feathers*9;addMark()}
+  if(e)refund(2,2)
   if(e&&health+s.heal>maxHP)m.feathers=Math.min(3,m.feathers+1)
-  if(f){m.feathers=1;m.mask=1<<(axis+1);m.route=[axis];m.lastCenter=axis}
+  if(f){s.dispel=true;m.feathers=Math.min(3,m.feathers+1);m.mask=1<<(axis+1);m.route=[axis];m.lastCenter=axis}
   if(r){
+   if(m.feathers===3){axes=lanes;s.shred=true}
    bonus=14*m.feathers;extraRow=m.feathers;boost=17
    queuePower(6,.5,12+m.feathers*4,2,'ray')
    m.feathers=0;m.route=[];m.mask=0
   }
   break
  case 8:
-  if(q)add(axis===omenLane()?2:1)
-  if(e)m.vision=elapsed+4
-  if(f&&energy){bonus=30;extraRow=1}
-  if(r){bonus=energy*16;if(energy===3)interrupt(1);energy=0}
+  if(q){const predicted=axis===omenLane();add(predicted?2:1);if(predicted){extraRow=2;s.root=1.5}}
+  if(e){m.vision=elapsed+4;cds[0]=0}
+  if(f&&energy){axes=[...new Set([axis,omenLane()])];bonus=30;extraRow=1}
+  if(r){bonus=energy*16;if(energy===3){axes=lanes;s.dispel=true;interrupt(1)};energy=0}
   break
  case 9:
-  if(f){bonus=m.defense>elapsed?24:12;extraRow=1;s.crush=true;addMark()}
-  if(q){boost=20;if(marked)extraRow=1}
-  if(r){bonus=m.marks*20;if(m.marks)interrupt(1.15);cds[0]=Math.max(0,cds[0]-m.marks);cds[2]=Math.max(0,cds[2]-m.marks);queuePower(1,.65,24+m.marks*8,0,'quake');m.marks=0}
+  if(e)refund(2,2.5)
+  if(f){s.root=1.6;bonus=m.defense>elapsed?24:12;extraRow=1;s.crush=true;addMark()}
+  if(q){s.shred=true;boost=20;if(marked)extraRow=1}
+  if(r){bonus=m.marks*20;if(m.marks){axes=lanes;s.crush=true;interrupt(1.15)};cds[0]=Math.max(0,cds[0]-m.marks);cds[2]=Math.max(0,cds[2]-m.marks);queuePower(1,.65,24+m.marks*8,0,'quake');m.marks=0}
   break
  case 10:
   if(detonate){
@@ -1606,11 +1746,13 @@ function cast(i,held=false){
   if(f&&botCast)safeMove()
   break
  case 11:
-  if(f)add(1)
-  if(q){slow=Math.max(slow,1);addMark()}
+  if(f){s.crush=true;bonus=energy*8;add(1)}
+  if(e){s.shred=true;refund(0,1.5)}
+  if(q){s.root=1.6;slow=Math.max(slow,1);addMark()}
   if(r){
    bonus=energy*16
    if(energy===3){
+    axes=lanes;s.shred=true
     if(warden===19||warden===2){s.crush=true;extraRow=1}
     else interrupt(.8)
    }
@@ -1619,75 +1761,93 @@ function cast(i,held=false){
   break
  case 12:
   if(!r){m.mask|=1<<i;energy=popcount(m.mask)}
-  if(q)addMark()
-  if(f){boost=18;if(marked)extraRow=1}
+  if(q){boost=14;addMark()}
+  if(e&&energy>=2)cds[2]=0
+  if(f){boost=18;if(marked){extraRow=1;s.shred=true}}
   if(r){
-   if(energy===3){bumpAndToast({moonFullCasts:1});recover(24);cds[0]=0;bonus=42;interrupt(.7)}
+   if(energy===3){axes=lanes;s.dispel=true;bumpAndToast({moonFullCasts:1});recover(24);cds[0]=0;bonus=42;interrupt(.7)}
    m.mask=energy=0
   }
   break
  case 13:
+  if(q&&(m.mask&(1<<(axis+1)))){bonus=18;s.shred=true}
+  if(f){axes=lanes.filter(b=>b===axis||m.mask&(1<<(b+1)));s.root=1}
   if(q||f)m.mask|=1<<(axis+1)
   if(e){
    interrupt(m.mask?2.4:1.8);slow=Math.max(slow,1.8)
    const nest=orderedLanes(axis,m.turn).find(b=>m.mask&(1<<(b+1)))
-   if(nest!==undefined){m.mask&=~(1<<(nest+1));bonus=28}
+   if(nest!==undefined){axes=[...new Set([axis,nest])];s.shred=true;m.mask&=~(1<<(nest+1));bonus=28}
   }
   energy=popcount(m.mask)
   if(r){
    axes=lanes.filter(b=>b===axis||m.mask&(1<<(b+1)))
    bonus=energy*21;extraRow=energy
-   if(energy===3)interrupt(1.1)
+   if(energy===3){cds[0]=cds[1]=cds[2]=0;interrupt(1.1)}
    m.mask=energy=0
   }
   break
  case 14:
-  if(q)addMark()
-  if(f)boost=18
-  if(e){s.heal=energy?38:18;if(energy)energy--}
-  if(r){bonus=energy*15;extraRow=energy;recover(7*energy);energy=0;cds[2]=0}
+  if(q){boost=energy*7;addMark()}
+  if(f){s.shred=true;boost=18}
+  if(e){s.heal=energy?38:18;if(energy){energy--;cds[0]=0}}
+  if(r){if(energy>=2){axes=lanes;s.root=2}bonus=energy*15;extraRow=energy;recover(7*energy);energy=0;cds[2]=0}
   break
  case 15:
-  if(q){extraRow=1;addMark()}
-  if(e){m.vision=elapsed+3;m.sense=elapsed+1.5}
-  if(f){boost=15;m.lastCenter=axis;m.swingAxis=axis}
+  if(q){s.root=1.5;extraRow=1;addMark()}
+  if(e){refund(2,2);m.vision=elapsed+3;m.sense=elapsed+1.5}
+  if(f){s.dispel=true;bonus=energy*7;boost=15;m.lastCenter=axis;m.swingAxis=axis}
   if(r){
    bonus=16*energy;extraRow=energy
+   if(energy===3){axes=lanes;s.shred=true}
    if(flight>0){cds[0]=0;bumpAndToast({spideyAirResets:1})}
    energy=0
   }
   break
  case 16:
-  if(r){bonus=15*energy;if(warden===19||warden===2)interrupt(1.3);energy=0}
+  if(q){
+   bonus=6*energy
+   if(flight>0)extraRow=1
+  }
+  if(e){interrupt(1.8);slow=Math.max(slow,1.8)}
+  if(r){
+   axes=lanes
+   bonus=22*energy
+   if([2,9,19].includes(warden))interrupt(2)
+   energy=0
+  }
   break
  case 17:
   if(q){
+   if(marked)s.shred=true
    boost=13;addMark()
    if(rageLeft>0){extraRow=1;if(Math.abs(elapsed-m.lastClaw-1.1)<=.29)bonus+=21}
    m.lastClaw=elapsed
   }
-  if(e){regenLeft=4;regenTick=0;regenHeal=7;regenStep=1}
-  if(f)boost=22
-  if(r){m.frenzy=elapsed+5;rageLeft=5;cds[0]=0;boost=24;m.lastClaw=-10}
+  if(e){refund(2,2);regenLeft=4;regenTick=0;regenHeal=7;regenStep=1}
+  if(f){boost=22;s.root=1.2;if(rageLeft>0)bonus=18}
+  if(r){cds[2]=0;s.shred=true;m.frenzy=elapsed+5;rageLeft=5;cds[0]=0;boost=24;m.lastClaw=-10}
   break
  case 18:
-  if(q)bonus+=energy*9
-  if(e){energy=2;imageTime=5;m.images=lanes.filter(b=>b!==axis);m.anchor=axis}
+  if(q){axes=[...new Set([axis,...m.images])];bonus+=energy*9}
+  if(e){cds[0]=0;energy=2;imageTime=5;m.images=lanes.filter(b=>b!==axis);m.anchor=axis}
   if(f){
    const dest=m.images.find(b=>b===toward&&b!==axis)
    if(dest!==undefined)aimLane(dest)
    else safeMove()
+   axes=[...new Set([axis,lane])];s.root=1.4
    m.anchor=axis;energy=Math.min(2,energy+1);imageTime=5
    m.images=[...new Set([axis,...m.images,...lanes])].filter(b=>b!==lane).slice(0,energy)
   }
-  if(r){m.weave=elapsed+1.5;bonus=energy*20+m.record;spentUnits=energy;recallTime=.62;imageTime=energy=m.record=0;freezeTime=1.5;m.images=[]}
+  if(r){if(energy===2){axes=lanes;s.shred=true}m.weave=elapsed+1.5;bonus=energy*20+m.record;spentUnits=energy;recallTime=.62;imageTime=energy=m.record=0;freezeTime=1.5;m.images=[]}
   break
  case 19:
-  if(q&&energy>=2)extraRow=1
+  if(q&&energy>=2){extraRow=1;s.shred=true}
+  if(f&&energy){s.dispel=true;bonus=10*energy}
   if(q||f)add(1)
-  if(e){recover(energy?32:16);if(energy){energy--;spentUnits=1;recallTime=.52}}
+  if(e){recover(energy?32:16);if(energy){cds[0]=0;energy--;spentUnits=1;recallTime=.52}}
   if(r){
    bonus=energy*(held?28:13);extraRow=energy
+   if(energy===3){axes=lanes;if(held)interrupt(1.8);else s.shred=true}
    if(held){spentUnits=energy;recallTime=1.25;energy=0}
   }
   break
@@ -1714,11 +1874,24 @@ function cast(i,held=false){
   }
   break
  }
+ if(![5,10,16,20].includes(player)){
+  technique(player,i,{...prior,axis,lanes,axes,stock:initialEnergy,flight,marked,recall,held,
+   omen:omenLane(),maxHP,regen:regenLeft>0,furious:rageLeft>0,lock:reactorLock,airMult:relics.airMult,
+   order:orderedLanes(axis,m.turn),skill:s,
+   pulse(delay,power,coverage,pattern){
+    if(!coverage.length)return
+    if(pattern.ricochet){
+     ricochet={delay,power,coverage,pattern}
+     return
+    }
+    queuePower(pattern.count||1,pattern.interval||delay,power,s.type,'technique',0,{
+     axes:[...new Set(coverage)],pattern,targets:pattern.targets,delay,slot:i,color:spellColor})
+   }})
+ }
  if(e){
   if([1,4,9,11].includes(player))m.defense=elapsed+({1:1.4,4:1.1,9:3,11:3}[player])
   if(player===8){dash=Math.max(dash,1.15);add(1)}
   if(player===12){recover(28);energy=popcount(m.mask)}
-  if(player===16){add(1);interrupt(1.6);slow=Math.max(slow,1.6)}
  }
  if(r){
   if(player===0)cds[2]=0
@@ -1729,7 +1902,7 @@ function cast(i,held=false){
   if(player===11)queuePower(6,.5,12+initialEnergy*3,1,'stare')
   if(player===12&&initialEnergy===3)queuePower(3,.4,22,0,'crescent')
   if(player===15){interrupt(2);queuePower(3,.35,15+initialEnergy*4,0,'waldo')}
-  if(player===16)queuePower(3,.65,18+initialEnergy*6,2,'emp')
+  if(player===16)queuePower(2,.58,28+initialEnergy*8,2,'emp')
   if(player===19&&!held)queuePower(10,.5,12+initialEnergy*4,2,'swarm')
  }
  if(r&&bonus>0)showText('+'+bonus+' · '+talent(player,curVoid||dark)[0],'#ffe9a4',true)
@@ -1775,7 +1948,7 @@ function cast(i,held=false){
   const snap=player===6&&r
   const wind=doctor&&!dark&&r
   const depth=(s.rows||1)+extraRow
-  let list=targets(depth,axes,{crush,dispel:player===3&&q||wind,bounce:player===0&&q,turn:m.turn})
+  let list=targets(depth,axes,{crush,dispel:s.dispel||player===3&&q||wind,bounce:player===0&&q,turn:m.turn})
   if(snap){
    let n=0
    list=list.filter(t=>t.boss||t.type!=='strike'&&++n%2===0)
@@ -1784,17 +1957,18 @@ function cast(i,held=false){
   if(thrown){
    const turnDepth=player===4?Math.max(16,...targets(2,lanes).map(t=>t.distance+2)):16
    m.weapon=throwWeapon(elapsed,axis,player===4,list,raw,s.type,spellColor,turnDepth)
+   m.weapon.ricochet=ricochet
    confirmed=false
    target.set(axis*2,1.3,-m.weapon.depth)
   }
   if(wind)target=V(axis*2,1.6,-16)
   if(s.transmute)interruptBoss(stop)
-  const bind=doctor&&e&&!dark||player===13&&e?1.8:player===15&&r?2:player===16&&e?1.6:0
+  const bind=e&&(doctor&&!dark||player===13||player===16)?1.8:player===15&&r?2:0
   const opts={
-   mark:markTime,consumeMark:player===20&&curVoid&&f,
-   interrupt:s.transmute?0:stop,bind,slot:i,erase,snap,siphon:player===20&&(curVoid?q:r),
+   mark:markTime,consumeMark:player===20&&curVoid&&f,dark,abyss:curVoid,
+   interrupt:s.transmute?0:stop,bind:s.root||bind,slot:i,erase,snap,siphon:player===20&&(curVoid?q:r),
    transmute:s.transmute,clear:doctor&&dark&&r,pull:wind?axis:undefined,
-   pierce:doctor&&q&&held||botCast&&q,breakArmor:doctor&&q&&held,hunt:q||f,
+   pierce:s.shred||doctor&&q&&held||botCast&&q||player===16&&q&&flight>0,breakArmor:s.shred||doctor&&q&&held,hunt:q||f,
    rage:player===3&&q,smash:player===3&&q,fault:player===9&&f}
   const plan=contactPlan(player,i,s.fx)
   if(plan){
@@ -1821,22 +1995,34 @@ function cast(i,held=false){
  for(let j=0;j<2;j++)burst(clones[j].root.position.x,1.16,-.88,10,2)
  tone(720,.25,.11,240,.075)
  }
- actionAge=0;[actionSpan,contactTime]=castBeat(player,i,curVoid);lastSkill=i;gesture=.57;uses[i]++
+ const finisher=r&&finisherReady()
+ linkedKeys=(linkActive()&&lastSkill!==i?linkedKeys.slice(-3):'')+'QEFR'[i]
+ releaseCast={id:player,i,c:spellColor,dark,alternate:curVoid||dark,abyss:player===20&&r?!curVoid:curVoid,charged:held,
+  lanes:finisher?lanes:axes.length>1?axes:null,shred:s.shred,finisher}
+ actionAge=0;[actionSpan,contactTime]=castBeat(player,i,curVoid||dark);lastSkill=i;gesture=.57;uses[i]++
+ if(!reduced){
+  const icon=skills[i].querySelector('i')
+  icon?.animate([{scale:'1'},{scale:'.87',offset:.23},{scale:'1.13',offset:.49},{scale:'1'}],
+   {duration:Math.min(410,actionSpan*500),easing:'ease-out'})
+ }
  metric('casts');training.action('cast',i)
  const runCasts=uses[0]+uses[1]+uses[2]+uses[3]
  if(runCasts>=35)bumpAndToast({bestCastsRunMax:runCasts})
  U.fxColor.value.set(spellColor);U.fxLight.value.set(target.x,Math.max(-24,target.z),i===3?1.45:1.05,i===3?.55:.85)
  // The physical prop is rendered by animateReturn. The gallery has its own loop.
- if(!traveling&&!(q&&(player===0||player===4)))fx.trigger(player,i,s.fx,spellColor,castOrigin,1+Math.max(jumpLift,fly*3.47),target,contacts,scroll,initialEnergy,(doctor||player===19)&&held)
+ if((!traveling||player===16)&&!(q&&(player===0||player===4)))fx.trigger(player,i,s.fx,spellColor,castOrigin,1+Math.max(jumpLift,fly*3.47),target,contacts,scroll,initialEnergy,(doctor||player===19)&&held)
  const caption=$('caption');caption.textContent=detonate?L('Tự hủy Doombot','Doombot overload'):recall?L('Thu hồi Mjolnir','Recall Mjolnir'):skillText(player,i,curVoid||dark).name
+ if(finisher)caption.textContent=L('Cộng hưởng','Overdrive')+' · '+caption.textContent
+ else if(linkedKeys.length>1)caption.textContent=linkedKeys.split('').join('›')+' · '+caption.textContent
  caption.getAnimations().forEach(v=>v.cancel())
  caption.animate([{opacity:0},{opacity:1,offset:.12},{opacity:1,offset:.59},{opacity:0}],{duration:i===3?1280:840})
- if([3,4,5,6,9,10].includes(player)&&['slam','quake','mirror','stones','bots'].includes(s.fx))spells.trigger(i,s.fx,i===3&&player===6?0xffc646:spellColor,x,1+Math.max(jumpLift,fly*3.47),target)
+ if([3,4,5,6,9].includes(player)&&['slam','quake','mirror','stones'].includes(s.fx))spells.trigger(i,s.fx,i===3&&player===6?0xffc646:spellColor,x,1+Math.max(jumpLift,fly*3.47),target)
  if(!recall)cds[i]=cdMax[i]=(botCast&&i<3?1:player===17&&i===0&&rageLeft>0?1.1:s.cd)*relics.cdMult
  if(!reduced)skills[i].querySelector('svg').animate([
   {transform:'scale(1.18,.82)'},{transform:'scale(.92,1.2)',offset:.32},{transform:'scale(1)'}
  ],{duration:310})
  if(dark&&r)switchSorcery(false)
+ if(finisher)queuePower(1,.48,36,s.type??0,'overdrive',0,{color:spellColor})
  if(curVoid&&!r&&m.stability<=0){
   changeForm(false);cds[3]=cdMax[3]=12
   message(L('Mất kiểm soát · Trở về','Control lost · Reverted'),1)
@@ -1887,6 +2073,7 @@ function damage(type,boss=-1,stone=-1,slot=0,attacker=null){
  const timedGuard=elapsed-guardCastAt<=.38+relics.perfectWindow
  const used=Math.min(points,barrier)
  if(player===0&&timedGuard)energy=1
+ if(player===16&&used>0)energy=Math.min(3,energy+1)
  if(player===10){mastery.guarded=elapsed+.31;if(bots>0)mastery.storedHit=Math.min(38,mastery.storedHit+used)}
  points-=used;barrier-=used
  if(used>0)training.action('guard')
@@ -2151,6 +2338,10 @@ function update(dt){
  if(caught){
  score++;metric('runes');bounty+=Math.round(100*multiplier()*relics.bountyMult);streak++;peak=Math.max(peak,streak)
  if(relics.runeShield>0&&streak%4===0){barrier+=relics.runeShield;armour=Math.max(armour,3)}
+ if(player===16&&flight>0){
+  energy=Math.min(3,energy+1)
+  cds[0]=Math.max(0,cds[0]-.45)
+ }
  if(player===10&&charge<5){
  charge++
  if(charge===5){message(L('Doombot sẵn sàng','Legion ready'),1);tone(523,.54,.18,1046)}
@@ -2297,7 +2488,8 @@ function display(){
   player===3&&i===1?energy>0:player===1&&i===2?mastery.pounce:
   player===17&&i===0?rageLeft>0:player===2&&i===0?flight>0:
   i===3&&(player===7?mastery.feathers===3:player===9?mastery.marks===3:player===1?stored>0:energy>=3)
- el.classList.toggle('enhanced',!!enhanced&&!isBusy)
+ const finisher=i===3&&!isBusy&&finisherReady()
+ el.classList.toggle('enhanced',(!!enhanced||finisher)&&!isBusy)
  el.classList.toggle('ultimate',i===3&&!isBusy)
  if(player===5&&i===3&&!mastery.corrupt){
   const branch=readyDarkhold()?'◉':holds.size&&[...holds.values()].some(h=>h.i===3)?'⊘':'≈'
@@ -2306,7 +2498,7 @@ function display(){
  if(skillCache.busy[i]!==isBusy){skillCache.busy[i]=isBusy;el.classList.toggle('busy',isBusy);el.setAttribute('aria-disabled',String(isBusy))}
  const isAct=recast||(player>=11?gesture>0&&lastSkill===i||active[i]>0:active[i]>0)||legion&&!locked
  if(skillCache.act[i]!==isAct){skillCache.act[i]=isAct;el.classList.toggle('active',isAct)}
- const bTxt=mastery.ritual>0?'…':returning&&!cooldown?'↩':recast?(legion?L('Nổ','Blast'):L('Gọi','Call')):snap&&locked?2*popcount(mastery.mask)+'/6':locked?(bots?Math.ceil(bots)+'s':charge+'/5'):cooldown?(cds[i]<1?(Math.ceil(cds[i]*10)/10).toFixed(1):Math.ceil(cds[i])):''
+ const bTxt=finisher?'✦':mastery.ritual>0?'…':returning&&!cooldown?'↩':recast?(legion?L('Nổ','Blast'):L('Gọi','Call')):snap&&locked?2*popcount(mastery.mask)+'/6':locked?(bots?Math.ceil(bots)+'s':charge+'/5'):cooldown?(cds[i]<1?(Math.ceil(cds[i]*10)/10).toFixed(1):Math.ceil(cds[i])):''
  if(skillCache.badge[i]!==bTxt){skillCache.badge[i]=bTxt;skillBadges[i].textContent=bTxt}
  })
  const pBg=mastery.unsafe>elapsed?'radial-gradient(transparent 56%,#ff361166)':grace?'radial-gradient(transparent 39%,rgba(238,70,19,'+grace*.52+'))':player===5&&mastery.vision>elapsed?'radial-gradient(transparent 52%,rgba(255,153,42,.18))':armour?'radial-gradient(transparent 55%,color-mix(in srgb,var(--accent) 22%, transparent))':''
@@ -2379,6 +2571,9 @@ function start(){
  if(mode!=='pause'){
  for(const name of ['feedback','dealt','caption']){$(name).getAnimations().forEach(a=>a.cancel());$(name).textContent=''}
  mastery=createMastery();slideLeft=0
+ linkedKeys=''
+ releaseCast=null
+ contactAt=-1;contactForce=0
  strideClock=footfall=0;impactClock=actionAge=10;renderCount=0;activeRunId=newEntry();peak=checkpoint=trackedMeters=0;lastDamageCause='';uses.fill(0);newBest=false
  jumpLift=jumpLeft=elapsed=scroll=lane=followX=x=score=streak=bounty=charge=grace=armour=bots=flight=fly=castTime=lean=hit=bossNum=kills=index=nextSafe=worldTime=0
  difficulty=pressure(1)
@@ -2588,7 +2783,9 @@ let aspect,portrait,horizon=.405,eye=3.05,camZ=5.29
 function resize(){
  renderCount=0;aspect=innerWidth/innerHeight;portrait=aspect<.96
  const gallery=mode==='gallery'
- const budget=gallery?(portrait?1150000:1950000):portrait?1050000:1900000
+ const high=settings.quality==='high',low=settings.quality==='low'
+ const budget=high?(portrait?2304000:4147200):low?(portrait?1050000:1900000)
+  :gallery?(portrait?1620000:3686400):portrait?1440000:2764800
  const density=Math.min(devicePixelRatio,2,Math.sqrt(budget/(innerWidth*innerHeight)))
  R.setPixelRatio(density)
  R.setSize(innerWidth,innerHeight);R.getDrawingBufferSize(U.view.value)
@@ -2611,8 +2808,10 @@ function draw(dt){
  const strikeTime=actionAge-actionSpan*contactTime
  const weight=lastSkill===3?1:lastSkill===0?.39:lastSkill===2?.18:.09
  const impact=weight*(heavy?1.24:1)*Math.exp(-((strikeTime/(heavy?.132:.091))**2))
- const bob=reduced?0:settings.shake*(.044*impact*Math.cos(strikeTime*45)-footfall*.058+.054*Math.exp(-impactClock*11)*Math.sin(impactClock*46))
- camera.zoom=reduced?1:1-.11*throttle()-.052*fly-.038*Math.min(1,dash*4)-(surgeTimer>0?.042:0)+.056*impact
+ const sinceContact=elapsed-contactAt
+ const punch=contactForce*Math.exp(-sinceContact*16)
+ const bob=reduced?0:settings.shake*(.044*impact*Math.cos(strikeTime*45)-footfall*.058+.054*Math.exp(-impactClock*11)*Math.sin(impactClock*46)+.065*punch*Math.sin(sinceContact*61))
+ camera.zoom=reduced?1:1-.11*throttle()-.052*fly-.038*Math.min(1,dash*4)-(surgeTimer>0?.042:0)+.056*impact+.032*punch
  camera.zoom=1+(camera.zoom-1)*settings.shake
  U.fxLight.value.z=Math.max(0,U.fxLight.value.z-dt*1.55)
  if(!U.fxLight.value.z&&onBike()){U.fxColor.value.set(0xff6b22);U.fxLight.value.set(x,-1.2,throttle()*1.1,.85)}
@@ -2651,25 +2850,31 @@ function draw(dt){
  const dashWarp=reduced?0:Math.max(throttle()*.65,Math.min(1,dash*2)*.42,fly*.26,surgeTimer>0?.28:0,stepWarp)
  const hitPulse=reduced?0:Math.max(.19*impact,1-impactClock/.35)
  postFX(scene,camera,0,0,innerWidth,innerHeight,{
-  bloom:(reduced?.10:player===10?.13+ultGlow*.28:.22+ultGlow*.78)*(settings.readable?.78:1)*(perfTier===2?.8:1),
+  bloom:(reduced?.08:player===10?.12+ultGlow*.23:.17+ultGlow*.51)*(settings.readable?.78:1)*(perfTier===2?.8:1),
   threshold:.95,
   exposure:1.09,
-  clarity:reduced?.15:.32,
+  clarity:reduced?.25:resScale<1?.53:.4,
+  supersample:perfTier===0&&(settings.quality==='high'?1.4:1.16),
+  sampleBudget:settings.quality==='high'?4147200:1650000,
   vignette:.24,
   warp:dashWarp*settings.shake,
   hitPulse:hitPulse*settings.shake,
+  shockPower:reduced?0:contactForce*settings.shake,
+  shockAge:sinceContact/.26,shockOrigin:contactOrigin,shockColor:contactTint,
   mirrorFX:mirrorTime>0?Math.sin(Math.PI*Math.min(1,mirrorTime/1.15)):0,
   timeFX:timeStopFX,
   darkness:(player===10?.16*clamp(gesture*3):0)+(player===5&&mastery.corrupt?.26:0)+(player===20&&voidForm?.34:0)+voidFX.getDim()*.52,
   renderScale:resScale,
-  skipClarity:perfTier>=2,
+  skipClarity:settings.quality==='low',
   skipBloom:false,
   low:isCoarse||perfTier>=2||innerWidth<490
  })
 }
-let perfTier=isCoarse?1:0,renderCount=0,reflectionRate=isCoarse?0:6,previous=performance.now(),frames=0,frameSum=0,resScale=isCoarse?.9:1,galleryLow=isCoarse,gFrames=0,gSum=0
+let perfTier=isCoarse?1:0,renderCount=0,reflectionRate=isCoarse?0:6,previous=performance.now(),frames=0,frameSum=0,resScale=1,galleryLow=isCoarse,gFrames=0,gSum=0
+let smoothWindows=0
 function applyQuality(tier){
- perfTier=tier;resScale=[1,.9,.8][tier];reflectionRate=[6,0,0][tier];U.lowPerf.value=tier
+ frames=0;frameSum=0;smoothWindows=0
+ perfTier=tier;resScale=settings.quality==='low'?.8:[1,1,.84][tier];reflectionRate=[6,0,0][tier];U.lowPerf.value=tier
  rubble.count=[150,96,56][tier];sparksGeo.setDrawRange(0,[720,420,220][tier])
 }
 function applySettings(){
@@ -2677,7 +2882,7 @@ function applySettings(){
  reduced=settings.reduced;document.body.dataset.readable=String(settings.readable)
  outsideEffects.configure()
  document.documentElement.style.setProperty('--control-size',settings.controls)
- if(settings.quality!=='auto')applyQuality({high:0,medium:1,low:2}[settings.quality])
+ applyQuality(settings.quality==='auto'?(isCoarse?1:0):{high:0,medium:1,low:2}[settings.quality])
  galleryLow=settings.quality==='auto'?isCoarse:settings.quality!=='high'
  sound?.levels(settings.music,settings.effects)
  if(volume)volume.gain.value=.39*settings.effects
@@ -2705,14 +2910,16 @@ function frame(now){
    }
   }
   display();draw(draftOpen?0:dt)
-  frameSum+=dt
- if(++frames===24){
-  const next=settings.quality==='auto'&&elapsed>1.8?(frameSum>.72?Math.min(2,perfTier+1):frameSum<.50?Math.max(0,perfTier-1):perfTier):perfTier
-  if(next!==perfTier){
-   applyQuality(next)
+  if(settings.quality==='auto'&&!draftOpen&&elapsed>1){
+   // Ignore isolated stalls and require sustained headroom before reallocating targets.
+   frameSum+=Math.min(.06,dt)
+   if(++frames===24){
+    smoothWindows=frameSum<.43?smoothWindows+1:0
+    if(frameSum>.55&&perfTier<2)applyQuality(perfTier+1)
+    else if(smoothWindows>=5&&perfTier>0)applyQuality(perfTier-1)
+    frames=0;frameSum=0
+   }
   }
-  frames=0;frameSum=0
- }
  }
  requestAnimationFrame(frame)
 }
@@ -2724,18 +2931,25 @@ let zoom=false,focusMix=0,faceView=false,portraitMix=0,introTime=0
 const focal=new T.Vector3()
 // A gallery-only timeline. No combat timers, resources or leaderboard writes.
 let demoTime=-1,demoTick=0
+let demoSequence='',demoKeys=''
+function gallerySequence(){
+ if(selected===5&&previewVoid)return 'FQEQR'
+ return comboKeys[selected===20&&previewVoid?21:selected]
+}
 function stopCombo(){
  if(demoTime>=0){
   sound?.coast();previewAction=0;previewIndex=-1;showFX.reset();introTime=3
   for(const el of $('cards').children)el.classList.remove('playing')
  }
  demoTime=-1;$('demoCombo').setAttribute('aria-pressed','false')
+ demoKeys=''
  $('demoCombo').lastElementChild.textContent='Combo'
 }
 $('demoCombo').onclick=()=>{
  if(demoTime>=0){stopCombo();return}
  playEntrance();audioInit();zoom=faceView=false;describeZoom()
  demoTime=demoTick=0;introTime=3
+ demoSequence=gallerySequence()
  $('demoCombo').setAttribute('aria-pressed','true')
  $('demoCombo').lastElementChild.textContent=L('Dừng','Stop')
 }
@@ -2785,7 +2999,10 @@ let podium=mesh(studio,plane,dials[1].material.clone(),0,-1.61,0)
 const galleryClock={value:0},standardHalo=halo.material,standardPodium=podium.material
 
 const doomHalo=doomInscription(wardMap,galleryClock,.61)
-const doomPodium=doomInscription(standardPodium.map,galleryClock,.54)
+const doomPodium=doomCircle(floorRunes,galleryClock)
+doomPodium.position.y=-1.26
+studio.add(doomPodium)
+const previewFields=palmFields(studio,wardMap)
 const galleryWard=mesh(studio,shieldSurface.geometry,emeraldWard(wardEngraving,galleryClock))
 galleryWard.renderOrder=10
 
@@ -2830,8 +3047,8 @@ function renderCards(){
   $('formToggle').textContent=selected===5?(curVoid?L('Trở về dạng thường','Return to normal'):L('Xem dạng Darkhold','Preview Darkhold')):curVoid?L('Chuyển về Dạng Thần · Sentry','Switch to Golden Sentry (8 skills)'):L('Xem Dạng Quỷ · The Void','Preview The Void Form (8 skills)')
   $('formToggle').setAttribute('aria-pressed',String(curVoid))
  }
- const sequence=selected===5&&curVoid?'FQEQR':comboKeys[curVoid&&selected===20?21:selected]
- $('previewHint').textContent=sequence.split('').join(' → ')+L('  ·  Chạm để xem chiêu','  ·  Tap to preview')
+ const sequence=gallerySequence()
+ $('previewHint').textContent=sequence.split('').join(' → ')+L('  ·  Nối Q, E, F bất kỳ rồi bấm R để đánh thêm 36 xuyên giáp cả 3 làn','  ·  Chain Q, E, F in any order then tap R for 36 piercing damage in all lanes')
  $('cards').replaceChildren()
  activeKit(selected,curVoid).forEach((s,j)=>{
  const item=document.createElement('div'),word=skillText(selected,j,curVoid)
@@ -2858,9 +3075,11 @@ function pick(i){
  sound?.coast();restoreModel();selected=(i+names.length)%names.length;previewVoid=false
  bosses[selected].setForm?.(false)
  audioInit();effect('hero',0,selected)
- halo.visible=podium.visible=selected===5||selected===10
+ halo.visible=selected===5||selected===10
+ podium.visible=selected===5
+ doomPodium.visible=selected===10
+ plinth.visible=plinthRing.visible=selected!==10&&selected!==16
  halo.material=selected===10?doomHalo:standardHalo
- podium.material=selected===10?doomPodium:standardPodium
  standardHalo.color.set(colors[selected]).lerp(new T.Color(0xffd394),.35)
  standardPodium.color.copy(standardHalo.color);standardPodium.opacity=.27
  const model=bosses[selected].root,d=data[selected],stats=kits[selected]
@@ -2904,10 +3123,13 @@ function renderGallery(dt){
   const prev=demoTime;demoTime+=dt
   if(prev<.64&&demoTime>=.64)effect('move',.53,selected)
   if(prev<1.23&&demoTime>=1.23)effect('move',-.53,selected)
-  const sequence=selected===5&&previewVoid?'FQEQR':comboKeys[selected===20&&previewVoid?21:selected]
+  const sequence=demoSequence
   for(let j=0;j<sequence.length;j++){
    const at=1.76+j*1.95
-   if(prev<at&&demoTime>=at)previewSkill('QEFR'.indexOf(sequence[j]))
+   if(prev<at&&demoTime>=at){
+    demoKeys=sequence.slice(0,j+1)
+    previewSkill('QEFR'.indexOf(sequence[j]))
+   }
   }
   const landing=1.76+1.95*(sequence.indexOf('F')+1)
   if(prev<landing&&demoTime>=landing&&(kits[selected].skills[2].fly||[1,14,17].includes(selected)))effect('land',0,selected)
@@ -2963,6 +3185,11 @@ function renderGallery(dt){
  if(!sprint)stance(b,selected,studioTime,framing,enter,reduced)
  if(selected===11&&previewIndex===2)b.bike.fit()
  else if(previewIndex>=0)perform(b,selected,studioTime,0,0,lift,phase,0,0,previewIndex,phase,reduced,true)
+ if(selected===5&&previewIndex===3&&!previewVoid&&!sprint)channelWind(b,(1-previewAction)*2.24,reduced)
+ if(previewIndex>=0&&!sprint){
+  transferWeight(b,selected,previewIndex,phase,selected===20&&previewIndex===3?!previewVoid:previewVoid,reduced)
+  followThrough(b,demoKeys,phase)
+ }
  if(!sprint&&previewIndex>=0&&!previewLift&&selected!==10&&selected!==11){
   plantFeet(b,selected,amount*(1-portraitMix))
  }
@@ -3001,12 +3228,17 @@ function renderGallery(dt){
  previewSpirits(selected===20&&previewVoid,dt,0,-1.15+up,reduced)
  showFX.begin(studioTime,reduced,isCoarse||galleryLow||innerWidth<490);showFX.animate(dt,0,-1.15+up,b)
  if(curSkill?.fly&&(previewIndex===2||(selected===5&&previewIndex===1)))showFX.travel(selected,b,0,-1.34+up,0,lift,phase)
- if(selected===5&&!previewVoid&&previewIndex===1)showFX.sustain(selected,0,-1.34+up,0,lift,previewAction,0,Math.sin(Math.PI*phase),0)
  showFX.moving(selected,b,dodge,lift,0,0,0,pace,phase*1.91,previewIndex)
  showFX.signature(selected,b.model||b,enter,introTime,amount,portraitMix)
  showFX.finish()
  const guarding=selected===10&&previewIndex===1
  galleryClock.value=reduced?0:studioTime
+ previewFields(b.model||b,selected,galleryClock.value,amount,previewVoid,reduced,portraitMix)
+ if(selected===10){
+  const heat=reduced?0:amount
+  doomPodium.userData.charge.value=heat
+  doomPodium.scale.setScalar(1.16+.14*heat)
+ }
  galleryWard.visible=guarding
  if(guarding){
   galleryWard.position.set(0,up,0)
@@ -3025,29 +3257,54 @@ function renderGallery(dt){
  studioCam.position.z+=(focal.z+Math.max(selected===17?1.96:selected===18?2.56:selected===20?1.65:1.51,1.34/studioCam.aspect)-studioCam.position.z)*portraitMix
  studioCam.position.y+=(focal.y+.047-studioCam.position.y)*portraitMix
  studioCam.position.y-=(.48+.29*charge)*(1-focusMix)*(1-portraitMix)
- const throwRoom=previewIndex===0?(selected===0?1.88:selected===4?1.36:selected===20?(previewVoid?2.35:1.43):0):previewIndex===3&&selected===10?1.3:0
+ const windPreview=selected===5&&!previewVoid&&previewIndex===3
+ const throwRoom=previewIndex===0?(selected===0?1.88:selected===4?1.36:selected===20?(previewVoid?2.35:1.43):0):previewIndex===3&&selected===10?1.3:windPreview?.72:0
  studioCam.position.z+=(throwRoom*amount*Math.sin(Math.PI*phase)+.38*kick-.49*charge-.12*framing)*(1-focusMix)*(1-portraitMix)
  // A damped contact impulse follows the same warped clock as the pose.
  const heavyCast=selected===3||selected===9||selected===14||selected===10&&(previewIndex===0||previewIndex===3)
  const elapsedHit=phase-.36
- const massKick=reduced||elapsedHit<=0||previewIndex<0?0:
-  (heavyCast?.088:previewIndex===3?.047:.021)*amount*Math.exp(-elapsedHit*14)*(1-portraitMix)
- studioCam.position.y+=massKick*Math.sin(elapsedHit*65)
- studioCam.position.z-=massKick*2.7*Math.sin(elapsedHit*31)
+ const discharge=previewIndex===3&&selected===4
+ const midnightHit=selected>=12&&selected<=14&&previewIndex>=0
+ const impulseAge=discharge&&phase>.57?phase-(phase>.76?.76:.57):
+  selected===14&&previewIndex===3?phase-.415:elapsedHit
+ const massKick=reduced||impulseAge<=0||previewIndex<0?0:
+  (midnightHit?(previewIndex===1?.051:.126)*settings.shake:discharge?.087*settings.shake:heavyCast?.088:previewIndex===3?.047:.021)*amount*Math.exp(-impulseAge*14)*(1-portraitMix)
+ studioCam.position.y+=massKick*Math.sin(impulseAge*65)
+ studioCam.position.z-=massKick*2.7*Math.sin(impulseAge*31)
  illuminate(studioTime,studioCam.aspect,studioTint,enter+kick+.4*amount,b.root.rotation.y,isCoarse||galleryLow||innerWidth<490)
- studioCam.lookAt(focal.x*portraitMix,targetY+(focal.y-targetY)*portraitMix,0);studioCam.updateProjectionMatrix()
+ const framingWeight=amount*Math.sin(Math.PI*phase)*(1-focusMix)*(1-portraitMix)
+ const offset=selected===2&&(previewIndex===0||previewIndex===3)?.54:
+  selected===5&&!previewVoid?([.56,.24,0,0][previewIndex]||0):
+  previewIndex===0?({0:.14,2:.2,4:-.48,7:.21,8:.18,9:.21,11:-.33,12:.15,14:.22,15:.31,17:.18,18:.24})[selected]||0:0
+ const wide=previewIndex===3&&[0,1,4,6,8,9,12,15,17,19].includes(selected)
+ studioCam.position.z+=framingWeight*(wide?.78:Math.abs(offset)*2.4)
+ const windFraming=windPreview?(.12+.34*clamp(phase*1.85))*(1-focusMix)*(1-portraitMix):0
+ studioCam.lookAt(focal.x*portraitMix+windFraming+offset*framingWeight,targetY+(focal.y-targetY)*portraitMix,0);studioCam.updateProjectionMatrix()
  R.setViewport(0,0,innerWidth,innerHeight);R.setClearColor(0x010906);R.clear()
+ const recoilTime=selected===17&&previewIndex===3&&phase>.745?phase-.745:impulseAge
+ const recoilPower=midnightHit?[.78,.36,.72,1][previewIndex]:previewIndex===3?.83:previewIndex===0?.48:0
+ previewOrigin.set(0,.01+up,.38)
+ if(selected===2)previewOrigin.set(previewIndex===3?1.57:1.68,previewIndex===3?-.3:.19,.85)
+ if(discharge)previewOrigin.set(-1.05,-1.19,.18)
+ if(midnightHit&&previewIndex===0)previewOrigin.set(selected===12?1.42:selected===13?-.74:1.25,selected===12?.09:-.31,.66)
+ if(midnightHit&&previewIndex===3)previewOrigin.set(0,selected===14?-.62:-.87,.54)
+ if(selected===4&&previewIndex===0)previewOrigin.set(-1.12,-.07,.69)
+ if(selected===17)previewOrigin.set(0,-.37,.64)
+ if(selected===3&&previewIndex===3)previewOrigin.set(0,-1.23,.22)
  postFX(studio,studioCam,box.x,innerHeight-box.bottom,box.width,box.height,{
-  supersample:!isCoarse&&!galleryLow,
-  bloom:reduced?.055:.113+.032*kick,
+  shockPower:reduced||sprint||selected===5?0:recoilPower*settings.shake,
+  shockAge:recoilTime/.19,shockOrigin:previewOrigin,shockColor:formColor(selected,previewVoid),
+  supersample:settings.quality==='low'?1:galleryLow?1.25:1.75,
+  sampleBudget:galleryLow?960000:settings.quality==='high'?3600000:2304000,
+  cavities:!galleryLow,
+  bloom:reduced?.05:.088+.025*kick,
   threshold:.95,
   exposure:1.08,
-  clarity:reduced?.14:.24,
+  clarity:reduced?.24:.38,
   vignette:.2,
-  mirrorFX:selected===5&&!previewVoid&&previewIndex===3&&!reduced?Math.sin(Math.PI*phase)*.42:0,
   darkness:selected===10?.12+.08*amount:previewVoid?.32:0,
-  renderScale:galleryLow?.78:1,
-  skipClarity:isCoarse||galleryLow,
+  renderScale:settings.quality==='low'?.85:1,
+  skipClarity:false,
   skipBloom:false,
   low:isCoarse||galleryLow||innerWidth<490
  })

@@ -330,10 +330,76 @@ function shapeRibCage({torso,head,arms},id){
  }
  fit(torso)
 }
+// Trim sits on the moving bones and shares the sleeve's joint deformation.
+// Outside radius, base, trim and cut follow the existing costume order.
+const regalia=[
+ [1,0x253e65,0xcad9eb,'chevron'],[1,0x171926,0xb896ff,'talon'],
+ [1,0x981e2c,0xf9ba55,'plate'],[1.28,0x447b38,0x608848,'sinew'],
+ [1,0x23324a,0xc2e6fa,'plate'],[.93,0x193954,0xefab54,'cord'],
+ [1.24,0x4a3254,0xf2b656,'plate'],[1,0x183049,0xffcc63,'wing'],
+ [.94,0x232d58,0xaecfff,'wing'],[1.23,0x424551,0xff9448,'plate'],
+ [1,0x455960,0xa8c4c5,'plate'],[1,0x21191c,0xce8151,'talon'],
+ [1,0xc0cede,0xf4e9ca,'wing'],[1.1,0x230f25,0xb72e43,'talon'],
+ [1.28,0x0c1423,0x7784aa,'sinew'],[.96,0x9b2633,0xebb75b,'chevron'],
+ [1,0x4a224e,0xb479da,'plate'],[1.06,0x1d314c,0xf6b33d,'chevron'],
+ [.96,0x14362e,0xe6bc67,'cord'],[1.04,0x333e4a,0xf1674b,'plate'],
+ [1,0xb87621,0xffe8a2,'wing']
+]
+function detailOutfit(body,id){
+ const [width,base,edge,cut]=regalia[id]
+ for(const {s,a,el,knee} of body.arms){
+  const shoulder=g(a),forearm=g(el)
+  shoulder.scale.set(width,1,width)
+  forearm.scale.set(width,1,width)
+  if(cut==='sinew'){
+   for(let j=-1;j<=1;j++){
+    const z=.046*j
+    lock(shoulder,base,[[s*.096,.077,z],[s*.147,-.025,z],[s*.135,-.148,z],[s*.089,-.296,z]],.032,id===3?skin:abyss,.6)
+    lock(forearm,edge,[[s*.092,-.054,z],[s*.123,-.145,z],[s*.092,-.253,z*.6],[s*.073,-.348,0]],id===3?.007:.012,id===3?skin:abyss,.7)
+   }
+  }else if(cut==='plate'){
+   // Overlapping pauldrons with a recessed channel and a polished lip.
+   for(let j=0;j<3;j++){
+    const y=.076-j*.079,x=s*(.127-j*.012)
+    sculpt(shoulder,j===1?onyx:base,[[y-.086,.062,.145,x],[y-.066,.094,.17,x],[y-.018,.091,.164,x],[y+.04,.052,.106,x]],metal,12,.72)
+    cord(shoulder,edge,[[x+s*.04,y-.069,-.147],[x+s*.091,y-.069,0],[x+s*.04,y-.069,.147]],.01)
+   }
+   const greave=g(knee)
+   jewel(greave,base,0,-.068,.117,.129*width,.182,.062,metal)
+   jewel(greave,edge,0,-.072,.163,.042,.119,.019,metal)
+   bake(greave)
+  }else if(cut==='wing'||cut==='talon'){
+   const wing=cut==='wing'
+   for(let j=0;j<3;j++){
+    const y=-.08-j*.066
+    const length=(wing?.174:.106)-.014*j
+    jewel(shoulder,base,s*.154,y,-.057,.055,length,.106,metal,-s*.49,wing?-.52:.25)
+    jewel(shoulder,edge,s*.19,y+.028,-.064,.019,length*.82,.052,metal,-s*.49,wing?-.52:.25)
+   }
+  }else{
+   for(let j=0;j<2;j++){
+    const y=-.065-j*.062
+    cord(shoulder,edge,[[s*.068,y,-.144],[s*.162,y-.061,0],[s*.068,y,.144]],cut==='cord'?.009:.016,cut==='cord'?leather:metal)
+   }
+  }
+  if(cut!=='sinew'&&!(id===6&&s===1)){
+   const bands=cut==='cord'?4:2
+   for(let j=0;j<bands;j++){
+    const y=-.302-j*.021
+    band(forearm,j%2?edge:base,y,.115-j*.004,.019,.116-j*.004)
+   }
+   jewel(forearm,base,s*.115,-.235,0,.043,.113,.069,metal,-s*.16)
+   jewel(forearm,edge,s*.148,-.224,0,.019,.068,.034,metal,-s*.16)
+  }
+  bake(shoulder)
+  bake(forearm)
+ }
+}
 export function finishHero(body,id){
  shapeRibCage(body,id)
  const profile=finishFor(id)
  if(!profile)return body
+ detailOutfit(body,id)
  // Separate uniforms keep a boss and the player's copy of the same suit independent.
  const [tint,pitch,polish,edge]=profile
  const emitter=new T.Vector4(0,0,0,0),radiance=new T.Color()

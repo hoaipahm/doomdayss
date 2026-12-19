@@ -32,6 +32,14 @@ export const surfaceDetail=`
   float fleck=(grit.g-.5)*.19+(grit.b-.5)*.08;
   float edge=pow(1.-facing,2.8);
   float grainMask=1.-smoothstep(.003,.017,max(fwidth(uv.x),fwidth(uv.y)));
+  // A coarse pattern survives at runner distance when the fine weave disappears.
+  vec2 panel=uv*vec2(.16,.11)*pitch;
+  float coverage=1.-smoothstep(.14,.46,max(fwidth(panel.x),fwidth(panel.y)));
+  vec2 fold=abs(fract(panel)-.5);
+  float bevel=smoothstep(.37,.49,fold.y);
+  float seam=smoothstep(.455,.49,fold.y);
+  float braid=1.-smoothstep(.016,.058,abs(fold.y-fold.x*.68));
+  vec3 piping=mix(base,edgeTint,.45);
   if(abs(style-1.)<.25){
    // Keep the green skin matte under the blue edge light.
    if(base.g>base.r*1.5&&base.g>base.b*1.5){
@@ -52,6 +60,9 @@ export const surfaceDetail=`
    // A cool upper bevel and warm underside follow the plate as it rotates.
    float band=pow(max(0.,1.-abs(N.y-.32)),9.);
    value+=edgeTint*(edge*finish.z*.59+.115*polish*band);
+   float inlay=bevel*(1.-seam)*smoothstep(.05,.17,fold.x);
+   value+=coverage*(piping*inlay*(.12+.31*polish)-value*.26*seam);
+   value+=edgeTint*polish*.21*pow(nh2,36.)*(.4+.6*band);
    value*=.93+.09*smoothstep(-.44,.46,N.y);
   }else if(style<.25||abs(style-3.)<.25||abs(style-9.)<.25){
    vec2 thread=uv*pitch;
@@ -64,10 +75,13 @@ export const surfaceDetail=`
    value*=.96+visibility*(.084*twill+.18*stitch)+fleck*.35*grainMask;
    float nap=pow(max(0.,1.-abs(dot(N,V))),3.)*.26;
    value+=edgeTint*(edge*.48+nap+pow(nh,24.)*.21)*finish.z;
+   value+=coverage*(piping*braid*(.065+.21*finish.z)-value*.095*bevel);
   }else if(abs(style-7.)<.25||abs(style-10.)<.25){
    float membrane=sin(uv.x*36.+sin(uv.y*27.)*3.+grit.b);
    value+=edgeTint*(.39+.21*membrane)*edge*finish.z;
    value+=vec3(.12,.13,.16)*pow(nh,104.)*polish;
+   float vein=pow(max(0.,membrane),8.)*coverage;
+   value+=edgeTint*vein*(.035+.16*edge);
   }else if(abs(style-4.)<.25){
    value=mix(value,base*1.77,.24);
   }

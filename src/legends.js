@@ -8,7 +8,7 @@ export const data=[
  ['Black Panther','Vibranium rush',0xc081ff,510,3,18,'Tránh dấu vuốt tím trước khi xung lực bùng nổ.'],
  ['Iron Man','Repulsor barrage',0x6df2ff,930,3,19,'Tia từ lòng bàn tay có thể khóa hai làn. Đi theo Rune.'],
  ['Hulk','Gamma smash',0x58e891,1410,4,22,'Hố gamma chặn đòn thường. Đổi làn, bật khiên hoặc bay.'],
- ['Thor','Thunder strike',0x58baff,1970,4,22,'Sét xanh đánh trúng cả khi đang bay. Nhìn dấu báo trên đường.'],
+ ['Thor','Thunder strike',0xffc21d,1970,4,22,'Sét vàng đánh trúng cả khi đang bay. Nhìn dấu báo trên đường.'],
  ['Doctor Strange','Mirror dimension',0xff9936,2580,4,23,'Hai cổng phép khóa hai làn cùng lúc. Đi theo Rune xanh.'],
  ['Thanos','Infinity gauntlet',0xba67ff,3230,5,28,'Sáu viên đá luân phiên tấn công. Đọc dấu trên đường để né.'],
  ['Solar Regent','Sun pillar',0xffab40,4050,3,20,'Tránh cột sáng màu cam.'],
@@ -153,9 +153,9 @@ export function strikePool(parent){
  case 4:
  for(let s of sides){
  let paths=Array.from({length:15},(_,j)=>[Math.sin(j*2.58+s)*(.12+j*.015),j*.49,.16*s])
- pipe(p,0x48acff,paths,.056,1);pipe(p,white,paths.map(a=>[a[0],a[1],a[2]+.041]),.023,1)
+ pipe(p,0xffb512,paths,.069,1);pipe(p,0xffed75,paths.map(a=>[a[0],a[1],a[2]+.041]),.023,1)
  }
- ring(p,white,0,.126,0,.78,.03).rotation.x=pi/2;break
+ ring(p,0xffca24,0,.126,0,.78,.03).rotation.x=pi/2;break
  case 5:
  rune(p,0xff9f20)
  for(let j=0;j<24;j++){let a=j*tau/24;cube(p,0xffdb77,Math.sin(a)*.84,Math.cos(a)*.84,0,.025,.116+(j%3)*.06,.024,-a+.55,0,1)}

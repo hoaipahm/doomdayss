@@ -27,7 +27,7 @@ const tips=[
  ['Vuốt Vibranium','Avoid the violet claw marks before the kinetic pulse.'],
  ['Loạt tia đẩy','Palm blasts may cover two lanes. Follow the rune.'],
  ['Địa chấn gamma','Craters resist basic attacks. Dodge, shield or fly.'],
- ['Sấm sét','Blue lightning can hit you in flight. Watch the road.'],
+ ['Sấm sét','Golden lightning can hit you in flight. Watch the road.'],
  ['Chiều không gian gương','Both portals strike together. Stay on the rune.'],
  ['Găng tay vô cực','Six stones alternate attacks. Watch the lane warnings.'],
  ['Trụ mặt trời','Stay clear of the orange light pillar.'],

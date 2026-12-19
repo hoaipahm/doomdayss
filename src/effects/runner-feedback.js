@@ -3,7 +3,7 @@ import {runnerSignals} from './runner-signals.js'
 const {PI,sin,cos,min,max}=Math,tau=2*PI
 const clamp=v=>min(1,max(0,v))
 const sides=[-1,1]
-export function runnerFeedback({add,mid,pol,path,line,loop,arc,bolt,glint,shard,cell,joint}){
+export function runnerFeedback({add,mid,pol,path,line,loop,arc,bolt,glint,shard,cell,joint,hammerRunes}){
  const signals=runnerSignals({add,mid,pol,path,line,arc,loop,glint,shard,joint,bolt})
  function rift(center,t,scale,alpha){
   for(const side of sides){
@@ -20,13 +20,13 @@ export function runnerFeedback({add,mid,pol,path,line,loop,arc,bolt,glint,shard,
  function echo(key,target,c,u){
   const p=[target.x,target.y,target.z],base=[p[0],.09,p[2]],a=tau*u,k=1-u
   if(key==='bolt'){
-   bolt(add(p,.4,6,-1),p,.48,0xffb12f,k,3,19)
-   bolt(p,base,.22,0xffdf86,k,2,8)
+   bolt(add(p,.4,6,-1),p,.48,0xffb12f,k,3,19,0x8f4104)
+   bolt(p,base,.22,0xffdf86,k,2,8,0x8f4104)
    glint(p,.64*k,0xfff4d7,k)
    for(const side of sides){
     const hit=add(base,side*(.47+u*.55),0,.32)
-    bolt(add(p,side*.88,2.15,-.62),p,.35,0xffd367,k*.82,side*4,9)
-    bolt(base,hit,.17,0xffce52,k,side*2,7)
+    bolt(add(p,side*.88,2.15,-.62),p,.35,0xffd367,k*.82,side*4,9,0x8f4104)
+    bolt(base,hit,.17,0xffce52,k,side*2,7,0x8f4104)
     line(hit,add(hit,side*.12,.57*k,.14),.033,0xfff4d7,k)
    }
   }else if(key==='emp'||key==='mirror'){
@@ -55,7 +55,7 @@ export function runnerFeedback({add,mid,pol,path,line,loop,arc,bolt,glint,shard,
  function state(rig,id,m,now,t,x,y,air,dodge,charge,energy,low,slot){
   const floor=[x,.08,0]
   if(dodge>0)for(const side of sides)line(add(floor,side*.44,0,.53),add(floor,side*.44,0,-.61),.039,0xaaf7ff,.88)
-  if(air>0)loop(floor,.49,.038,0xffe99a,.87,.03,.8)
+  if(air>0&&id!==10)loop(floor,.49,.038,0xffe99a,.87,.03,.8)
   if(id===20&&rig.getVoid()){
    const chest=joint(rig.torso,0,.51,.12)
    if(m.stability===1)arc(chest,.43,t,2.1,.027,0xffb745,.89)
@@ -158,13 +158,14 @@ export function runnerFeedback({add,mid,pol,path,line,loop,arc,bolt,glint,shard,
  function weapon(position,palm,flight,now){
   const p=[position.x,position.y,position.z],hand=[palm.x,palm.y,palm.z]
   const k=clamp((now-flight.start-.052)/flight.duration),back=now>=flight.returnAt
-  const c=flight.hammer?(back?0xa1e4ff:0xffc448):0xc9d9e6
+  const c=flight.hammer?(back?0xffde5b:0xffc448):0xc9d9e6
   if(flight.lastContact+.1>now)glint(p,.8,c,.9)
   if(!flight.hammer)arc(hand,.39,now*4,tau*clamp((flight.returnAt+.27-now)/2.2),.021,c,.95)
   if(flight.hammer){
+   hammerRunes(p,k,back)
    const strap=u=>add(p,.38*sin(now*16-u*2),.39*cos(now*16-u*2),u*(back?-.8:.8))
    path(9,strap,.035,0xaa623a,.9)
-   if(back)bolt(p,hand,.107,c,.79,4,12)
+   if(back)bolt(p,hand,.107,c,.79,4,12,0x8f4104)
   }
   if(!back&&k>=1){
    loop(p,.57+.05*sin(now*11),.034,c,.84)

@@ -93,6 +93,7 @@ for(const [id,kit] of kits.entries()){
   const spec=profileFor(id,alt)
   set.forEach((skill,i)=>{
    const {title,description,colors}=spec.skills[i]
+   if(spec.skills[i].englishTitle)skill.name=spec.skills[i].englishTitle
    skill.text=description
    if(skill.translation)skill.translation[0]=title
    skill.colors=id===10?[0x09a64d,0x063322]:colors.map(c=>parseInt(c.slice(1),16))
@@ -105,6 +106,7 @@ for(const kit of kits){
  if(!ultimate.transform)ultimate.rows=1
 }
 kits[2].skills[3].rows=3
+kits[16].skills[3].rows=2
 kits[5].skills[3].rows=2
 for(const id of [3,6,9,12,18,20])delete kits[id].skills[3].crush
 for(const id of [11,12])delete kits[id].skills[3].slow
@@ -186,6 +188,10 @@ export const icons={
 }
 // Individual silhouettes for powers that share a gameplay effect.
 const variants={
+ '16:0':'M4 26L25 5M14 36L35 15M7 33L17 18L36 4L22 23ZM5 16L13 8M24 35L32 27',
+ '16:1':'M20 4Q-7 20 20 36Q47 20 20 4ZM20 4Q9 20 20 36Q31 20 20 4ZM6 20H34M14 5H26M14 35H26',
+ '16:2':'M4 34Q18 28 14 8M36 34Q22 28 26 8M20 3L15 14H25ZM20 19V31M6 21L9 17L12 21L9 25Z',
+ '16:3':'M16 5Q-5 20 16 35M24 5Q45 20 24 35M3 20H14L9 15M14 20L9 25M37 20H26L31 15M26 20L31 25M20 12L16 20L20 28L24 20Z',
  '3:3':'M5 20L4 12Q4 8 9 9L10 6Q13 4 16 7Q20 3 23 7Q29 5 30 11L34 14L32 23L26 29H14ZM10 9L11 15M16 7L17 14M23 7L24 13M32 15L21 14L20 19L26 21L24 25M2 26L10 29L6 35M16 32L13 37M29 31L35 35',
  '0:1':'M20 3L34 9V19Q32 30 20 37Q8 30 6 19V9ZM20 10L23 17H30L24 22L26 29L20 25L14 29L16 22L10 17H17Z',
  '1:1':'M5 6L14 11H26L35 6L33 24L24 34H16L7 24ZM9 15L17 19L14 22ZM31 15L23 19L26 22ZM15 26L20 30L25 26',

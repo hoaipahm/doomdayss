@@ -5,7 +5,7 @@ import {g,v,pi,tau,sides,shape,sculpt,patch,lock,cord,oval,cube,jewel,disk,ring,
 import {hands} from './relics.js'
 const {sin,cos,max,min,abs}=Math,clamp=x=>max(0,min(1,x)),lerp=(a,b,k)=>a+(b-a)*k
 const navy=0x0d1626,denim=0x243950,coal=0x080b17,amber=0xf5b721,sun=0xffda52,ochre=0x9d5116
-const red=0xb31b35,russet=0x580d28,purple=0x452560,iris=0x8969b3,lilac=0xb89bd6,plum=0x241330,rose=0xf36f91
+const red=0xda173a,russet=0x7b122f,purple=0x391769,iris=0x9363cd,lilac=0xb89bd6,plum=0x241330,rose=0xf36f91
 const tan=0xd28459,skinEdge=0x844633,whisker=0x56342c,pale=0xe5ad91
 const side=(s,pts)=>pts.map(([x,...a])=>[s*x,...a])
 const cut=(p,c,pts,z,m=fabric,curve=0,d=.008,b=.001)=>{
@@ -44,8 +44,10 @@ function visage(h,mag){
  tile(iris,[[0,.015],[.128,.122],[.173,.114],[.142,.091],[.168,.053],[.128,.075],[.04,.007],[0,-.012]],.224,metal)
  line(lilac,[[0,.016,.238],[.051,.053,.227],[.127,.122,.199],[.171,.116,.165]],.004,metal)
  line(iris,[[.148,.08,.184],[.151,.005,.179],[.125,-.042,.196],[.069,-.051,.218],[.069,-.231,.211]],.012,metal)
- tile(0xff6432,[[.03,-.011],[.116,.018],[.093,-.012],[.052,-.022]],.221,light)
- tile(0xfff1b0,[[.047,-.009],[.104,.009],[.077,-.011]],.232,light)
+ tile(red,[[.004,.063],[.043,.12],[.112,.158],[.17,.283],[.165,.17],[.116,.096],[.054,.066],[.015,.027]],.231,metal,.014)
+ line(rose,[[.013,.055,.242],[.061,.091,.229],[.115,.119,.206],[.168,.269,.173]],.005,metal)
+ tile(0xb077ff,[[.03,-.011],[.116,.018],[.093,-.012],[.052,-.022]],.221,light)
+ tile(0xf8eaff,[[.047,-.009],[.104,.009],[.077,-.011]],.232,light)
  line(russet,[[.003,.206,.108],[.067,.186,.134],[.109,.139,.132]],.004,leather)
  }else{
  const fins=[[.006,-.01],[.087,.069],[.196,.213],[.301,.413],[.283,.224],[.246,.119],[.164,.014],[.129,-.083],[.037,-.044]]
@@ -65,7 +67,7 @@ function visage(h,mag){
  }
  }
  if(mag){
- const o=ring(h,russet,0,.132,.171,.057,.009,metal);o.scale.y=1.12
+ const o=ring(h,red,0,.132,.171,.051,.009,metal);o.scale.y=1.12
  disk(h,0x360c23,0,.132,.17,.049,.006,leather)
  cut(h,rose,[[-.054,.146],[-.021,.111],[0,.117],[.025,.112],[.055,.146],[.033,.09],[.01,.08],[0,.051],[-.014,.083],[-.037,.095]],.181,metal,1.1)
  }else cut(h,amber,[[-.022,-.008],[0,-.023],[.022,-.008],[.017,-.06],[0,-.088],[-.016,-.057]],.212,fabric,0,.009)
@@ -211,10 +213,10 @@ function fragments(root){
 }
 export function mutantRig(parent,k,wristPose){
  const mag=k===16,root=g(parent,0,0,0,'mutant-'+k),torso=g(root),head=g(torso,0,mag?.994:.933,.035)
- const suit=g(torso);suit.scale.x=mag?1.023:1.101
- head.scale.setScalar(mag?1.039:1.101)
+ const suit=g(torso);suit.scale.x=mag?1.085:1.101
+ head.scale.setScalar(mag?1.092:1.101)
  outfit(suit,mag);visage(head,mag)
- const cape=mag?mantle(torso,16,0x542784):null
+ const cape=mag?mantle(torso,16,0x411472):null
  const arms=sides.map(s=>armature(root,torso,s,mag)),bits=mag?fragments(root):[]
  forge(k,suit,head,arms)
  bake(root)
@@ -240,12 +242,13 @@ export function mutantRig(parent,k,wristPose){
  knee.rotation.x=bend;foot.rotation.x=-.07+.25*leap+.26*drop
  let ax=.13+.83*step,az=.303+.023*a,ex=-.45-.59*stride
  if(mag){
- ax=lerp(ax,left?-.12:-.78,idle);az=lerp(az,left?.768:.61,idle);ex=lerp(ex,left?-.45:-1.24,idle)
+ ax=lerp(ax,left?-.54:-1.12,idle);az=lerp(az,left?1.05:.78,idle);ex=lerp(ex,left?-.62:-.93,idle)
  ax-=.34*e;az+=.39*e
  ax=lerp(ax,.03,fly);az=lerp(az,1.11,fly);ex=lerp(ex,-.38,fly)
  ax=lerp(ax,left?-.58:-1.37,attack);az=lerp(az,left?1.14:.19,attack);ex=lerp(ex,left?-.68:-.24,attack)
- ax=lerp(ax,-.89,defend);az=lerp(az,.49,defend);ex=lerp(ex,-1.01,defend)
- ax=lerp(ax,-2.56+1.54*elapsed,ult);az=lerp(az,.78+.53*elapsed,ult);ex=lerp(ex,-.39,ult)
+ ax=lerp(ax,-1.17,defend);az=lerp(az,.96-.74*elapsed,defend);ex=lerp(ex,-.83,defend)
+ const crush=sin(pi*clamp((elapsed-.16)/.38))+sin(pi*clamp((elapsed-.5)/.4))
+ ax=lerp(ax,-2.66+1.36*crush,ult);az=lerp(az,1.11-.88*crush,ult);ex=lerp(ex,-.29-.47*crush,ult)
  }else{
  ax=lerp(ax,left?-1.04:.089,idle);az=lerp(az,left?.37:1.03,idle);ex=lerp(ex,left?-.48:-.32,idle)
  ax+=e*(left?.53:-.69);az+=e*(left?.47:.24)

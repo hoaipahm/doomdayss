@@ -423,6 +423,9 @@ body[data-mode=play] #language{display:none}
 @media(max-height:560px) and (min-aspect-ratio:1/1){
  #jump{bottom:5vh}#roster{padding:12px}#inspect{bottom:3%}
 }
+@media(orientation:landscape) and (min-height:561px){
+ #chooser.heroes #roster{top:54%;max-height:min(86vh,calc(100vh - 96px))}
+}
 #lens{position:absolute;left:4%;bottom:4.1%;display:flex;align-items:center;gap:7px;z-index:3}
 #lens button{position:static;display:flex;gap:8px;min-height:35px;align-items:center;color:#f4d297;background:#0b100fe0;padding:7px 11px;border:1px solid #a98c5f88;font:12px Manrope}
 #lens svg{width:17px;height:17px}

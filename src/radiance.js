@@ -1,4 +1,5 @@
 import {castBeat,poseTime} from './beats.js'
+import {castProfile} from './effects/release.js'
 import {hasPowerSignature} from './effects/power-signatures.js'
 import {nova} from './nova.js'
 import {symbol} from './glyphs.js'
@@ -176,11 +177,11 @@ export function radiance(scene,studio=false){
  geo.setDrawRange(0,cursor/6);buffer.clearUpdateRanges();if(cursor)buffer.addUpdateRange(0,cursor);buffer.needsUpdate=true;return cursor/36
  }
  function trigger(id,i,key,c,x,y,target,contacts=[],road=0,charges=3,charged=false){
- const [span,contact]=castBeat(id,i,id===20&&['voidHand','tendrils','shadowRift','solarDawn'].includes(key))
+ const dark=id===5&&['symphony','damned','dreamwalk','incursion'].includes(key)
+ const [span,contact]=castBeat(id,i,dark||id===20&&['voidHand','tendrils','shadowRift','solarDawn'].includes(key))
  const sustained=i===3&&(id===4||id===19&&!charged)
  const life=studio?1.91:sustained?5:id===5&&i===3&&key==='watoomb'?2.24:span
  if(spells.length>=8)spells.shift()
- const dark=id===5&&['symphony','damned','dreamwalk','incursion'].includes(key)
  // Bind the effect to the spell being cast, even if the form changes mid-flight.
  const abyss=id===20&&['voidHand','tendrils','shadowRift','voidShift'].includes(key)
  if(id===20)c=abyss?0x030303:0xffcc42
@@ -189,6 +190,70 @@ export function radiance(scene,studio=false){
  function impact(x,y,z,c,strong=false){
  if(impacts.length>=14)impacts.shift()
  impacts.push({x,y,z,c,strong,age:0})
+ }
+ function contact(x,y,z,c,force,hero,slot,dark,abyss,road){
+  const profile=castProfile(hero,dark,abyss)
+  if(impacts.length>=14)impacts.shift()
+  impacts.push({x,y,z,c,force,road,slot,age:0,accent:profile[0],motif:profile[slot+1],turn:hero*.71+slot*1.37})
+ }
+ function drawContact(s,road,u){
+  const {x,y,c,accent,force,turn,motif}=s
+  // Road targets move past the camera. Boss impacts stay in arena space.
+  const z=s.z+(s.road==null?0:road-s.road)
+  if(z>1.2)return
+  const fade=(1-u)**2
+  const radius=(.55+force*.66)*min(2.1,1+abs(z)*.032)
+  const reach=radius*(1-(1-u)**4)
+  const flash=clamp(1-u*4)
+  glow(x,y,z,3.3*radius,c,fade*.84)
+  sprite(1,x,y,z,3.1*radius,.87*radius,accent,flash,turn)
+  if(calm)return
+  // A tight white impact separates into the two colors of the cast.
+  const split=sin(pi*min(1,u*2.35))*radius
+  if(!low&&split>0){
+   const tilt=turn*.3+(s.slot===2?1.18:.22)
+   for(const side of [-1,1]){
+    const angle=tilt+side*.26
+    sprite(1,x+side*split*.31,y,z+.09,split*(s.slot===3?4.2:2.6),split*.32,
+     side>0?accent:c,fade,angle)
+   }
+  }
+  if(s.slot===3){
+   const second=clamp((u-.18)/.82)
+   const wave=radius*(1-(1-second)**3)
+   sprite(11,x,.09,z,5*wave,5*wave,accent,sin(pi*second)*fade*1.7,-turn,true)
+  }
+  const slash=motif==='claw'||motif==='tendril'
+  const ground=motif==='fracture'||motif==='wave'
+  if(slash){
+   const angle=sin(turn)*.64+.91
+   sprite(7,x,y,z,3.6*reach,1.2*radius,accent,fade*1.9,angle)
+   sprite(7,x,y,z+.04,3.4*reach,.67*radius,c,fade,angle+.08)
+  }else if(ground){
+   sprite(6,x,.055,z,reach*3.8,reach*3.8,c,fade*1.8,turn,true)
+   sprite(11,x,.11,z,reach*3.2,reach*3.2,accent,fade*1.3,-turn,true)
+  }else if(motif==='jet'||motif==='bolt'){
+   for(let j=0;j<(low?3:6);j++){
+    const angle=turn+j*2.4,dx=cos(angle)*reach,dy=sin(angle)*reach
+    const bend=motif==='bolt'?.31:0
+    const mx=x+dx*.52-dy*bend,my=y+dy*.52+dx*bend
+    seg(x,y,z,mx,my,z+.12,.12*radius,c,fade)
+    seg(mx,my,z+.12,x+dx,y+dy,z+.23,.058*radius,accent,fade)
+   }
+  }else{
+   const glyph={facet:12,web:4,knot:13,disc:11,spiral:15,star:8}[motif]
+   sprite(glyph,x,y,z,reach*2.45,reach*2.45,accent,fade*1.9,turn+u)
+   if(!low)sprite(11,x,y,z+.04,reach*1.87,reach*1.87,c,fade*1.45,-turn-u)
+  }
+  // Fragments start fast, then drop below the contact point under gravity.
+  for(let j=0;j<(low?5:12);j++){
+   const angle=j*2.39996+turn,speed=.56+fract(j*.73+turn)*.89
+   const dx=cos(angle)*speed,dy=sin(angle)*speed+(ground?.85:.23)
+   const depth=sin(j*13)*reach*.52
+   const endX=x+reach*dx,endY=y+reach*dy-1.9*radius*u*u
+   const tail=radius*.38*(1-u)
+   seg(endX,endY,z+depth,endX-dx*tail,endY-(dy-2*u)*tail,z+depth,.06*radius,j%3?c:accent,fade*1.6)
+  }
  }
  const anchor=new T.Vector3()
  let source=null
@@ -220,33 +285,6 @@ export function radiance(scene,studio=false){
  if(!studio&&id!==16){sprite(mark,X,Y,Z+.54,5.2+1.66*p,5.2+1.66*p,c,id===12?o*.25:o);glow(X,Y,Z+.26,6,c,o*.8)}
  sparks(to,h,z,.37+2.9*r,alt,o,r,44,.2)
  }
- if(id===16){
- // Individual fragments move off the orbit and converge on the marked target.
- if(!i)for(let j=0;j<10;j++){
- const v=clamp((r-.031*j)*2.1),b=j*2.4+a*2,dist=(1-v)*1.47
- const U=mix(x,X,v)+cos(b)*dist,V=mix(y,Y,v)+sin(b)*dist,D=mix(-.12,Z,v)
- const w=.59*(1-v)+.14
- seg(U,V,D,U+w*sin(b),V-w*cos(b),D+.58,.112,c,o*.92)
- sprite(14,U,V,D,.116,.422,j%2?ice:alt,o,b+1.57)
- glow(U,V,D,.46,c,o*.83)
- if(v>.96)sparks(U,V,D,.52+p*.81,alt,o,r,5)
- }
- if(i===2){
- for(let j=0;j<23;j++){
- let q=fract(r*2+j*.31),u=x+sin(j*2.4)*1.15
- seg(u,y-1.72+2.68*q,-.51,u+.035,y-1.56+3.13*q,-.51,.096,alt,o*sin(q*pi))
- }
- }
- if(i===3){
- for(let j=0;j<(low?4:7);j++){
- const b=tau*j/(low?4:7)+a*.78
- const d=studio?1.28+1.08*r:2.93*p
- bolt(x+.78*cos(b),y+.78*sin(b),-.31,studio?x+cos(b)*d:to+cos(b)*d,studio?y+sin(b)*d:h+sin(b)*d,z,.15,c,.78*o,j,10)
- }
- glow(to,h,z,2.41,alt,o*.57)
- }
- return
- }
  if(id===17){
  if(i===0||i===3){
  const rage=i===3
@@ -254,7 +292,7 @@ export function radiance(scene,studio=false){
  const v=clamp((r-j*(rage?.108:.215))*(rage?2.58:1.58)),m=o*sin(pi*v)
  if(m<.01)continue
  const side=j%2?1:-1,b=side*(.84+.19*sin(j*4))+(rage?.35*cos(j):0)
- const U=studio?x+side*(.25+.18*cos(j)):to,V=studio?y+.21*sin(j*4):h,D=studio?.85:z+.41
+ const U=studio?x+side*(.45+.18*cos(j)):to,V=studio?y-.32+.21*sin(j*4):h,D=studio?.85:z+.41
  for(let n=-1;n<2;n++){
  let q=n*.127
  const line=(t)=>[(t-.51)*3.39*sz,q+.49*sin(pi*t)]
@@ -296,16 +334,8 @@ export function radiance(scene,studio=false){
  }
  }
  if(id===12){
- if(!i)for(let l=0;l<6;l++){
- let v=l*tau/6+a*4,d=studio?1.06:1.12+.8*sin(pi*u)
- sprite(19,to*.53+x*.47+d*cos(v),h*.46+y*.54+d*sin(v),z,.77,.77,l%2?c:ice,o,-v*3)
- }
- if(i===1)for(let l=0;l<13;l++){
- let f=fract(r*1.56+l/13)
- }
  
  if(i===3){
- stamp(20,0,.44,3.27,c,0,.29)
  for(let l=0;l<7;l++){let v=l*tau/7+r*3
  stamp(19,cos(v)*1.48,sin(v)*1.4,.78,ice,v*2,1,.03)
  if(!studio)seg(X+cos(v)*2.64,Y+5,Z+sin(v)*3,X,Y,Z,.36,c,o)}
@@ -329,10 +359,6 @@ export function radiance(scene,studio=false){
  if(i===2)for(let j=0;j<3;j++)stamp(7,0,.23-j*.21,3.6-j*.45,j%2?alt:c,-.71,.9,.61)
  if(i===3){
  for(let j=0;j<4;j++)rope(j,.24,c,1.44,14)
- for(let b of [-1,1])for(let l=-7;l<=7;l++){
- const m=abs(l)/7
- sprite(14,x+.184*l,y+b*(1.67-.93*p-.26*m*m),.94,.21,.61+.13*sin(l),ice,o,.093*l*b)
- }
  }
  }
  if(id===15){
@@ -516,7 +542,7 @@ export function radiance(scene,studio=false){
  for(let j=0;j<17;j++){
  const h=max(0,r-j*.013),d=sin(h*pi),ox=s.x+(X-s.x)*d+sin(tau*h)*1.46,oy=s.y+(Y-s.y)*d+sin(pi*h)*.85
  glow(ox,oy,Z*d,.68-j*.028,j%4?c:ice,o*(1-j/17))
- if(!j&&key==='hammer')bolt(ox,oy,Z*d,ox+1.8,oy+3.2,Z*d,.39,c,o,id,12)
+ if(!j&&key==='hammer')bolt(ox,oy,Z*d,ox+1.8,oy+3.2,Z*d,.39,c,o,id,12,0x8f4104,0xffea67)
  }
  }
  if(key==='slash'){
@@ -569,15 +595,16 @@ export function radiance(scene,studio=false){
  }
  }
  if(key==='bolt'){
+ const rim=id===4?0x8f4104:0x1d0868,core=id===4?0xffdf50:ice
  for(let j=-1;j<=1;j++){
  const p=X+j*(ult?2:.61)
- bolt(X+j*2,Y+7,Z,p,Y-.4,Z,.72,c,o,j,13,0x1d0868,ice)
- if(ult)bolt(p,Y,Z,p,.07,Z+1,.5,c,o,j+5,11,0x1d0868,ice)
- sprite(1,p,Y,Z,3.4,3.4,ice,o)
+ bolt(X+j*2,Y+7,Z,p,Y-.4,Z,.72,c,o,j,13,rim,core)
+ if(ult)bolt(p,Y,Z,p,.07,Z+1,.5,c,o,j+5,11,rim,core)
+ sprite(1,p,Y,Z,3.4,3.4,core,o)
  }
  if(ult&&!studio){
- bolt(px-2,7,-3,px-1.21,0,-3,.62,c,o,1,13,0x1d0868,ice)
- bolt(px+.61,py+2.45,-.24,X,Y,Z,.44,ice,o*.9,4,13,0x1d0868,white)
+ bolt(px-2,7,-3,px-1.21,0,-3,.62,c,o,1,13,rim,core)
+ bolt(px+.61,py+2.45,-.24,X,Y,Z,.44,core,o*.9,4,13,rim,id===4?core:white)
  }
  }
  if(key==='stones'){
@@ -585,7 +612,7 @@ export function radiance(scene,studio=false){
  const b=a+j*tau/6,dx=x+cos(b)*1.52,dy=y+sin(b)*1.26
  glow(dx,dy,-.33,1.36,stones[j],o)
  sprite(14,dx,dy,-.31,.43,.66,ice,o,b)
- seg(dx,dy,-.31,X,Y,Z,.26,stones[j],o)
+ seg(dx,dy,-.31,X,Y,studio?-.64:Z,studio?.14:.26,stones[j],o)
  }
  }
  if(key==='doom'){
@@ -630,13 +657,23 @@ export function radiance(scene,studio=false){
    intensity=base*(s.id===10?(studio?.038:.095):s.id===5||s.id===4?(studio?.52:.96):(studio?.21:.41))*strength*(s.i===3?.77:1)
    const bespokeDefense=s.i===1&&[1,4,6,8,9,11,12,13,14,16,19,20].includes(s.id)
    const bespokeUltimate=s.i===3&&[7,11,15,16].includes(s.id)
-   if(!bespokeDefense&&!bespokeUltimate&&!hasPowerSignature(s.id)&&(!s.dark||s.id===5)&&s.id!==14&&s.id!==10&&(s.key!=='magic'||s.id===5))paint(s,px,py)
+   const strangeCast=s.id===5&&!s.dark&&(s.i===1||s.i===3)
+   const clawCast=!calm&&(s.id===1||s.id===17)&&(s.i===0||s.i===3)
+   if(!clawCast&&!strangeCast&&!bespokeDefense&&!bespokeUltimate&&!hasPowerSignature(s.id)&&(!s.dark||s.id===5)&&s.id!==14&&s.id!==16&&s.id!==10&&(s.key!=='magic'||s.id===5))paint(s,px,py)
   }
  }
  intensity=base*.45
  for(let j=impacts.length-1;j>=0;j--){
- const s=impacts[j],r=(s.age+=dt)/(s.strong?1.05:.51)
+ const s=impacts[j]
+ const duration=s.motif ? .32+.19*s.force : s.strong?1.05:.51
+ const r=(s.age+=dt)/duration
  if(r>=1){impacts.splice(j,1);continue}
+ if(s.motif){
+  intensity=base*.94/sqrt(max(1,impacts.length*.48))
+  drawContact(s,road,r)
+  intensity=base*.45
+  continue
+ }
  const {x,y,z,c,strong}=s,w=strong?6:2.7,o=1-r
  glow(x,y,z,w*1.38,c,o)
  sprite(1,x,y,z,2*w,w*.8,ice,o)
@@ -985,15 +1022,15 @@ export function radiance(scene,studio=false){
  case 4:
  if(rig.hammer.visible){
  local(A,rig.hammer,0,.39,.13)
- spark(A,0x77deff,1.67,.47+.53*entry)
+ spark(A,0xffc92a,1.67,.47+.53*entry)
  if(!calm){
  const k=sin(a*5.6)
- if(entry>.24||k>.37)bolt(A.x,A.y,A.z,A.x-.32+.19*k,2.43,-.56,.23,c,.53+.4*entry,6,12)
- bolt(A.x,A.y,A.z,R.x,R.y,R.z,.136,c,.64,9,7)
+ if(entry>.24||k>.37)bolt(A.x,A.y,A.z,A.x-.32+.19*k,2.43,-.56,.23,c,.53+.4*entry,6,12,0x8f4104,0xffeb68)
+ bolt(A.x,A.y,A.z,R.x,R.y,R.z,.136,c,.64,9,7,0x8f4104,0xffeb68)
  }
- trail(A,14,.31,ice)
+ trail(A,14,.31,0xffcc38)
  }
- for(const s of [-1,1]){local(A,rig.head,s*.06,.024,.189);spark(A,0x9df6ff,.18,.38+.31*entry)}
+ for(const s of [-1,1]){local(A,rig.head,s*.06,.024,.189);spark(A,0xffdf53,.18,.38+.31*entry)}
  break
  case 5:
  if(rig.root.userData.corrupt){
@@ -1088,5 +1125,5 @@ export function radiance(scene,studio=false){
    sprite(4,x,y,-.5,2.5*opening,2.5*opening,0xab263f,.85,time)
   }
  }
- return {feedback:detail.feedback,echo,weather:detail.weather,hostile:detail.hostile,arcaneRay:detail.arcaneRay,doomRay:detail.doomRay,sorcery,moving:detail.moving,travel:detail.travel,cue:detail.cue,stats:detail.stats,begin,finish,animate,trigger,sustain,impact,enemy,signature,reset(){detail.reset();pulses.length=spells.length=impacts.length=0;geo.setDrawRange(0,0)}}
+ return {feedback:detail.feedback,releaseAtJoints:detail.releaseAtJoints,echo,weather:detail.weather,hostile:detail.hostile,arcaneRay:detail.arcaneRay,doomRay:detail.doomRay,sorcery,moving:detail.moving,travel:detail.travel,cue:detail.cue,stats:detail.stats,begin,finish,animate,trigger,sustain,impact,contact,enemy,signature,reset(){detail.reset();pulses.length=spells.length=impacts.length=0;geo.setDrawRange(0,0)}}
 }

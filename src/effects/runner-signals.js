@@ -172,7 +172,7 @@ export function runnerSignals({add,mid,pol,path,line,arc,loop,glint,shard,joint,
     for(let j=0;j<energy;j++){
      const rivet=add(back,(j-1)*.25,.27,.14)
      glint(rivet,.13,0xffd360,pulse)
-     if(j&&!low)bolt(add(rivet,-.25),rivet,.072,0xffda62,pulse,j,6)
+     if(j&&!low)bolt(add(rivet,-.25),rivet,.072,0xffda62,pulse,j,6,0x8f4104)
     }
     break
    case 5:{

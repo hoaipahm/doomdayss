@@ -98,6 +98,12 @@ export function createSound(ctx){
  function impactVoice(k,slot,p,at){
   const kind=Number(materials[k][slot]),rate=.82+(k*7%13)*.033
   const strength=[.36,.255,.23,.53][slot]
+  // Fast transient for small speakers, then a short descending body tone.
+  const heavy=kind===0||slot===3
+  if(live.size<156){
+   wave((heavy?174:246)*rate,heavy?42:73,heavy?.31:.18,strength*.51,at,p*.42,.003)
+   air(heavy?1840:3150,420,.085,strength*.38,at,p,1.2,.002)
+  }
   layer(4,.22,slot===3?.84:1.39,at-.22,-p)
   layer(kind,strength,rate,at,p)
   if(kind===1)layer(1,.165,rate*1.57,at+.043,-p)

@@ -1,3 +1,4 @@
+import {stormPulse} from '../beats.js'
 // Authored cast silhouettes. All geometry uses the existing world-space batch.
 // Contact is normalized to .36 by beats.js in both combat and the model viewer.
 const {sin,cos,PI,min,max}=Math,tau=PI*2
@@ -62,32 +63,99 @@ export function powerSignatures(draw){
   }
  }
 
+ // Transverse coils follow the beam axis even when the target changes lanes.
+ function reactorBeam(origin,target,u,width,low,studio){
+  if(u<=0||u>=1)return
+  const front=mid(origin,target,ease(u*8)),heat=clamp(u*10)**.42*clamp((1-u)*3.4)**.7
+  const dx=target[0]-origin[0],dz=target[2]-origin[2]
+  const length=Math.hypot(dx,dz)||1
+  const rim=(depth,r,a)=>add(mid(origin,front,depth),-dz*r*cos(a)/length,r*sin(a),dx*r*cos(a)/length)
+  const core=v=>mid(origin,front,v)
+  const strength=width*heat*(.85+.24*pulse(u*3)+.14*sin(31*u))
+  path(22,core,strength*1.37,0x008dff,1,1,12)
+  for(let j=0;j<(low?3:5);j++){
+   const t=(u*2.2+j/(low?3:5))%1
+   const radius=strength*(1.03+.52*t)
+   const phase=u*13+j*2.4
+   path(low?12:22,v=>rim(t,radius,phase+v*4.3),.025,ice,pulse(t)*.71,1)
+   if(!low)path(9,v=>rim(t*(.68+.32*v),radius,phase+v*.6),.024,0x56faff,pulse(t),1)
+  }
+  if(width>.36){
+   for(const side of sides){
+    const spiral=t=>rim(t,.66*strength*sin(PI*t),side*PI/2+t*7-u*17)
+    path(low?13:28,spiral,.056*heat,0x71ffff,.82,1,8)
+   }
+   for(let j=0;j<3;j++){
+    const age=clamp((u-j*.27)*3.1)
+    if(age<=0||age>=1)continue
+    const size=(.21+ease(age)*.83)*heat
+    const arc=v=>rim(.96,size,u*9+v*5.41)
+    path(low?16:32,arc,.078*(1-age),ice,pulse(age),1,8)
+   }
+  }
+  const radius=strength*(studio?1.32:2.1)
+  for(let j=0;j<(low?8:15);j++){
+   const v=(j*.618+u*2.1)%1,a=j*2.4+u
+   const point=t=>add(front,radius*t*cos(a),radius*(t*sin(a)-v*v*.51),radius*.42*t*sin(j))
+   line(point(v*.74),point(v*1.29),.028*heat,j%3?ice:gold,pulse(v))
+  }
+  mist(front,radius*.86,blue,heat*.85,radius*.95,3)
+  glint(front,radius*1.22,ice,heat,.18)
+ }
+
  return function render({s,f,p,ground,aim,hand,foot,chest,hammer,blade,studio,low,zoom,road}){
   const {id,i}=s
   if(!hasPowerSignature(id))return false
   const load=pulse(f/.36),u=clamp((f-.32)/.68),hit=pulse((f-.3)/.25)
   const tail=clamp((1-f)*3),size=studio?1:min(1.65,zoom)
-  const target=studio?add(p,i===3?(id===2?1.6:0):id===4||id===13?-1.12:1.15,i===3&&id!==2?.5:-.08,.69):aim
+  const target=!studio?aim:id===2?add(p,i===3?1.57:1.68,i===3?-.31:.18,.85):
+   add(p,i===3?0:id===4||id===13?-1.12:1.15,i===3?.5:-.08,.69)
   const right=hand(0),left=hand(1),floor=add(ground,0,.045)
   const count=low?4:8
 
   if(id===2){
-   const reactor=add(chest,0,0,.04)
+   const forward=studio?1:-1
+   const reactor=add(chest,0,0,forward*.083)
    if(i===0||i===3){
     const src=i===0?left:reactor
     // Mechanical iris closes into a hot aperture before the sustained discharge.
     for(let j=0;j<6;j++){
-     const a=j*tau/6+f*.7,r=.16+.16*load
+     const a=j*tau/6+f*.7,r=.16+.1*load
      const q=pol(src,r,a,.9,.12)
-     line(q,pol(src,r+.09,a+.23,.9,.12),.038,0xa28b66,tail)
+     if(i===3){
+      const angle=a+.48*load
+      const base=pol(src,.135,angle)
+      const joint=pol(src,r+.093,angle+.19)
+      const tip=add(pol(src,r+.109,angle+.68),0,0,forward*.083)
+      const lip=add(pol(src,.162,angle+.67),0,0,forward*.084)
+      tri(base,joint,tip,0x821e28,.97*tail)
+      tri(base,tip,lip,0x311320,tail)
+      line(joint,tip,.022,0xffb143,tail)
+      line(lip,base,.032,ice,tail)
+      line(tip,lip,.014,0xb4d1fa,tail)
+     }else line(q,pol(src,r+.09,a+.23,.9,.12),.038,0xa28b66,tail)
     }
     loop(src,.12+.08*load,.035,ice,load)
-    if(i===3)for(const palm of [right,left]){
-     const curve=v=>add(mid(palm,reactor,v),.13*sin(PI*v),.26*sin(PI*v))
-     path(18,curve,.037,blue,load,1)
+    if(i===3){
+     for(const palm of [right,left]){
+      const curve=v=>add(mid(palm,reactor,v),.13*sin(PI*v),.26*sin(PI*v))
+      path(18,curve,.037,blue,load,1)
+     }
+     const flash=max(load,hit,.51*pulse(u))
+     path(10,v=>add(reactor,(v-.5)*1.72*flash,0,.037*forward),.053,ice,flash,1,8)
+     mist(reactor,.31,blue,flash,.32,3)
     }
-    lance(src,target,u,blue,ice,(i===3?.4:.17)*(s.charged?1.22:1),low)
-    pressure(target,(i===3?1.48:.71)*size,u,blue)
+    if(load>.01){
+     for(let j=0;j<(low?6:12);j++){
+      const v=(f*4+j*.618)%1,b=j*2.4+v
+      const point=t=>pol(src,(1-t*.95)*(i===3?1.18:.62),b+t*.84,.82,.35)
+      path(7,t=>point(v*(.59+.41*t)),.046,j%3?ice:gold,load*pulse(v),1,8)
+     }
+     mist(src,.62*load,blue,load,.62*load,3)
+     glint(src,.7*load,ice,load,.05)
+    }
+    reactorBeam(src,target,u,(i===3?.48:.246)*(s.charged?1.22:1),low,studio)
+    pressure(target,(i===3?.76:.57)*size,u,blue)
     if(hit>.01){glint(target,(i===3?.73:.34)*size*hit,ivory,hit);glint(src,.42*hit,ice,hit)}
     if(!low&&u>0)for(let j=0;j<8;j++){
      const q=pol(target,(.15+1.03*ease(u))*size,j*2.4,.65,.25)
@@ -125,8 +193,12 @@ export function powerSignatures(draw){
     const focus=mid(right,left,.5)
     // The air front begins only as the hands close; the face stays readable.
     if(u>0){
-     const front=studio?add(focus,0,0,.36*ease(u)):mid(focus,target,ease(u*3))
+     const front=studio?add(focus,0,-.32,.36*ease(u)):mid(focus,target,ease(u*3))
      pressure(front,1.9*size,u,0xb5d1ac)
+     for(const side of sides){
+      const edge=t=>pol(front,(.25+1.54*ease(u))*size,side*PI/2-.96+1.92*t,.61,.18)
+      path(20,edge,.134*size*(1-u),0x70e421,tail,1,10)
+     }
      for(const side of sides)arc(front,(.3+1.7*ease(u))*size,side*PI/2-.8,1.6,.11*(1-u),0x344438,tail,.72,.12)
      rubble(floor,u,2.05,low)
     }
@@ -153,6 +225,20 @@ export function powerSignatures(draw){
     if(u>0){
      pressure(impact,3.02*size,u,0xbac5a8,true)
      rubble(impact,u,2.8*size,low)
+     const front=ease(u*1.72)*size
+     for(const side of sides){
+      const shock=t=>pol(impact,1.84*front,(side>0?0:PI)+(t-.5)*2.43,.055,.86)
+      path(19,shock,.15*(1-u),0x8fee36,tail,1,8)
+      for(let j=0;j<(low?3:6);j++){
+       const v=clamp((u-.024*j)*1.6),lift=pulse(v)
+       if(lift<.005)continue
+       const base=add(impact,side*(.51+ease(v)*(.7+j*.14))*size,0,(j-2)*.23)
+       const tip=add(base,side*.37*lift,size*lift*(.58+.26*(j%3)),0)
+       path(8,t=>add(mid(base,tip,t),-side*.09*sin(PI*t),0),.14*lift,0x88f32f,lift,2,8)
+       mist(add(base,0,.22*lift,0),.41,0x71664a,.73*lift,.56*lift,3)
+       shard(tip,.14*lift,j+v*6,stone,lift,.75,ink,0xc3fe75)
+      }
+     }
      for(let j=0;j<count;j++){
       const a=j*tau/count+.2
       const fault=v=>pol(impact,v*2.5*ease(u)*size,a+.1*sin(v*23+j),.018,1)
@@ -162,19 +248,20 @@ export function powerSignatures(draw){
     }
    }
   }else if(id===4){
+   const thunder=(from,to,spread,tint,opacity,seed,count,scale)=>bolt(from,to,spread,tint,opacity,seed,count,0x8f4104,scale)
    const source=hammer||right,thU=clamp(f*1.12)
    if(i===0){
-    for(let j=0;j<3;j++)arc(source,.26+j*.11,-f*9+j,4.9,.026,0xfffff0,tail,.6,.31)
-    if(load>.01)bolt(add(source,0,1.65,-.35),source,.36,0xff9e1a,load,4,low?14:24)
+    for(let j=0;j<3;j++)arc(source,.26+j*.11,-f*9+j,4.9,.026,0xffe878,tail,.6,.31)
+    if(load>.01)thunder(add(source,0,1.65,-.35),source,.36,0xff9e1a,load,4,low?14:24)
     if(thU>0){
      const midBeam=add(mid(source,target,.42),0,.45,0)
-     bolt(source,target,.46,0xff9414,pulse(thU),0,low?16:28)
-     for(const side of sides)bolt(source,add(target,side*.95,.32),.56,0xffb12f,pulse(thU),side*3,low?14:24)
-     bolt(add(target,.35,3.2,-.4),target,.5,0xffaa1d,pulse(thU),9,low?14:26)
-     bolt(add(midBeam,-.9,1.8,0),midBeam,.36,0xffc23a,pulse(thU)*.9,12,low?12:20)
+     thunder(source,target,.46,0xff9414,pulse(thU),0,low?16:28)
+     for(const side of sides)thunder(source,add(target,side*.95,.32),.56,0xffb12f,pulse(thU),side*3,low?14:24)
+     thunder(add(target,.35,3.2,-.4),target,.5,0xffaa1d,pulse(thU),9,low?14:26)
+     thunder(add(midBeam,-.9,1.8,0),midBeam,.36,0xffc23a,pulse(thU)*.9,12,low?12:20)
      for(let j=0;j<(low?5:9);j++){
       const ang=j*tau/(low?5:9)+f*2,len=(.65+.58*((j*5%7)/7))*size*pulse(thU)
-      line(target,pol(target,len,ang,.85,.35),.04,j%2?0xff9414:0xfffff0,pulse(thU))
+      line(target,pol(target,len,ang,.85,.35),.04,j%2?0xff9414:0xffe878,pulse(thU))
      }
      pressure(target,1.08*size,thU,0xff9e1a)
     }
@@ -182,38 +269,72 @@ export function powerSignatures(draw){
     // A broken storm wall with a clear opening around the head.
     for(const side of sides){
      const anchor=add(p,side*.94,-.61,.15),top=add(p,side*.96,.83,-.13)
-     bolt(source,anchor,.28,0xff9e1a,tail,side,low?12:22)
-     bolt(anchor,top,.3,0xffb12f,tail,side+4,low?12:22)
-     arc(p,1.12,side>0?-.7:PI-.7,1.37,.044,0xfffff0,tail,1.1,.3)
+     thunder(source,anchor,.28,0xff9e1a,tail,side,low?12:22)
+     thunder(anchor,top,.3,0xffb12f,tail,side+4,low?12:22)
+     arc(p,1.12,side>0?-.7:PI-.7,1.37,.044,0xffe878,tail,1.1,.3)
     }
     pressure(floor,1.42,thU,0xffb12f,true)
    }else if(i===2){
     for(const side of sides){
      const root=add(p,side*.4,-.71,-.23),end=add(root,side*.26,-.38,studio?-1.5:2.4)
-     bolt(root,end,.26,0xff9e1a,tail,side,low?12:22)
-     path(15,v=>add(mid(root,end,v),side*.16*sin(v*9-f*8),.14*sin(v*7)),.042,0xfffff0,pulse(f),2)
+     thunder(root,end,.26,0xff9e1a,tail,side,low?12:22)
+     path(15,v=>add(mid(root,end,v),side*.16*sin(v*9-f*8),.14*sin(v*7)),.042,0xffe878,pulse(f),2)
     }
-    if(load>.01)bolt(source,add(source,-.17,1.3,-.5),.3,0xffb12f,load,8,low?12:20)
-    pressure(floor,1.83,thU,0xfffff0,true)
+    if(load>.01)thunder(source,add(source,-.17,1.3,-.5),.3,0xffb12f,load,8,low?12:20)
+    pressure(floor,1.83,thU,0xffe878,true)
    }else{
     const top=add(source,.24,2.8,-.6)
-    bolt(top,source,.34,0xff9e1a,load,3,low?14:24)
+    thunder(top,source,.34,0xff9e1a,load,3,low?14:24)
     if(thU>0){
-     // Dominant sky-to-ground storm thunderbolts and wide multi-lane branching golden lightning.
-     const strike=studio?add(p,-.93,-.35,.28):target
-     bolt(add(strike,.35,3.2,-.4),strike,.58,0xff9008,pulse(thU),1,low?16:30)
-     bolt(source,strike,.48,0xffb824,max(hit,pulse(thU)*.95),7,low?14:26)
-     if(!studio)bolt(add(p,0,3.1,-4),add(p,0,.5,-14),.52,0xffa21a,pulse(thU),19,low?14:24)
+     const strike=studio?add(floor,-1.05,.12,.18):target
+     const sky=add(strike,studio?-.69:-.28,studio?4.2:7,studio?-1.65:-.4)
+     const peak=stormPulse(f)
+     const strength=.11*pulse(thU)+1.13*peak
+     const cloud=add(strike,0,studio?3.01:5.5,0)
+     const rise=ease(f/.32)
+     for(let j=0;j<(low?4:7);j++){
+      const angle=j*2.4-f*6
+      const vortex=t=>pol(cloud,(1.63-1.52*t)*rise,angle+t*2.56,.22,.78)
+      path(low?10:18,vortex,.151,0x452207,.95*tail,1)
+      path(low?10:18,vortex,.043,j%2?0xffdf4b:gold,(load+.55*peak)*tail,1,8)
+      mist(vortex(.19),.52,0x442109,.87*tail,.31,3)
+     }
+     glint(cloud,.83*(load+peak),0xffdf4b,max(load,peak),.17)
+     for(let j=0;j<(low?5:11);j++){
+      const a=j*2.4+f,d=(.63+.64*((j*3)%7)/7)*peak
+      const root=pol(strike,.71*d,a,.11,.74)
+      const tip=add(root,.24*d*cos(a),d*(.45+.56*sin(j)**2),.23*d*sin(a))
+      path(6,v=>mid(root,tip,v),.067,0xffdf4b,peak,2,8)
+     }
+     if(peak>.01){
+      const spin=tau*3*f
+      for(const side of sides){
+       const filament=t=>add(mid(strike,sky,t),side*(.17+.22*t)*cos(11*t-spin)*sin(PI*t),0,side*.28*sin(11*t-spin))
+       path(low?16:32,filament,.127*peak,0xffb807,peak,1,14)
+      }
+      mist(strike,1.22*peak,0xffb006,peak,.78*peak,21)
+     }
+     thunder(sky,strike,.56,0xffce17,strength,1,18,1.37+2.08*peak)
+     thunder(source,strike,.31,0xffb824,strength,7,14,.95+.38*peak)
+     glint(strike,1.34*peak,ivory,peak,.11)
+     mist(strike,.87*peak,gold,peak,1.28*peak,3)
+     if(!low)for(let j=0;j<5;j++){
+      const root=mid(strike,sky,.15+j*.14)
+      const side=j%2?1:-1
+      thunder(root,add(root,side*(.48+.13*j),-.84,.23),.29,0xffdf4b,peak*.86,11+j,12,.56)
+     }
+     if(!studio)thunder(add(p,0,3.1,-4),add(p,0,.5,-14),.52,0xffa21a,pulse(thU),19,low?14:24)
      pressure(studio?floor:strike,2.2*size,thU,0xffb12f,true)
      for(const side of sides){
       const q=add(strike,side*(1.25+.6*ease(thU)),.15,.35)
-      bolt(strike,q,.42,0xff9e1a,pulse(thU),side+10,low?12:22)
-      bolt(add(strike,side*1.85,3.1,-.4),q,.48,0xffcf48,pulse(thU)*.94,side+15,low?12:22)
-      if(!studio)bolt(source,add(p,side*1.9,.4,-11),.44,0xffa629,pulse(thU)*.9,side+21,low?12:20)
+      thunder(strike,q,.42,0xff9e1a,strength,side+10,low?12:22)
+      const echo=pulse((f-(side<0?.45:.58))/.22)
+      if(echo>.01)thunder(add(strike,side*1.85,3.1,-.4),q,.48,0xffcf48,echo,side+15,low?12:22)
+      if(!studio)thunder(source,add(p,side*1.9,.4,-11),.44,0xffa629,pulse(thU)*.9,side+21,low?12:20)
      }
      for(let j=0;j<(low?6:10);j++){
       const ang=j*tau/(low?6:10)+thU,len=(.75+.62*((j*3%7)/7))*size*pulse(thU)
-      line(strike,pol(strike,len,ang,.9,.35),.042,j%2?0xff9414:0xfffff0,pulse(thU))
+      line(strike,pol(strike,len,ang,.9,.35),.042,j%2?0xff9414:0xffe878,pulse(thU))
      }
      rubble(studio?floor:strike,thU,1.62*size,low)
     }
@@ -223,13 +344,16 @@ export function powerSignatures(draw){
    if(i===0){
     const cut=pulse((f-.21)/.49)
     line(weapon,add(weapon,.04,.32),.039,red,load)
-    // A broad, opaque blade belly under a narrow blood-red cutting edge.
-    for(let j=0;j<3;j++){
-     const center=add(weapon,.23,-.13,-.13-j*.045)
-     const start=-2.7+ease((f-.15)/.47)*3.9
-     arc(center,(.68+j*.19)*cut,start,-2.6,.15*cut,ink,tail,.6,.19)
-     arc(center,(.72+j*.19)*cut,start,-2.6,.027*cut,red,tail,.6,.21)
+    // Sweep from the sword tip and let the trailing arc peel away in recovery.
+    const angle=-2.65+ease((f-.16)/.43)*3.94
+    const sweep=(t,edge=0)=>{
+     const b=angle-2.96*t,r=(1.36+.19*t)*cut
+     return add(weapon,r*(cos(b)-cos(angle)),.74*r*(sin(b)-sin(angle))+edge*sin(PI*t),.32*sin(PI*t))
     }
+    path(low?16:32,sweep,.29*cut,ink,tail,1)
+    path(low?16:32,t=>sweep(t,.046),.175*cut,0xe00937,tail,1,10)
+    path(16,t=>sweep(t,-.16),.042*cut,red,tail,1,14)
+    glint(weapon,.44*cut,red,cut,-angle)
     if(u>0)for(let j=0;j<(low?4:9);j++){
      const q=pol(target,.18+ease(u)*size,j*2.4,.7,.17)
      shard(q,.14*tail,j+u*4,ink,tail,.21,0x29111f,red)
@@ -239,6 +363,11 @@ export function powerSignatures(draw){
      const from=add(p,side*.38,-.83,-.34)
      const tip=add(p,side*(.68+.14*sin(j)),.68-j*.3,.13+.12*cos(j))
      tendril(from,tip,j+side,f,.16*tail,low)
+     const root=add(floor,side*(.85+.17*j),0,-.25*j)
+     const rise=ease((f-.11-.042*j)/.3)*tail
+     const hook=t=>add(root,side*(.39*sin(t*PI)-.36*t*t),rise*t*(2.33-.18*j),.27*t)
+     path(14,hook,.185,ink,rise,2)
+     path(14,t=>add(hook(t),side*.081*(1-t),0,.03),.043,red,rise,2,8)
     }
    }else if(i===2){
     for(const side of sides)for(let j=0;j<(low?3:6);j++){
@@ -270,18 +399,52 @@ export function powerSignatures(draw){
    }
   }else{
    const dark=s.abyss,shift=s.key==='voidShift'
-   if(dark){
-    const focus=i===0?target:add(p,0,.07,-.48)
+   if(dark&&i===0){
+    // A splayed hand closes on the target, then retracts along the casting arm.
+    const reach=ease((f-.11)/.26)*(1-ease((f-.71)/.27))
+    const grip=ease((f-.32)/.24)
+    const palm=mid(right,target,reach)
+    const knuckle=add(palm,-.16*size,.05,.08)
+    tendril(right,knuckle,1,f,.38*tail,low,0x723b9c)
+    mist(palm,.51*size,0x12041e,tail,.64*size,18)
+    for(let j=-2;j<=2;j++){
+     const angle=j*.68+.29
+     const finger=t=>{
+      const curl=angle+grip*t*1.19
+      const r=(.19+t*(j===-2?.54:.86)-.47*grip*t*t)*size*reach
+      return add(palm,r*cos(curl),r*sin(curl),t*.23+.1*j)
+     }
+     path(16,finger,.143*size,0x080311,tail,2)
+     path(16,t=>add(finger(t),0,.072*(1-t),.04),.047*size,0xb732ff,tail,2,14)
+     shard(finger(.94),.105*size,angle+grip*2.21,0x9154cc,tail,.24,ink,0xe1aeff)
+    }
+    pressure(target,1.18*size,u,0xab38ff)
+   }else if(dark){
+    const focus=add(p,0,.07,-.48)
     for(let j=0;j<(low?5:10);j++){
      const side=j%2?1:-1
-     const from=i===0?right:add(floor,side*(.24+j*.07),.09,-.21)
-     const tip=i===0?add(focus,(j-4.5)*.1,.21+sin(j)*.23,.05):add(focus,side*(.72+.23*sin(j)),.95-j*.19,-.17)
-     tendril(from,tip,j,f,(i===0?.16:.22)*tail,low,0x44404a)
+     const from=add(floor,side*(.24+j*.07),.09,-.21)
+     const tip=add(focus,side*(.72+.23*sin(j)),.95-j*.19,-.17)
+     tendril(from,tip,j,f,.22*tail,low,0x44404a)
+    }
+    if(i===1)for(const side of sides)for(let j=0;j<(low?2:4);j++){
+     const root=side<0?right:left
+     const extension=ease((f-.07-j*.047)/.27)
+     const hook=t=>{
+      const v=t*extension
+      return add(root,side*(.95*sin(PI*v)+v*.27),v*(1.37-.8*j)+.25*sin(v*8-f*12)*v,-.31*sin(PI*v))
+     }
+     path(19,hook,.203,0x080311,tail,2)
+     path(19,t=>add(hook(t),side*.09*(1-t),.015,.04),.06,j%2?0xaf4bff:0x7735bb,tail,2,14)
     }
     if(i===2)for(const side of sides){
-     const rift=add(p,side*.86,-.11,.12)
-     path(22,v=>add(rift,.13*sin(v*19),v*2.1-1,0),.21*tail,ink,.98,1)
-     path(22,v=>add(rift,.13*sin(v*19)+.04,v*2.1-1,.02),.027*tail,0x746b7b,.78,1)
+     const tear=t=>add(p,side*((.51+.72*hit)*sin(t*PI)+.095*sin(t*23)),3.53*t-1.75,-.58)
+     path(28,tear,.39*tail,0x060210,.98,1)
+     path(28,t=>add(tear(t),side*.11,0,.06),.102*tail,0x9f3aff,.98,1,14)
+     for(let j=0;j<5;j++){
+      const v=(f*1.37+j*.2)%1
+      shard(add(tear(v),side*.32,0,.08),.165,v*7,0x754398,pulse(v),.53,ink,0xddaaff)
+     }
     }
    }else if(i===0){
     loop(right,.17+.16*load,.035,gold,tail)
@@ -289,7 +452,16 @@ export function powerSignatures(draw){
      const q=pol(right,.25+.2*load,j*tau/count+f*3,.7,.18)
      line(q,mid(q,right,.37),.022,gold,load)
     }
-    lance(right,target,u,0xffa52e,ivory,.24,low)
+    const release=ease((f-.22)/.14)
+    const end=mid(right,target,release)
+    const intensity=pulse((f-.2)/.68)
+    lance(right,target,clamp((f-.22)/.68),0xffa52e,ivory,.32,low)
+    for(const side of sides){
+     const flare=t=>add(mid(right,end,t),.14*side*cos(t*11-f*19)*sin(PI*t),.18*side*sin(t*11-f*19)*sin(PI*t),.13)
+     path(low?12:24,flare,.115,0xff8f06,intensity,1,14)
+    }
+    mist(right,.59,0xffae17,load+.6*hit,.52,21)
+    mist(target,.91*size,0xffb224,hit,.75*size,21)
     pressure(target,1.22*size,u,gold)
     if(hit>.01)glint(target,.66*hit*size,ivory,hit)
    }else if(i===1){
@@ -299,9 +471,21 @@ export function powerSignatures(draw){
      shard(q,.1*pulse(v)+.035,a+v*2,gold,tail,.53,0x77502d,ivory)
      if(j%2===0)line(q,add(q,.12*cos(a),.12*sin(a)),.018,ivory,pulse(v))
     }
-    for(const side of sides)arc(chest,.91,side*.4-f,1.9,.031,gold,tail,1.25,-.22)
+    for(const side of sides){
+     const orbit=t=>add(p,side*(1.16-.63*t)*cos(t*6.7-f*5),2.27*t-1.23,.72*side*sin(t*6.7-f*5))
+     path(low?16:32,orbit,.106,gold,tail,1,14)
+     for(let j=0;j<5;j++){
+      const t=(f*1.2+j*.2)%1
+      glint(orbit(t),.19,ivory,pulse(t),f*4)
+     }
+    }
+    mist(chest,.58,0xffd05a,hit,.53,21)
    }else if(i===2){
-    for(const side of sides)path(18,v=>add(p,side*(.3+.21*v),-.45-v*.7,-v*1.6),.032,gold,tail,2)
+    for(const side of sides)for(let j=0;j<3;j++){
+     const start=add(chest,side*(.31+.09*j),.23,-.21)
+     const wake=t=>add(start,side*(.83+.17*j)*t,-t*(1.5+.26*j)+.14*sin(PI*t),(studio?-1:1)*t*(1.68+.42*j))
+     path(14,wake,.147-.031*j,j===1?ivory:gold,tail,2,14)
+    }
     for(let j=0;j<4;j++){
      const v=clamp((f-.04*j)*1.4),q=add(p,0,-.09,studio?-.33-j*.27:.4+j*.6)
      pressure(q,.48+j*.18,v,gold)
@@ -335,7 +519,7 @@ export function powerSignatures(draw){
    }else if(id===3){
     rubble([q[0],.1,q[2]],age,r,low)
    }else if(id===4){
-    bolt(add(q,-.18,r*1.3,-.09),q,.13,blue,pulse(age),contact.row,low?7:13)
+    bolt(add(q,-.18,r*1.3,-.09),q,.13,gold,pulse(age),contact.row,low?7:13,0x8f4104)
    }else if(id===13){
     path(7,v=>add(q,(v-.5)*r,(.5-v)*r*1.4,.01),.11*pulse(age),ink,.98,1)
     path(7,v=>add(q,(v-.5)*r,(.5-v)*r*1.4,.027),.027*pulse(age),red,.91,1)

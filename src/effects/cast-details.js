@@ -69,8 +69,8 @@ export function castDetails(draw){
     }
    }else if(id===12)crescent(center,r,-age*PI,white,alpha)
    else if(id===4||id===8){
-    bolt(add(center,-.22,1.9*size),center,.24,c,alpha,row,9)
-    bolt(add(center,.36,1.65*size),center,.12,white,alpha*.9,row+3,7)
+    bolt(add(center,-.22,1.9*size),center,.24,c,alpha,row,9,id===4?0x8f4104:undefined)
+    bolt(add(center,.36,1.65*size),center,.12,id===4?amber:white,alpha*.9,row+3,7,id===4?0x8f4104:undefined)
     loop(center,r*.82,.04,c,alpha*.8)
    }else if(id===5){
     // Lightweight fiery MCU contact seal: broken burnt-orange outer arc, bright amber ring & core sparks.
@@ -320,22 +320,22 @@ export function castDetails(draw){
     if(i!==2){
      const conductor=hammer||add(h,0,.15)
      const sky=add(conductor,.41,2.53,rear)
-     bolt(sky,conductor,.23,0x408aff,k,3,19)
-     bolt(sky,conductor,.073,white,force,3,19)
-     sparks(conductor,.88,ice,count*2,.36)
+     bolt(sky,conductor,.23,0xffc414,k,3,19,0x8f4104)
+     bolt(sky,conductor,.073,0xffde53,force,3,19,0x8f4104)
+     sparks(conductor,.88,amber,count*2,.36)
      if(i===1||i===3)both((side,palm)=>{
       const end=add(ground,side*(.78+.46*hit),.04)
-      bolt(palm,end,.16,ice,k,side+6)
-      sparks(end,.62,white,count)
+      bolt(palm,end,.16,amber,k,side+6,14,0x8f4104)
+      sparks(end,.62,0xffde53,count)
      })
     }
     if(i===0||i===3){
      const end=i===0?h:target
-     for(const side of sides)bolt(add(end,side*(.45+release),i===3?3.8:1.1,-.15),end,.18,ice,i===0?lead:k,side)
-    }else if(i===1)orbit(chest,.76,5,ice,.87)
+     for(const side of sides)bolt(add(end,side*(.45+release),i===3?3.8:1.1,-.15),end,.18,amber,i===0?lead:k,side,14,0x8f4104)
+    }else if(i===1)orbit(chest,.76,5,amber,.87)
     else for(let j=0;j<6;j++){
      const v=pol(ground,.6,j*PI/3,.09,1)
-     path(14,u=>add(v,.22*sin(j+a+u*3),u*3.07,rear*u),.081,j%2?ice:0x167bff,opacity,1)
+     path(14,u=>add(v,.22*sin(j+a+u*3),u*3.07,rear*u),.081,j%2?amber:0xffdb37,opacity,1)
     }
     break
    case 5:

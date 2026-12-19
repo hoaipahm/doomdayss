@@ -17,14 +17,27 @@ const beats=[
  [[.91,.44],[1.09,.38],[1.11,.42],[1.64,.53]], // Abyss
  [[.74,.33],[.89,.35],[.86,.44],[1.38,.5]], // Symbiote bite
  [[.57,.21],[.65,.17],[1.18,.39],[1.41,.34]], // Web and mechanical limbs
- [[.92,.43],[.91,.29],[1.08,.36],[1.54,.49]], // Polarity
+ [[.74,.25],[1.08,.32],[1.16,.34],[1.66,.36]], // Polarity
  [[.59,.29],[1.07,.39],[.77,.33],[1.36,.27]], // Claw flurry
  [[.71,.32],[.91,.4],[.65,.24],[1.66,.52]], // Illusions
  [[.88,.4],[1.08,.43],[.94,.37],[1.59,.54]], // Drone convergence
  [[.78,.31],[1.06,.39],[.91,.28],[1.65,.53]], // Golden guardian
- [[.91,.46],[1.12,.31],[.84,.25],[1.62,.44]] // Void
+ [[.91,.46],[1.12,.31],[.84,.25],[1.62,.44]], // Void
+ [[.82,.27],[1.08,.42],[.76,.23],[1.68,.57]] // Darkhold
 ]
-export const castBeat=(id,i,voidForm=false)=>beats[id===20&&voidForm?21:id][i]
+export const castBeat=(id,i,alternate=false)=>beats[alternate&&id===20?21:alternate&&id===5?22:id][i]
+// Visual pulses share pose time across the rig, lightning and inscriptions.
+export function stormPulse(f){
+ const wave=(start,width)=>Math.sin(Math.PI*Math.min(1,Math.max(0,(f-start)/width)))
+ return Math.max(wave(.315,.18),.87*wave(.57,.17),.96*wave(.76,.15))
+}
+// Start and duration of each sweep in pose time. The wrist and blade use one clock.
+export const clawBeats={
+ hunter:[[.21,.34],[.35,.34]],
+ kinetic:[[.245,.34],[.364,.34]],
+ frenzy:[[.135,.23],[.249,.23],[.363,.23],[.477,.23],[.591,.23],[.705,.25]]
+}
+export const clawSequence=(id,ult)=>!ult?clawBeats.hunter:id===1?clawBeats.kinetic:clawBeats.frenzy
 export function poseTime(t,contact){
  if(t<=0||t>=1||contact===.36)return t
  // A rational time warp hits the desired contact with no velocity jump.

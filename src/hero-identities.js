@@ -1,6 +1,6 @@
 // Defensive identity is data, shared by combat, tooltips and the contextual guide.
 export function refineRoster(kits){
- const defenseLabels={1:'Hấp lực',2:'Nano',4:'Phản kích',5:'Trói',6:'Thực tại',8:'Thoát xác',9:'Thế thép',11:'Ấn tội',12:'Hồi trăng',13:'Vực thẳm',14:'Chuyển hóa',16:'Đảo cực',19:'Tái tạo',20:'Phân tử'}
+ const defenseLabels={1:'Hấp lực',2:'Nano',4:'Phản kích',5:'Trói',6:'Thực tại',8:'Thoát xác',9:'Thế thép',11:'Ấn tội',12:'Hồi trăng',13:'Vực thẳm',14:'Chuyển hóa',19:'Tái tạo',20:'Phân tử'}
  const defenses={
   1:['Kinetic Reversal','Phản kích động năng','Canh E trong 1,4 giây để hấp thụ một đòn vào kho động năng.','Time E to absorb one hit into kinetic storage.'],
   2:['Nanite Overhaul','Đại tu nano','Tiêu điện hồi 28 HP; hết điện hồi 14 HP. Khóa mục tiêu cho Unibeam.','Spend a cell to heal 28 HP, or heal 14 without one. Expose targets for Unibeam.'],
@@ -13,7 +13,6 @@ export function refineRoster(kits){
   12:['Lunar Restoration','Phục hồi nguyệt quang','Hồi 28 HP, tích một pha trăng; không dựng khiên.','Restore 28 HP and advance the lunar phase.'],
   13:['Living Abyss','Vực thẳm sống','Xúc tu trói và làm chậm 1,8 giây. Tiêu ổ để tăng lực khống chế.','Tendrils bind and slow for 1.8s. Spend a nest to empower the grasp.'],
   14:['Symbiote Metabolism','Chuyển hóa cộng sinh','Hồi 18 HP; tiêu Đói để hồi 38 HP.','Heal 18 HP or spend Hunger to heal 38.'],
-  16:['Polarity Prison','Nhà tù đảo cực','Kéo kim loại, trói địch 1,6 giây và thu một mảnh thép.','Pull metal, bind enemies for 1.6s and collect a shard.'],
   19:['Distributed Reconstruction','Tái tạo phân tán','Thu một drone để hồi 32 HP; không drone hồi 16 HP.','Consume a drone to heal 32 HP, or heal 16 without one.'],
   20:['Molecular Renewal','Tái tạo phân tử','Hồi 18 HP và tích Ổn định bằng tái cấu trúc cơ thể.','Heal 18 HP and build Stability through molecular renewal.']
  }
@@ -26,24 +25,21 @@ export function refineRoster(kits){
  kits[20].voidSkills[1].translation=['Xúc tu vô tận','Xúc tu','Bind for 1.2s. Fractures increase damage and reach.']
  kits[20].voidSkills[1].text='Xúc tu trói địch 1,2 giây; có vết rạn tăng sát thương.'
  kits[11].trait=['Dấu tội lỗi','Q, F và nhận đòn khi Ấn báo thù đang cháy tích ba dấu cho R.','Sins','Q, F and taking hits during Vengeance Brand build three sins for R.']
- kits[16].trait=['Quỹ đạo kim loại','Q trúng đích và E đảo cực thu tối đa ba mảnh kim loại cho R.','Magnetize','Q hits and Polarity Prison gather up to three metal shards for R.']
  // The existing animation keys remain stable; behavior is no longer a shared guard.
- for(const [id,power,fx] of [[5,32,'seraphim'],[6,0,'stones'],[13,30,'abyss'],[16,26,'scrap']]){
+ for(const [id,power,fx] of [[5,32,'seraphim'],[6,0,'stones'],[13,30,'abyss']]){
   Object.assign(kits[id].skills[1],{power,fx,rows:2})
  }
  delete kits[12].skills[1].heal
  delete kits[14].skills[1].heal
  delete kits[20].skills[1].heal
  kits[5].skills[2].fly=3.2
- for(const id of [2,4,8,16,19])kits[id].skills[2].fly=Math.max(3.2,kits[id].skills[2].fly||0)
+ for(const id of [2,4,8,19])kits[id].skills[2].fly=Math.max(3.2,kits[id].skills[2].fly||0)
  kits[2].skills[2].text='Bay 3,2 giây và nạp một vạch điện.'
  kits[2].skills[2].translation=['Đổi trục phản lực','Phản lực','Fly for 3.2s and charge one reactor cell.']
  kits[4].skills[2].text='Bay 3,2 giây. Đuổi theo búa để tăng lực và tích điện.'
  kits[4].skills[2].translation=['Cưỡi bão','Cưỡi bão','Fly for 3.2s. Chase the hammer to deal extra damage and charge.']
  kits[8].skills[2].text='Xuyên đòn 1,4 giây, bay 3,2 giây. Có ấn tăng 30 sát thương và một hàng.'
  kits[8].skills[2].translation=['Dạo bước linh hồn','Linh hồn','Phase for 1.4s and levitate for 3.2s. Omens add 30 damage and one row.']
- kits[16].skills[2].text='Bay 3,2 giây, hút Rune mọi làn.'
- kits[16].skills[2].translation=['Bay trên đường sức','Bay','Fly for 3.2s and collect runes across all lanes. Keeps shards and deals no contact damage.']
  kits[19].skills[2].text='Bay 3,2 giây, thả thêm một drone, tối đa ba.'
  kits[19].skills[2].translation=['Bay phản trọng lực','Cất cánh','Fly for 3.2s and deploy one drone, up to three.']
  // All non-Doom kits keep their resource identity and gain a distinct payoff.
@@ -59,12 +55,11 @@ export function refineRoster(kits){
   [13,0,'All-Black Necrosword','All-Black diệt thần','Hắc kiếm và tua cộng sinh rạch ba hàng, gieo ổ và gây chảy máu.','The living Necrosword tears three rows, seeds a nest and inflicts bleeding.'],
   [14,3,'Lethal Protector','Kẻ bảo hộ chết chóc','Tiêu Đói để nuốt chửng, hồi máu và làm mới cú vồ F.','Spend Hunger to devour, heal and reset Predator Pounce.'],
   [15,3,'Web Blossom','Bão tơ nhện','Giăng kén, trói 2 giây và liên hoàn ba cú đá theo Đà; đang đu hồi Q.','Cocoon enemies for 2s and follow with three momentum kicks; airborne casts reset Q.'],
-  [16,3,'Orbital Cataclysm','Đại nạn quỹ đạo','Tiêu thép để thả ba đợt thiên thạch kim loại; ngắt giáp máy.','Spend metal for three orbital debris impacts; disrupt armored machines.'],
   [17,0,'Adamantium Laceration','Vuốt xé adamantium','Rạch giáp; đánh lại dấu gây ba nhịp chảy máu, mạnh hơn khi cuồng nộ.','Rend armor; strike a mark again for three bleeding ticks, empowered during Rage.'],
   [17,3,'Berserker Frenzy','Cơn điên thú tính','Cuồng nộ 5 giây, hồi Q và cường hóa chảy máu. Canh nhịp Q 1,1 giây.','Frenzy for 5s, reset Q and empower bleeding. Chain claws at 1.1s intervals.'],
   [18,3,'God of Stories','Thần kể chuyện','Dừng thời gian, xả lực đã ghi rồi tái tạo một ảnh thế thân.','Stop time, release recorded damage, then leave a new decoy.']
  ]
- const labels={'0:3':'Tập hợp','1:3':'Săn mồi','3:3':'Đập đất','7:3':'Nhật thực','8:3':'Chòm sao','9:3':'Địa chấn','11:3':'Phán xét','12:3':'Khonshu','13:0':'Hắc kiếm','14:3':'Nuốt','15:3':'Bão tơ','16:3':'Thiên thạch','17:0':'Xé giáp','17:3':'Cuồng nộ','18:3':'Kể chuyện'}
+ const labels={'0:3':'Tập hợp','1:3':'Săn mồi','3:3':'Đập đất','7:3':'Nhật thực','8:3':'Chòm sao','9:3':'Địa chấn','11:3':'Phán xét','12:3':'Khonshu','13:0':'Hắc kiếm','14:3':'Nuốt','15:3':'Bão tơ','17:0':'Xé giáp','17:3':'Cuồng nộ','18:3':'Kể chuyện'}
  for(const [id,slot,name,vi,text,en] of upgrades){
   const s=kits[id].skills[slot];Object.assign(s,{name,text,translation:[vi,labels[id+':'+slot],en]})
  }

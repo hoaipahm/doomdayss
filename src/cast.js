@@ -514,7 +514,8 @@ function assembleHero(parent,k,bot){
  if(glyph){
  glyph.visible=doom?power>.03&&(skill>=0||boss):!(doc&&root.userData.corrupt)&&(!run||power>.02||boss)
  glyph.rotation.z=doom?.22*power:s*t*(1.02+1.14*power)
- glyph.scale.setScalar(doom?(.56+.21*power)*clamp(power*5):(doc?.69:.61)+.18*power)
+ const watoomb=doc&&skill===3&&!boss&&power>.02
+ glyph.scale.setScalar(doom?(.56+.21*power)*clamp(power*5):watoomb?.31+.09*power:(doc?.69:.61)+.18*power)
  }
  jet.visible=(im||doom)&&fly>.12
  jet.scale.y=1+.19*Math.sin(t*39+s)

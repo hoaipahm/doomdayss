@@ -35,15 +35,16 @@ export function hammerModel(p){
  o.rotation.z=j*pi/2
  cord(o,0x20343d,[[0,.017,0],[-.051,.081,0],[0,.123,0],[.049,.073,0],[0,.017,0]],.008)
  }
- for(let j=0;j<2;j++)cord(d,j?sky:steel,[[.181*s,.538,.155],[.142*s,.477,.157],[.157*s,.412,.158],[.071*s,.339,.152],[.053*s,.251,.157]],j?.003:.011,j?light:metal)
+ for(let j=0;j<2;j++)cord(d,j?0xffd036:steel,[[.181*s,.538,.155],[.142*s,.477,.157],[.157*s,.412,.158],[.071*s,.339,.152],[.053*s,.251,.157]],j?.003:.011,j?light:metal)
  cube(d,silver,.28*s,.395,0,.018,.229,.234,metal)
  }
  bake(d);return d
 }
-function seal(p,runeColor,subColor=0xffdf96,baseRing=0){
- for(let [idx,r] of [.23,.26,.336,.349,.436,.46].entries())ring(p,baseRing&&idx%2?baseRing:runeColor,0,0,0,r,baseRing&&idx%2?.009:.0048,baseRing&&idx%2?metal:light,24)
- for(let i=0;i<20;i++){
- const a=i*tau/20
+function seal(p,runeColor,subColor=0xffdf96,baseRing=0,detailed=false){
+ const segments=detailed?44:24,count=detailed?36:20
+ for(let [idx,r] of [.23,.26,.336,.349,.436,.46].entries())ring(p,baseRing&&idx%2?baseRing:runeColor,0,0,0,r,baseRing&&idx%2?.009:.0048,baseRing&&idx%2?metal:light,segments)
+ for(let i=0;i<count;i++){
+ const a=i*tau/count
  cube(p,i%2?runeColor:subColor,.392*Math.sin(a),.392*Math.cos(a),0,.014,i%2?.045:.069,.009,i%2?light:baseRing?metal:light,-a)
  if(i%2===0)cube(p,runeColor,.393*Math.sin(a+.045),.393*Math.cos(a+.045),0,.008,.048,.008,light,-a+.68)
  }
@@ -125,7 +126,7 @@ export function hands(wrist,s,k,flesh,glove){
  if(doc||k===8||doom&&s>0){
  glyph=g(hand,0,-.104,-.106,'palm halo')
  if(doom)seal(glyph,0x0db85c,0x19e67a,0x02160c)
- else seal(glyph,doc?0xffa53c:0xbb77ff)
+ else seal(glyph,doc?0xffa53c:0xbb77ff,0xffdf96,0,doc)
  }
  const center=g(hand,0,-.089,.061,'palm focus')
  return {hand,glyph,stones,fingers,thumb,center,flex(t,power,pose=1){

@@ -44,13 +44,13 @@ export const night=[
 
 night.push({
  name:'Magneto',role:'Bậc thầy từ trường',en:'Master of Magnetism',hp:136,world:3,color:0xe435ff,accent:0xdce4f4,res:2,boss:362,at:8800,
- trait:['Quỹ đạo kim loại','Q trúng đích và đỡ đòn tích tối đa ba mảnh kim loại.','Magnetize','Q hits and blocks gather up to three metal shards.'],
+ trait:['Cộng hưởng từ','Tích tối đa 3 mảnh thép từ Q trúng đích, E đỡ đòn và Rune hút khi bay. Q dùng lực của thép, R tiêu toàn bộ.','Magnetic Resonance','Gather up to three shards from Q hits, E blocks and airborne rune pickups. Q scales with metal and R spends it.'],
  attack:['Polarity Shift','Đảo cực','Tránh các vòng từ tím. Sau mỗi đòn đơn là một đòn khóa hai làn.','Avoid the violet magnetic rings. Single attacks alternate with double attacks.'],
  skills:[
- power('Metal Barrage','Barrage',2.6,34,2,'scrap','Mưa thép đảo cực','Mưa sắt','Phóng thép qua hai hàng, thu mảnh khi trúng đích.','Fire through two rows and collect metal on hit.',{rows:2}),
- power('Magnetic Shield','Shield',6,0,2,'bubble','Vòm từ trường','Khiên từ','Tạo 40 khiên trong 3,5 giây. Mỗi đòn bị chặn cho một mảnh.','Block 40 for 3.5s and gain one shard per block.',{guard:40,time:3.5}),
- power('Magnetic Flight','Levitate',5.8,0,2,'levitate','Bay trên đường sức','Bay','Bay 2,4 giây, hút Rune mọi làn. Mỗi mảnh tăng 6 sát thương.','Fly 2.4s, pull runes and deal +6 per shard.',{fly:2.4}),
- power('Electromagnetic Pulse','EMP',11.5,89,2,'emp','Bão điện từ','Xung từ','Mỗi mảnh tăng 15 sát thương. Ngắt Ultron và Iron Man.','Spend shards for +15 each. Interrupt Ultron and Iron Man.',{rows:3,slow:2})]
+ power('Railgun','Railgun',2.3,44,2,'scrap','Pháo điện từ','Pháo từ','Xuyên 2 hàng, gây 44 + 6 mỗi mảnh. Trúng địch thu 1 mảnh. Khi bay xuyên giáp và thêm 1 hàng.','Pierce two rows for 44 + 6 per shard. Gain one shard on hit. In flight, ignore armor and pierce a third row.',{rows:2}),
+ power('Dipole Cage','Cage',5.8,32,2,'bubble','Lồng từ lưỡng cực','Lồng từ','Trói 2 hàng trong 1,8 giây, gây 32 sát thương và ngắt boss. Tạo 48 khiên trong 3 giây. Mỗi lần đỡ thu 1 mảnh.','Bind two rows for 1.8s, deal 32 and interrupt the boss. Shield 48 for 3s. Gain a shard per block.',{rows:2,guard:48,time:3}),
+ power('Induction Flight','Induction',5.6,0,2,'levitate','Phi hành cảm ứng','Cảm ứng','Bay 3,6 giây, hút Rune cả 3 làn. Mỗi Rune tích 1 mảnh và giảm hồi Q 0,45 giây.','Fly for 3.6s and attract runes across all lanes. Each rune adds a shard and cuts 0.45s from Q.',{fly:3.6}),
+ power('Geomagnetic Collapse','Collapse',11,108,2,'emp','Địa từ sụp đổ','Sụp đổ','Ép thép cả 3 làn, gây 108 + 22 mỗi mảnh và làm chậm 2 giây. Tiêu hết thép, nén thêm 2 lần, mỗi lần 28 + 8 mỗi mảnh. Ngắt giáp máy 2 giây.','Crush all lanes for 108 + 22 per shard and slow for 2s. Spend all shards for two pulses of 28 + 8 per shard. Interrupt armored machines for 2s.',{rows:2,slow:2})]
 },{
  name:'Wolverine',role:'Người Sói',en:'Weapon X',hp:158,world:1,color:0xe1f3ff,accent:0xff9129,res:0,boss:324,at:9460,
  trait:['Bản năng săn đuổi','Sau 3 giây không mất máu, tự hồi 2 HP mỗi giây.','Regeneration','After 3s without damage, heal 2 HP per second.'],

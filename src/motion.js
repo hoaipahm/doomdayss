@@ -1,4 +1,6 @@
 import {castPose} from './heroes/cast-pose.js'
+import {clawSequence,stormPulse} from './beats.js'
+import {castProfile} from './effects/release.js'
 // Dynamics are visual only. Contact, invulnerability and lane tests stay on the simulation clock.
 const {sin,cos,PI,abs,min,max}=Math
 const cap=t=>min(1,max(0,t)),beat=(t,mid,width)=>Math.exp(-(((t-mid)/width)**2))
@@ -51,6 +53,13 @@ export function perform(body,k,t,cycle,bank,air,phase,jump,land,slot,f,calm,stag
   }
  }
  const sweep=stride*sin(cycle-.38),press=(.5+.5*cos(2*cycle+.52))*stride
+ // The upper body anticipates a planted foot, then follows its push.
+ const spring=sin(2*cycle-.68)*stride
+ const float=stage?0:scale*max(air,k===16||k===20||k===19?1:0)
+ const drift=float*sin(t*2.7+.37*k)
+ torso.rotation.z+=.042*(w-bank)*stride+.046*drift
+ torso.position.y+=.025*spring*mass+.042*drift
+ head.rotation.x-=.025*spring
  const chase=bank*stride,pivot=(snap-pull)*envelope
  const fast=k===1||k===15||k===17,heavy=k===3||k===9||k===14
  torso.rotation.x+=drive*(.65*press+.39*abs(chase))
@@ -75,6 +84,16 @@ export function perform(body,k,t,cycle,bank,air,phase,jump,land,slot,f,calm,stag
  head.rotation.z-=bankSpring*.087
  for(const {a,el,s,knee,leg,foot} of arms){
   const recovery=max(0,s*transfer)
+  const toeOff=max(0,s*sin(cycle-.86))*stride
+  const trail=float*(s===1?.74:.37)
+  knee.rotation.x+=.14*toeOff+.19*trail+.11*land*scale
+  leg.rotation.x-=.11*trail+.07*toeOff
+  foot.rotation.x+=.12*trail-.13*toeOff
+  leg.rotation.z+=s*.08*trail
+  if(!active){
+   a.rotation.z+=s*(.09*trail+.035*drift)
+   el.rotation.x-=.07*toeOff
+  }
   leg.rotation.x-=s*transfer*(fast?.115:.067)
   knee.rotation.x+=recovery*(fast?.19:.10)
   foot.rotation.x-=recovery*.12
@@ -86,7 +105,7 @@ export function perform(body,k,t,cycle,bank,air,phase,jump,land,slot,f,calm,stag
   a.rotation.z+=s*(.064*settle+.08*abs(bankSpring)*stride)
  }
  const bankAir=air*scale,wind=sin(t*3.71+phase*5)*bankAir
- if(k===2){torso.rotation.x+=.21*wind-.17*bankAir*abs(bank)-(big?.34*envelope:0);head.rotation.x-=.15*wind}
+ if(k===2){torso.rotation.x+=.21*wind-.17*bankAir*abs(bank);head.rotation.x-=.15*wind}
  if(k===15){torso.rotation.z+=.49*sin(phase*2*PI)*bankAir;torso.rotation.y+=.35*wind}
  if(k===16){torso.rotation.y+=.18*wind;torso.rotation.x-=.1*bankAir}
  if(k===13||k===7||k===12)torso.rotation.x+=.15*wind
@@ -178,6 +197,181 @@ export function perform(body,k,t,cycle,bank,air,phase,jump,land,slot,f,calm,stag
  if(active)castPose(body.model||body,k,slot,f,scale)
 }
 
+// Weight transfer on either side of the authored contact at phase .36.
+// Use the form at input time because a transformation swaps the rig immediately.
+export function transferWeight(body,id,slot,phase,alternate,calm){
+ if(phase<=0||phase>=1||slot<0||id===5&&!alternate)return
+ const {torso,head,arms}=body.model||body
+ const motif=castProfile(id,id===5&&alternate,id===20&&alternate)[slot+1]
+ const mass=traits[id][0],lead=[4,11,13,16].includes(id)?-1:1
+ const strength=(calm?.22:1)*(slot===3?1.23:slot===1?.78:1)
+ const pulse=(start,end)=>{
+  const u=cap((phase-start)/(end-start))
+  return sin(PI*u)**2*strength
+ }
+ const wind=pulse(.07,.36),snap=pulse(.36,.51),lag=pulse(.42,.68)
+ const settle=pulse(.54,.87)
+ const cut=motif==='claw'||motif==='tendril'||motif==='disc'||motif==='web'
+ const heavy=motif==='fracture'||motif==='wave'
+ const blast=motif==='jet'||motif==='bolt'||motif==='star'
+ const twist=lead*(cut?.29:blast?.105:.065)*(snap-.64*wind-.53*lag)
+ const pitch=heavy?.19*(lag-.47*settle-.4*wind):
+  blast?-.16*(snap-.55*settle):.11*(snap-.68*lag-.42*wind)
+ const load=mass*(heavy?.067:.027)*(wind+.84*lag)
+ torso.rotation.y+=twist
+ torso.rotation.x+=pitch
+ torso.position.y-=load
+ head.rotation.y-=.7*twist
+ head.rotation.x-=.63*pitch
+ if(id>=12&&id<=14){
+  const lunar=id===12,blade=id===13,maw=id===14
+  const dive=lunar&&(slot===2||slot===3)
+  const strike=maw&&slot===3?.415:.37
+  const load=pulse(.045,strike-.015)
+  const contact=pulse(strike-.088,strike+.099),drag=pulse(strike+.047,strike+.294)
+  const recover=pulse(.68,.94)
+  const torque=(blade&&slot===0?.48:lunar&&slot===0?.32:.14)*(load-contact+.4*drag)
+  const tilt=(dive?.27:maw?.22:.14)*(contact-.7*load-.54*drag+.16*recover)
+  torso.rotation.y+=torque
+  head.rotation.y-=.77*torque
+  torso.rotation.x+=tilt
+  head.rotation.x-=.82*tilt
+  torso.position.y+=dive?.14*load-.147*drag:-(maw?.098:.064)*load-.051*drag
+  for(const {s,a,el,leg,knee} of arms){
+   const leadArm=blade?s<0:s>0
+   const power=slot===0&&!leadArm?.29:1
+   const sweep=power*(contact-.73*load-.62*drag)
+   a.rotation.z+=s*(maw?-.32:dive?.29:.21)*sweep
+   a.rotation.x+=power*(.27*load-.21*contact+.17*drag)
+   el.rotation.x+=power*(.22*load-.28*contact+.34*drag)
+   if(blade&&leadArm&&slot===0)a.rotation.y+=.46*sweep
+   leg.rotation.x-=.14*load+(leadArm?.22:-.18)*contact
+   knee.rotation.x+=.25*load+(dive?.31:.15)*drag
+  }
+ }
+ if(id===4){
+  const slam=slot===3?stormPulse(phase)*strength:snap*.68
+  const rebound=slot===3?stormPulse(phase-.057)*strength*cap((1-phase)*12):lag*.66
+  const turn=.13*(wind-slam+.46*rebound)
+  torso.rotation.y+=turn
+  head.rotation.y-=.74*turn
+  torso.rotation.x+=.13*slam-.071*rebound
+  torso.position.y-=slot===2?.028*rebound:.078*rebound
+  for(const {a,el,knee,leg,s} of arms){
+   if(s<0){
+    a.rotation.x+=(slot===3?.48:.16)*slam-.16*wind-.12*rebound
+    a.rotation.z+=.18*(wind-slam)
+    el.rotation.x+=.23*wind-.19*slam
+   }else a.rotation.z+=.17*(rebound-wind)
+   knee.rotation.x+=.19*rebound
+   leg.rotation.x-=.09*rebound
+  }
+ }
+ if(slot===0&&(id===9||id===16)){
+  // A planted punch drives forward. The magnetic discharge pushes both palms back.
+  const punch=id===9,drive=pulse(.21,.4),recoil=pulse(.36,.57)
+  const torque=punch?.32*(drive-recoil):0
+  torso.rotation.y+=torque
+  head.rotation.y-=torque*.7
+  torso.position.y-=.051*(punch?drive:recoil)
+  for(const {s,a,el,knee} of arms){
+   const active=!punch||s===lead
+   el.rotation.x+=(active?1:-.5)*(.29*wind-.34*drive+.22*recoil)
+   a.rotation.x+=(active?1:-.5)*(.18*wind-.17*drive+.11*recoil)
+   knee.rotation.x+=.14*(punch?drive:recoil)
+  }
+ }
+ if(slot===2&&(id===7||id===19)){
+  const lift=pulse(.18,.53)
+  torso.position.y+=.072*lift
+  torso.rotation.x+=.095*(lift-settle)
+  for(const {a,s} of arms)a.rotation.z+=s*(id===7?.29:.17)*(lift-lag*.66)
+ }
+ if(slot===3&&[0,6,9,12,13,14,16,18,19,20].includes(id)){
+  const slam=id===9||id===14,turn=id===0||id===12||id===6
+  const brace=pulse(.26,.45),follow=pulse(.41,.72)
+  const drive=turn?.24*(lag-wind):.065*(snap-settle)
+  torso.rotation.y+=drive
+  head.rotation.y-=drive*.76
+  torso.position.y+=(slam?-.094*brace:.039*follow)-.035*wind
+  for(const {a,el,knee,leg,s} of arms){
+   const push=turn&&s!==lead?.34:1
+   a.rotation.z+=s*push*(slam?.12*follow:.18*(snap-wind))
+   el.rotation.x+=push*(.18*wind-.14*follow)
+   knee.rotation.x+=(slam?.31:.12)*brace
+   leg.rotation.x-=(slam?.17:.069)*brace
+  }
+ }
+ if((id===1||id===17)&&(slot===0||slot===3)){
+  const beats=clawSequence(id,slot===3)
+  for(let j=0;j<beats.length;j++){
+   const [start,duration]=beats[j]
+   const u=(phase-start)/duration
+   if(u<-.25||u>1)continue
+   const side=j%2?1:-1,arm=arms[side>0?1:0]
+   const weight=scaleStrike(u,calm)
+   const sweep=cap(u*2.4),pull=1-sweep
+   const twist=side*(.42-.82*sweep)*weight
+   torso.rotation.y+=twist
+   head.rotation.y-=.81*twist
+   torso.position.y-=.068*weight
+   arm.a.rotation.x+=(-1.31-torso.rotation.x-arm.a.rotation.x)*weight
+   arm.a.rotation.y+=(side*(1.38*sweep-.54)-arm.a.rotation.y)*weight
+   arm.a.rotation.z+=(side*(.77*pull-.16*sweep)-arm.a.rotation.z)*weight
+   arm.el.rotation.x+=(-.23-.54*pull-arm.el.rotation.x)*weight
+   arm.knee.rotation.x+=.27*weight
+  }
+ }
+ if(id===2&&slot===3){
+  // Absorb reactor kick through the knees instead of folding the neck back.
+  const recoil=max(0,-torso.rotation.x-.16)
+  torso.rotation.x+=recoil*.84
+  head.rotation.x-=recoil*.28
+  for(const {knee,leg,s} of arms){
+   knee.rotation.x+=recoil*.42
+   leg.rotation.x-=recoil*(s>0?.52:.16)
+  }
+ }
+ for(const {s,a,el,knee,leg} of arms){
+  const front=s===lead
+  const drive=front||slot!==0?1:.32
+  const arc=cut?.27*(lag-.73*wind):blast?.18*(snap-.5*settle):.25*(lag-wind)
+  a.rotation.z+=s*arc*drive
+  el.rotation.x+=drive*(blast?-.29*lag+.16*wind:.21*snap-.18*settle)
+  if(slot===2){
+   leg.rotation.x+=s*.25*(snap-.62*settle)
+   knee.rotation.x+=(front?.36:.18)*lag
+  }else knee.rotation.x+=load*(front?2.3:1.45)
+ }
+}
+
+function scaleStrike(u,calm){
+ const load=cap((u+.25)*3.2),release=cap((1-u)*1.44)
+ return load*load*(3-2*load)*release*release*(3-2*release)*(calm?.23:.83)
+}
+
+// The channel outlasts the opening gesture. Keep the hands braced through
+// compression and release the shoulders a fraction after the final thrust.
+export function channelWind(body,time,calm){
+ if(time<=0||time>=2.24)return
+ const {torso,head,arms}=body.model||body
+ const weight=cap(time*6)*cap((2.24-time)*6)*(calm?.28:1)
+ const brace=cap((time-1.22)*2.6)*weight
+ const draw=beat(time,1.86,.102)*weight
+ const push=beat(time,1.995,.056)*weight
+ const rebound=beat(time,2.086,.084)*weight
+ let surge=0
+ for(let j=0;j<4;j++)surge+=beat(time,.35+.4*j,.066)
+ const drive=weight*surge*.41+push-.66*draw-.54*rebound
+ torso.rotation.x+=.23*drive
+ head.rotation.x-=.16*drive
+ for(const {a,el,s} of arms){
+  a.rotation.x+=(-1.42-torso.rotation.x-a.rotation.x)*brace*.86-.19*drive
+  a.rotation.z+=(s*.56-a.rotation.z)*brace*.8+s*(.32*draw-.29*push+.2*rebound)
+  el.rotation.x+=(-.62-el.rotation.x)*brace*.81+.36*drive
+ }
+}
+
 // Apply after the authored pose so a slide can coexist with an upper-body cast.
 export function blendTraversal(body,id,remaining,hurt,ritual,wind,power,calm){
  const {torso,head,arms}=body.model||body
@@ -220,6 +414,20 @@ export function runnerPose(body,id,m,time,cycle,lean,air,lift,cast,energy,voidFo
  const step=sin(cycle),stride=(1-air)*(1-cap(lift))*weight
  const plant=(.5+.5*cos(2*cycle-.44))*stride
  const turn=abs(bank)
+ // The outside leg brakes a lane change while the head tracks the road.
+ if(id!==5&&turn>0&&stride>0){
+  const brace=cap(abs(lean))*stride
+  const side=lean>0?1:-1
+  const load=traits[id][0]*brace
+  torso.position.y-=.048*load
+  head.rotation.z-=.085*side*brace
+  for(const {s,knee,leg,el} of arms){
+   const outside=s===side
+   leg.rotation.z+=side*brace*(outside?.16:.07)
+   knee.rotation.x+=load*(outside?.21:.09)
+   el.rotation.x-=brace*(outside?.1:.28)
+  }
+ }
  switch(id){
  case 0:
   left.a.rotation.z+=.22*weight+.17*turn
@@ -402,13 +610,14 @@ export function reactToHit(body,id,hurt,dark){
 export function chargePose(body,id,slot,progress,dark){
  const {torso,arms}=body.model||body
  const weight=cap(progress*3)
+ const tension=id===5&&!dark?progress**2:0
  for(const arm of arms){
   const {a,el,s}=arm
   if(id===5){
    const extend=slot===0&&s>0
-   a.rotation.x+=((extend?-1.32:-.71)-a.rotation.x)*weight
-   a.rotation.z+=(s*(slot===3?.26:.57)-a.rotation.z)*weight
-   el.rotation.x+=((extend?-.56:-1.19)-el.rotation.x)*weight
+   a.rotation.x+=((extend?-1.32:-.71)-a.rotation.x)*weight+.18*tension
+   a.rotation.z+=(s*(slot===3?.26:.57)-a.rotation.z)*weight+s*.2*tension
+   el.rotation.x+=((extend?-.56:-1.19)-el.rotation.x)*weight-.34*tension
    a.rotation.y+=s*(dark?-.59:.75)*weight
   }else if(id===2&&s>0){
    a.rotation.x+=(-1.42-a.rotation.x)*weight
@@ -419,4 +628,5 @@ export function chargePose(body,id,slot,progress,dark){
   }
  }
  torso.rotation.x+=(id===3?.22:-.061)*weight
+ torso.rotation.y+=slot===0?.22*tension:0
 }

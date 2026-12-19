@@ -481,7 +481,14 @@ export function midnightRig(parent,k,wristPose){
  if(blade)blade.rotation.z=-pi/2+.13+1.14*q+2.17*u+.26*q*sin(phase*pi*2)
  if(darts)for(const [i,d] of darts.entries()){d.rotation.set(0,1.45*(i?1:-1),t*.65);d.visible=q<.3}
  if(cape)cape(t,run,fly,lean,pose+u)
- wing.forEach((o,n)=>{const s=n?1:-1;o.rotation.y=s*(.78+.153*b-.56*pose-.46*u+air*(.36*sin(t*7)-.51));o.rotation.z=s*(.083*b+.19*u+.091*pose);o.scale.x=1-.36*run+.31*air})
+ wing.forEach((o,n)=>{
+  const s=n?1:-1,beat=t*7
+  const down=sin(beat)+.17*sin(2*beat)
+  o.rotation.y=s*(.78+.153*b-.56*pose-.46*u+air*(.47*down-.51))
+  o.rotation.z=s*(.083*b+.19*u+.091*pose+air*.24*cos(beat-.36))
+  o.rotation.x=air*.16*sin(beat-.68)
+  o.scale.x=1-.36*run+air*(.29-.075*down)
+ })
  face?.(t,max(pose,q,u),run,j,phase)
  for(let fn of extras)fn(t,pose,sp?u:q,sp?q:u)
  if(gr){

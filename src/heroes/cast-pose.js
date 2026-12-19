@@ -23,18 +23,109 @@ const styles=[
  [[.29,.07,.22],[.12,-.08,.36],[.35,.1,.23],[.13,-.18,.42]],
  [[.05,-.06,.13],[.04,.07,.11],[.03,.14,.14],[.07,-.16,.29]],
  [[.07,-.08,.24],[.04,-.11,.21],[.05,.17,.37],[.07,-.23,.49]],
- [[-.27,.19,.29],[-.11,.1,.33],[-.21,.17,.28],[-.16,-.21,.38]]
+ [[-.27,.19,.29],[-.11,.1,.33],[-.21,.17,.28],[-.16,-.21,.38]],
+ [[-.32,.08,.39],[.17,-.19,.46],[-.27,.17,.37],[.28,-.24,.52]]
 ]
+
+// Finger closure at contact, from index to little finger. A weapon grip
+// stays in the base pose so shields, blades and hammers keep their anchors.
+const grips={
+ fist:[.93,.98,1,.96],claw:[.32,.44,.52,.64],palm:[.03,.01,.05,.11],
+ seal:[.02,.06,.86,.77],hook:[.12,.61,.76,.88],web:[.04,.95,.96,.03]
+}
+const gestures=[
+ 'fist','claw','palm','fist','fist','seal','hook','palm','seal','fist','hook',
+ 'fist','hook','claw','claw','web','palm','fist','seal','palm','palm','claw','hook'
+]
+function articulate(arm,style,slot,pulse){
+ const {s,fingers,thumb}=arm
+ if(!fingers||!thumb)return
+ if((style===0&&s>0)||([4,11,13].includes(style)&&s<0))return
+ let gesture=gestures[style]
+ if(style===3&&slot===0)gesture='palm'
+ if(style===6&&slot===3)gesture='seal'
+ if(style===15&&slot!==0)gesture=slot===1?'palm':'hook'
+ if(style===5&&slot===3)gesture=s<0?'seal':'palm'
+ if(style===22&&slot===0)gesture=s>0?'hook':'claw'
+ const closed=gesture==='fist'
+ const spread=closed?0:gesture==='claw'?1.55:1
+ for(let j=0;j<fingers.length;j++){
+  const {finger,mid,tip}=fingers[j]
+  const delay=j*.019
+  const gather=pulse(.165+delay,.092)
+  const extension=pulse(.355+delay,.142)
+  const relax=pulse(.62+delay,.114)
+  const bend=grips[gesture][j]
+  const close=(closed?-.25:.28)*gather+.15*relax
+  finger.rotation.x+=(-1.22*bend-finger.rotation.x)*extension-close
+  mid.rotation.x+=(-1.46*bend-mid.rotation.x)*extension-close*.81
+  tip.rotation.x+=(-.88*bend-tip.rotation.x)*extension-close*.54
+  finger.rotation.z+=(s*(1.5-j)*.18*spread-finger.rotation.z)*extension
+ }
+ const unfurl=pulse(.39,.166)
+ thumb.rotation.z+=(s*spread*.85-thumb.rotation.z)*unfurl
+ thumb.rotation.x+=((closed?-1.1:-.33)-thumb.rotation.x)*unfurl
+}
 
 export function castPose(rig,id,slot,f,scale){
  if(slot<0||f<=0||f>=1||!Number.isFinite(f))return
- const style=id===20&&rig.getVoid?.()?21:id
+ const style=id===5&&rig.root.userData.corrupt?22:id===20&&rig.getVoid?.()?21:id
  const [twist,pitch,spread]=styles[style][slot]
  const envelope=Math.sin(Math.PI*f)*scale
  const pulse=(time,width)=>Math.exp(-(((f-time)/width)**2))*envelope
  const load=pulse(.17,.12),hit=pulse(.36,.106),settle=pulse(.62,.18)
- const beat=hit-.75*load-.29*settle
+ const beat=1.16*hit-.91*load-.38*settle
  const {torso,head,arms}=rig
+ {
+  const follow=pulse(.51,.126)-.48*pulse(.72,.114)
+  const torque=twist*(slot===0?.64:.32)*(hit-load*.74+follow*.38)
+  torso.rotation.y+=torque
+  head.rotation.y-=torque*.67
+  torso.rotation.x+=slot===1?.105*load:slot===2?.14*(hit-.57*follow):pitch*.44*follow
+  for(const arm of arms){
+   const lead=twist*arm.s>0
+   arm.a.rotation.z+=arm.s*spread*(slot===3?.83:slot===1?-.42:.36)*(hit-.7*load)
+   arm.el.rotation.x+=(lead?.21:.13)*(load-follow)
+   arm.knee.rotation.x+=slot===2?(lead?.27:-.16)*follow:.08*load
+  }
+ }
+ const heavyStrike=style===3||style===9||style===6
+ const recoilWeight=heavyStrike?1.39:slot===3?1.24:slot===1?.83:.91
+ const settleBack=pulse(.49,.079)-.57*pulse(.665,.118)
+ const recoilPitch=settleBack*recoilWeight*(slot===2?.075:.146)
+ torso.rotation.x-=recoilPitch
+ head.rotation.x+=recoilPitch*.78
+ for(const arm of arms){
+  articulate(arm,style,slot,pulse)
+  const lead=arm.s*twist>0
+  const sweep=pulse(lead?.49:.56,.102)-.44*pulse(.72,.12)
+  const returnArc=recoilWeight*sweep
+  arm.a.rotation.z+=arm.s*returnArc*(slot===1?-.11:.17)
+  arm.el.rotation.x-=returnArc*(lead?.31:.19)
+  arm.knee.rotation.x+=returnArc*(heavyStrike?.21:.095)
+ }
+ // The sternum leads the shoulders. The rear elbow catches the momentum last.
+ const brace=slot===1,travel=slot===2
+ const compress=pulse(.21,.105),release=pulse(.39,.09),catchUp=pulse(.55,.125)
+ const dip=(.034+Math.abs(pitch)*.13)*(compress+.52*catchUp-.42*release)
+ torso.position.y-=dip
+ const drive=(slot===2?.087:slot===3?.065:slot===1?.027:.044)*(release-.68*compress)
+ torso.position.y+=drive
+ torso.rotation.z+=twist*.31*(compress-.68*catchUp)
+ head.rotation.z-=twist*.21*(compress-.68*catchUp)
+ const pivot=twist*(release-.72*compress-.43*catchUp)
+ torso.rotation.y+=pivot
+ head.rotation.y-=pivot*.7
+ head.rotation.x+=pitch*(compress-.6*release)
+ for(const {s,a,el,leg,knee} of arms){
+  const front=s*twist>=0
+  const lag=pulse(front?.44:.52,.115)
+  const reach=spread*(release-.68*lag)
+  a.rotation.z+=s*(brace?-reach:reach)*(front?1:.68)
+  el.rotation.x+=spread*(lag-compress)*(brace?1.22:.71)
+  leg.rotation.x+=s*pivot*(travel?1.1:.55)
+  knee.rotation.x+=Math.max(0,dip)*(front?2.8:1.55)
+ }
  const contact=Math.min(1,hit*1.18)
  const aim=(joint,x,y,z,w=contact)=>{
   const r=joint.rotation
@@ -168,6 +259,13 @@ export function castPose(rig,id,slot,f,scale){
    a.rotation.x-=command?.5*beat:slot===2?-.55*hit:lead?.33*beat:0
    el.rotation.x+=(command?.45:.22)*hit
    a.rotation.y+=s*(command?.45:.21)*beat
+   if(slot===0&&lead){
+    aim(a,-.61,0,s*.58,wind)
+    aim(el,-1.42,0,0,wind)
+    aim(a,-1.48-torso.rotation.x,s*.11,s*.34)
+    aim(el,-.14,0,0)
+    a.rotation.x+=.29*follow
+   }
   }
   if(id===14){
    const grasp=slot===3||slot===2
@@ -339,5 +437,141 @@ export function castPose(rig,id,slot,f,scale){
    knee.rotation.x+=(lead?.14:.055)*envelope
    foot.rotation.x+=.071*envelope
   }
+ }
+ if(style===5&&slot<3){
+  const drive=pulse(slot===1?.51:.32,.075)
+  const lag=pulse(slot===1?.62:.43,.096)
+  const force=drive-.68*lag
+  const lean=(slot===1?-.2:slot===2?.27:.19)*force
+  torso.rotation.x+=lean
+  head.rotation.x-=lean*.71
+  for(const {a,el,s,knee,leg} of arms){
+   if(slot===0||slot===1){
+    const bind=slot===1
+    const hold=Math.min(1,envelope*1.24)
+    const spread=bind?.68+.48*hit-.24*drive:.66-.18*drive
+    aim(a,-1.13-torso.rotation.x-.22*force,s*.1,s*spread,hold)
+    aim(el,bind?-.46-.34*drive:-.43+.24*force-.22*load,0,0,hold)
+   }else{
+    a.rotation.z+=s*.52*force
+    leg.rotation.x+=s*.41*drive
+    knee.rotation.x+=(s>0?.66:.29)*lag
+   }
+  }
+ }
+ recoverPose(rig,id,slot,f,scale)
+}
+
+// Follow-through starts after the locked contact pose. The landing foot and
+// off-hand settle later than the shoulder that initiated the action.
+function recoverPose(rig,id,slot,f,scale){
+ if(f<=.36||f>=1)return
+ const t=(f-.36)/.64
+ const sweep=(delay,cycles=1)=>{
+  const u=Math.max(0,(t-delay)/(1-delay))
+  return Math.sin(Math.PI*u)**2*Math.sin(Math.PI*cycles*u)*scale
+ }
+ const drive=sweep(0),whip=sweep(.06,2),lag=sweep(.18)
+ const {torso,head,arms}=rig
+ const [left,right]=arms
+ const q=slot===0,e=slot===1,travel=slot===2
+ const carry=(arm,pitch,roll,bend)=>{
+  arm.a.rotation.x+=pitch
+  arm.a.rotation.z+=roll*arm.s
+  arm.el.rotation.x+=bend
+ }
+ const turn=amount=>{
+  torso.rotation.y+=amount
+  head.rotation.y-=amount*.7
+ }
+ const tuck=(arm,amount)=>{
+  arm.leg.rotation.x-=amount*.62
+  arm.knee.rotation.x+=amount
+  arm.foot.rotation.x-=amount*.31
+ }
+ switch(id){
+  case 0:
+   turn(q?-.42*whip:e?.11*lag:travel?.34*drive:-.19*lag)
+   carry(right,q?.41*drive:-.21*lag,e?-.34*drive:.23*whip,q?-.48*lag:.24*drive)
+   if(travel)tuck(left,.41*lag)
+   break
+  case 1:
+   turn((q?.44:travel?.18:.3)*whip)
+   for(const arm of arms){
+    const rake=arm.s>0?drive:lag
+    carry(arm,-.26*rake,e?-.42*rake:.35*whip,.38*rake)
+    if(travel)tuck(arm,.47*rake)
+   }
+   break
+  case 2:
+   torso.rotation.x-=(q?.09:e?.04:travel?.18:.25)*whip
+   for(const arm of arms)carry(arm,travel?.35*drive:.21*whip,e?-.31*lag:.19*drive,-.22*lag)
+   break
+  case 3:
+   torso.position.y-=(travel?.13:.08)*lag
+   for(const arm of arms){
+    carry(arm,q?.32*lag:-.38*whip,q?.46*drive:e?.29*whip:.18*lag,-.35*drive)
+    tuck(arm,(travel?.57:.23)*lag)
+   }
+   break
+  case 4:
+   turn((q?-.44:.26)*whip)
+   carry(left,e?-.33*lag:travel?-.44*drive:.47*whip,.25*drive,-.42*lag)
+   if(travel)tuck(right,.52*lag)
+   break
+  case 6:
+   carry(right,q?-.26*drive:e?.22*whip:-.37*lag,travel?.41*drive:.23*whip,-.51*lag)
+   turn((travel?.4:.19)*whip)
+   break
+  case 7:
+   for(const arm of arms)carry(arm,-.25*whip,(travel?.51:e?-.32:.24)*drive,.32*lag)
+   torso.position.y+=(q?.035:.085)*drive
+   break
+  case 8:
+   turn((travel?.47:.23)*whip)
+   for(const arm of arms)carry(arm,arm.s*.35*whip,e?-.29*lag:.38*drive,q?-.33*lag:.27*whip)
+   break
+  case 9:
+   for(const arm of arms){
+    tuck(arm,(travel?.51:.23)*drive)
+    carry(arm,.27*whip,e?-.39*drive:.22*lag,-.39*lag)
+   }
+   turn(q?.27*whip:0)
+   break
+  case 11:
+   if(travel)break
+   turn((q?-.48:.23)*whip)
+   carry(left,q?-.49*whip:.26*lag,e?-.36*drive:.41*drive,-.36*lag)
+   break
+  case 12:
+   turn((q?.39:travel?.51:.22)*whip)
+   for(const arm of arms)carry(arm,.26*whip,e?-.22*drive:.43*lag,-.32*lag)
+   break
+  case 13:
+   turn((q?-.54:.23)*whip)
+   carry(left,-.35*lag,e?-.27*whip:.44*drive,.33*whip)
+   carry(right,.27*whip,travel?.49*drive:.27*lag,-.31*drive)
+   break
+  case 14:
+   torso.rotation.x+=(q?.14:e?-.12:travel?.23:.33)*whip
+   head.rotation.x-=.19*whip
+   for(const arm of arms)carry(arm,.29*lag,e?-.4*drive:.32*whip,-.26*lag)
+   break
+  case 15:
+   turn((travel?.58:.22)*whip)
+   if(travel){tuck(left,.83*drive);tuck(right,.54*lag)}
+   carry(right,q?.37*drive:-.38*lag,e?.29*whip:.21*drive,-.39*lag)
+   break
+  case 17:
+   turn((q?.39:e?.09:travel?.24:.52)*whip)
+   for(const arm of arms)carry(arm,arm.s*.41*whip,e?-.24*lag:.38*drive,-.29*lag)
+   break
+  case 18:
+   turn((q?.21:e?-.32:travel?.55:.29)*whip)
+   for(const arm of arms)carry(arm,arm.s*.27*lag,.31*whip,-.32*drive)
+   break
+  case 19:
+   for(const arm of arms)carry(arm,travel?.31*drive:.17*whip,e?-.36*lag:.24*drive,q?.25*whip:-.23*lag)
+   break
  }
 }

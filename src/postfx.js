@@ -47,6 +47,7 @@ export function createPostFX(renderer) {
       }`
   })
 
+  const projectedHit = new T.Vector3()
   const compMat = new T.ShaderMaterial({
     depthTest: false, depthWrite: false,
     uniforms: {
@@ -61,6 +62,8 @@ export function createPostFX(renderer) {
       vignette: { value: 0.24 },
       warp: { value: 0.0 },
       hitPulse: { value: 0.0 },
+      shock: { value: new T.Vector4() },
+      shockTint: { value: new T.Color() },
       darkness: { value: 0.0 },
       mirrorFX: { value: 0.0 },
       timeFX: { value: 0.0 },
@@ -70,13 +73,15 @@ export function createPostFX(renderer) {
     fragmentShader: `
       uniform sampler2D tScene,tBloom,tDepth;
       uniform vec2 texel,cameraRange,occlusionStep;
+      uniform vec4 shock;
+      uniform vec3 shockTint;
       varying vec2 vUv;
       float viewZ(vec2 uv){
         float d=texture2D(tDepth,uv).r;
         return cameraRange.x*cameraRange.y/mix(cameraRange.y,cameraRange.x,d);
       }
-      float cavity(float z,vec2 offset){
-        vec2 delta=z-vec2(viewZ(vUv-offset),viewZ(vUv+offset));
+      float cavity(float z,vec2 uv,vec2 offset){
+        vec2 delta=z-vec2(viewZ(uv-offset),viewZ(uv+offset));
         vec2 nearSurface=smoothstep(vec2(.001),vec2(.013),delta)*(1.-smoothstep(vec2(.065),vec2(.23),delta));
         // Opposing samples reject planes tilted toward the camera.
         return dot(nearSurface,vec2(.5))*smoothstep(.001,.015,delta.x+delta.y);
@@ -85,28 +90,44 @@ export function createPostFX(renderer) {
       vec3 aces(vec3 x){return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);}
       void main(){
         vec2 cUv=vUv-.5;
+        vec2 uv=vUv;
+        float rim=0.;
+        if(shock.w>.001){
+          vec2 aspect=vec2(texel.y/texel.x,1.);
+          vec2 radial=(vUv-shock.xy)*aspect;
+          float d=length(radial),age=shock.z;
+          float radius=.035+.42*(1.-(1.-age)*(1.-age));
+          float dist=(d-radius)/(.027+.031*age);
+          float pulse=shock.w*(1.-age)*(1.-age);
+          float ring=1.-smoothstep(.0,1.,abs(dist));
+          uv=clamp(vUv-radial/(max(.002,d)*aspect)*ring*.016*pulse,0.,1.);
+          rim=pulse*(.48*ring*ring+.19*(1.-smoothstep(.0,.14,d)));
+        }
         float r2=dot(cUv,cUv);
-        float chroma=(warp*.014+hitPulse*.011)*r2;
+        float chroma=(warp*.004+hitPulse*.003)*r2;
         vec2 dir=cUv*chroma;
         vec3 col;
         if(chroma>.0002){
-          col.r=texture2D(tScene,clamp(vUv+dir,0.,1.)).r;
-          col.g=texture2D(tScene,vUv).g;
-          col.b=texture2D(tScene,clamp(vUv-dir,0.,1.)).b;
+          col.r=texture2D(tScene,clamp(uv+dir,0.,1.)).r;
+          col.g=texture2D(tScene,uv).g;
+          col.b=texture2D(tScene,clamp(uv-dir,0.,1.)).b;
         }else{
-          col=texture2D(tScene,vUv).rgb;
+          col=texture2D(tScene,uv).rgb;
         }
         if(clarity>.01){
-          vec3 ring=(texture2D(tScene,vUv+vec2(texel.x,0.)).rgb+texture2D(tScene,vUv-vec2(texel.x,0.)).rgb
-                    +texture2D(tScene,vUv+vec2(0.,texel.y)).rgb+texture2D(tScene,vUv-vec2(0.,texel.y)).rgb)*.25;
-          col+=clamp(col-ring,vec3(-.14),vec3(.14))*clarity;
+          vec3 ring=(texture2D(tScene,uv+vec2(texel.x,0.)).rgb+texture2D(tScene,uv-vec2(texel.x,0.)).rgb
+                    +texture2D(tScene,uv+vec2(0.,texel.y)).rgb+texture2D(tScene,uv-vec2(0.,texel.y)).rgb)*.25;
+          // Limit sharpening at bright silhouettes to prevent dark edge halos.
+          vec3 detail=col-ring;
+          vec3 limit=min(vec3(.12),.38*max(col,vec3(.024)));
+          col+=clamp(detail,-limit,limit)*clarity;
         }
         if(occlusionStep.y>0.){
-          float z=viewZ(vUv);
+          float z=viewZ(uv);
           if(z<cameraRange.y*.97){
             vec2 s=occlusionStep*clamp(5./z,.72,2.);
-            float shade=cavity(z,vec2(s.x,0.))+cavity(z,vec2(0.,s.y))
-                       +cavity(z,s*1.32)+cavity(z,s*vec2(-1.32,1.32));
+            float shade=cavity(z,uv,vec2(s.x,0.))+cavity(z,uv,vec2(0.,s.y))
+                       +cavity(z,uv,s*1.32)+cavity(z,uv,s*vec2(-1.32,1.32));
             col*=1.-min(.48,.28*shade);
           }
         }
@@ -129,7 +150,7 @@ export function createPostFX(renderer) {
           col=mix(col,refl*vec3(.88,1.04,1.22)+vec3(.16,.36,.52)*abs(facets)*edgeFrame,mirrorFX*.42*edgeFrame);
         }
         if(bloomStrength>.001){
-          vec3 bloom=texture2D(tBloom,vUv).rgb;
+          vec3 bloom=texture2D(tBloom,uv).rgb;
           col+=bloom*bloomStrength;
         }
         if(warp>.01){
@@ -137,6 +158,7 @@ export function createPostFX(renderer) {
           float streak=pow(max(0.,sin(ang*38.)*cos(ang*17.)),4.)*smoothstep(.18,.68,length(cUv));
           col+=vec3(.55,.82,1.)*streak*warp*.22;
         }
+        col+=rim*shockTint;
         col=aces(col*exposure);
         col=mix(col,smoothstep(0.,1.,col),.08);
         float cLuma=dot(col,vec3(.299,.587,.114));
@@ -166,11 +188,11 @@ export function createPostFX(renderer) {
   }
 
   return function render(targetScene, targetCam, vx, vy, vw, vh, opts = {}) {
-    // Average HDR samples on desktop gallery while preventing mobile/iGPU 4x pixel stalls.
+    // Keep the native backing store independent of optional scene supersampling.
     const density = renderer.getPixelRatio()
     const scale = Math.max(0.55, Math.min(1, opts.renderScale ?? 1))
-    const canSuper = !opts.low && opts.supersample && vw * vh * density * density <= 920000
-    const dpr = (canSuper ? Math.min(2.2, density * 1.4) : density) * scale
+    const cap = Math.sqrt((opts.sampleBudget ?? 1650000) / Math.max(1, vw * vh))
+    const dpr = Math.max(density, Math.min(cap, opts.supersample || 1)) * scale
     const pw = Math.max(1, Math.round(vw * dpr))
     const ph = Math.max(1, Math.round(vh * dpr))
     ensureSize(pw, ph, 4)
@@ -179,7 +201,6 @@ export function createPostFX(renderer) {
     renderer.autoClear = true
     renderer.setScissorTest(false)
     renderer.setRenderTarget(hdrRT)
-    renderer.clear()
     renderer.render(targetScene, targetCam)
 
     const bloomVal = opts.skipBloom ? 0 : (opts.bloom ?? 0.24)
@@ -189,7 +210,7 @@ export function createPostFX(renderer) {
       renderer.setRenderTarget(bloomA)
       renderer.render(extractScene, ortho)
 
-      const spread = opts.low ? 1.15 : 1.4
+      const spread = opts.low ? 1.0 : 1.16
       blurMat.uniforms.tSrc.value = bloomA.texture
       blurMat.uniforms.dir.value.set(spread / bloomA.width, 0)
       renderer.setRenderTarget(bloomB)
@@ -203,13 +224,23 @@ export function createPostFX(renderer) {
 
     compMat.uniforms.texel.value.set(1 / pw, 1 / ph)
     compMat.uniforms.cameraRange.value.set(targetCam.near,targetCam.far)
-    const radius = canSuper ? Math.max(2, vh * .007) : 0
+    const radius = opts.cavities && pw * ph <= 2304000 ? Math.max(2, vh * .007) : 0
     compMat.uniforms.occlusionStep.value.set(radius / vw, radius / vh)
     compMat.uniforms.bloomStrength.value = bloomVal
     compMat.uniforms.exposure.value = opts.exposure ?? 1.08
     compMat.uniforms.vignette.value = opts.vignette ?? 0.24
     compMat.uniforms.warp.value = opts.warp ?? 0
     compMat.uniforms.hitPulse.value = opts.hitPulse ?? 0
+    const shock = compMat.uniforms.shock.value
+    shock.w = 0
+    if (opts.shockPower > 0 && opts.shockAge >= 0 && opts.shockAge < 1) {
+      projectedHit.copy(opts.shockOrigin).project(targetCam)
+      const { x, y, z } = projectedHit
+      if (Math.abs(x) <= 1 && Math.abs(y) <= 1 && Math.abs(z) <= 1) {
+        shock.set(.5 + x * .5, .5 + y * .5, opts.shockAge, opts.shockPower)
+        compMat.uniforms.shockTint.value.setHex(opts.shockColor)
+      }
+    }
     compMat.uniforms.darkness.value = opts.darkness ?? 0
     compMat.uniforms.mirrorFX.value = opts.mirrorFX ?? 0
     compMat.uniforms.timeFX.value = opts.timeFX ?? 0
