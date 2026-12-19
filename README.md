@@ -1,10 +1,6 @@
 # Crownfall · Nexus
 
-**[Chơi V2](https://hoaipahm.github.io/doomdayss/v2/)** · [Trang chính](https://hoaipahm.github.io/doomdayss/) · [Tải HTML V2](https://github.com/hoaipahm/doomdayss/raw/refs/heads/main/Crownfall-Nexus.html)
-
-V1 và V2 trên Pages dùng chung bộ nhớ của trình duyệt. Hãy xuất bản sao dữ liệu trong cài đặt trước khi chuyển phiên bản.
-
-**Version 1 (v1.0.0)** - [Play preserved V1](https://hoaipahm.github.io/doomdayss/v1/) | [Release and maintenance notes](docs/VERSION-1.md).
+**[Ch?i ngay](https://hoaipahm.github.io/doomdayss/)** ? [T?i HTML](https://github.com/hoaipahm/doomdayss/raw/refs/heads/main/Crownfall-Nexus.html) ? [M? th? vi?n c?c b?](START.html) ? [T?i li?u](docs/) ? [C?c nh?m ki?m th?](tests/)
 
 ## Runner 03 · bản chạy cục bộ
 
@@ -15,7 +11,7 @@ Mở [Crownfall-Nexus.html](Crownfall-Nexus.html) trong trình duyệt hỗ tr�
 - Doom nhặt năm Rune rồi dùng R, chặn bằng E trong đội hình để dự trữ lực. Q hoặc lần bấm R tiếp theo tiêu lực này. Nếu đợi quá mười giây, máy tự thu hồi.
 - Chọn chất lượng và giảm hiệu ứng trong cài đặt. Để dựng lại bản HTML, chạy `npm ci` rồi `npm run build`. Chạy `npm run check:syntax` và `npm test`. Đặt biến môi trường `CHROME` trỏ tới trình duyệt Chromium tương thích nếu chưa có trình duyệt Playwright.
 
-Xem [ma trận 92 ô](CROWNFALL_IMPLEMENTATION_STATUS.md), [cân bằng](docs/RUNNER-BALANCE.md), [kiểm thử và hiệu năng](docs/RUNNER-QA.md) và [màu gốc của Doom](docs/DOOM-BASELINE.md). Bản lưu V1 và các bảng chiêu lịch sử bên dưới mô tả phiên bản cũ.
+Xem [ma trận 92 ô](docs/CROWNFALL_IMPLEMENTATION_STATUS.md), [cân bằng](docs/RUNNER-BALANCE.md), [kiểm thử và hiệu năng](docs/RUNNER-QA.md) và [màu gốc của Doom](docs/DOOM-BASELINE.md). Bản lưu V1 và các bảng chiêu lịch sử bên dưới mô tả phiên bản cũ.
 
 ## Điện Latveria
 
@@ -27,31 +23,31 @@ Mở **Crownfall-Nexus.html** trong Chrome hoặc Edge có WebGL 2. Bản chơi 
 
 ## Thư viện tướng và kỹ năng
 
-![21 tướng và dạng The Void của Sentry](screenshots/portraits.jpg)
+![21 tướng và dạng The Void của Sentry](screenshots/overview/portraits.jpg)
 
-[Xem từng chân dung](screenshots/models) · [So sánh ba góc nhìn](screenshots/hair.jpg)
+[Xem từng chân dung](screenshots/models) · [So sánh ba góc nhìn](screenshots/overview/hair.jpg)
 
 Mỗi chiêu có ba khung hình từ lúc lấy đà đến khi kết thúc. Các cột lần lượt là Q, E, F và R.
 
-- [Captain America đến Doctor Doom](screenshots/skills1.jpg)
-- [Ghost Rider đến Sentry và The Void](screenshots/skills2.jpg)
+- [Captain America đến Doctor Doom](screenshots/overview/skills1.jpg)
+- [Ghost Rider đến Sentry và The Void](screenshots/overview/skills2.jpg)
 - [Ảnh chiêu thức riêng lẻ](screenshots/actions) · [Bốn phong cảnh mới](screenshots/realms)
 
-![Hiệu ứng chiến đấu và các vùng đất mới](screenshots/arenas.jpg)
+![Hiệu ứng chiến đấu và các vùng đất mới](screenshots/overview/arenas.jpg)
 
 ## Ảnh minh họa (Screenshots)
 
 ### Màn hình chính — Crownfall · Heroes · Nexus
-![Màn hình chính Crownfall Heroes Nexus](screenshots/01-main-menu.jpg)
+![Màn hình chính Crownfall Heroes Nexus](screenshots/gameplay/01-main-menu.jpg)
 *Giao diện chính với tạo hình Doctor Doom, tùy chọn chạy vô hạn, chọn tướng, chọn vùng đất, Đấu tập với boss, chuyển đổi ngôn ngữ VI/EN và Sổ chiến tích.*
 
 ### Chọn tướng 3D — Magneto
-![Màn hình chọn tướng Magneto](screenshots/02-hero-magneto.jpg)
+![Màn hình chọn tướng Magneto](screenshots/gameplay/02-hero-magneto.jpg)
 *Mô hình 3D xoay tự do, thông số nội tại, bộ 4 kỹ năng (Q/E/F/R), chế độ xem Cận cảnh / Combo và danh sách 21 nhân vật.*
 
 ### Chọn tướng 3D — Sentry (Dạng Thần & The Void · 8 kỹ năng)
-![Sentry Dạng Thần Hoàng Kim](screenshots/06-sentry-golden.jpg)
-![The Void Bàn Tay Hư Vô](screenshots/07-sentry-void.jpg)
+![Sentry Dạng Thần Hoàng Kim](screenshots/gameplay/06-sentry-golden.jpg)
+![The Void Bàn Tay Hư Vô](screenshots/gameplay/07-sentry-void.jpg)
 *Sentry bay lơ lửng vĩnh viễn trên không với 2 trạng thái biến đổi qua R (12s hồi chiêu, hồi ngay Q/E/F): Dạng Thần Hoàng Kim giảm 35% sát thương nhận và phóng Tia Mặt Trời; The Void giơ bàn tay 5 ngón ép quái thường/vật cản thành vệt bóng dưới đất (+3 HP).*
 
 ### Chiêu cuối 3D — Doctor Strange · Winds of Watoomb
@@ -59,15 +55,15 @@ Mỗi chiêu có ba khung hình từ lúc lấy đà đến khi kết thúc. Cá
 *Bốn nhịp gió quét ba làn. Đòn kết giữ trục lúc nhả R.*
 
 ### Chọn tướng 3D — Doctor Doom
-![Màn hình chọn tướng Doctor Doom](screenshots/03-hero-doctor-doom.jpg)
+![Màn hình chọn tướng Doctor Doom](screenshots/gameplay/03-hero-doctor-doom.jpg)
 *Doctor Doom với vòng pháp trận xanh ngọc, cơ chế tích 5 Rune triệu hồi bản sao Doombot và xem trước từng chiêu thức.*
 
 ### Chọn tướng 3D — Knull
-![Màn hình chọn tướng Knull](screenshots/04-hero-knull.jpg)
+![Màn hình chọn tướng Knull](screenshots/gameplay/04-hero-knull.jpg)
 *Knull (King in Black) cùng đôi cánh symbiote và thanh kiếm All-Black trên nền hiệu ứng không gian.*
 
 ### Lối chơi chạy 3 làn — Neon Reach
-![Gameplay Doctor Doom tại Neon Reach](screenshots/05-gameplay-neon-reach.jpg)
+![Gameplay Doctor Doom tại Neon Reach](screenshots/gameplay/05-gameplay-neon-reach.jpg)
 *Lối chơi chạy 3 làn góc nhìn thứ ba: thu thập Rune tích điểm nhân chuỗi, né vật cản, dùng 4 kỹ năng Q/E/F/R và đối đầu boss theo chặng.*
 
 ## Loki và Ultron
@@ -105,7 +101,7 @@ Chọn Ghost Rider rồi chạm Mô tô hoặc nhấn F. Trong 1,8 giây, tốc 
 - Xe vượt qua mọi hàng vật cản và đòn boss mà không mất máu, khiên hay chuỗi Rune. Bạn vẫn phải đi đúng làn Rune để nhặt vật phẩm.
 - Tốc độ xe không bị giảm khi kết hợp với R. Nếu thời gian làm chậm còn lại sau khi xuống xe, nó tiếp tục có hiệu lực. Sát thương ban đầu vẫn áp dụng cho tối đa hai hàng và F khắc một dấu.
 - Tia lửa, vệt cháy và đốm than đi theo vị trí hai bánh xe. Tiếng lửa và động cơ dùng âm thanh tổng hợp trong game.
-- Sau khi dựng game, chạy node tests/cycle-test.cjs để kiểm tra tốc độ, va chạm ở đầu và cuối chiêu, đổi làn, nhảy và tạm dừng. Chạy node tools/hell-cycle.cjs để xuất video nếu có FFmpeg.
+- Sau khi dựng game, chạy node tests/browser/cycle-test.cjs để kiểm tra tốc độ, va chạm ở đầu và cuối chiêu, đổi làn, nhảy và tạm dừng. Chạy node tools/hell-cycle.cjs để xuất video nếu có FFmpeg.
 
 ## Điều khiển
 
@@ -151,7 +147,7 @@ Nhấn **Tướng**, chọn **IM** rồi nhấn **Combo** ở cạnh nút phát 
 
 ### Mã nguồn và kiểm tra
 
-Mô-đun motion.js điều chỉnh nhịp chạy, lấy đà, xoay thân, nghiêng và tiếp đất của từng tướng. Mô-đun nova.js tạo hình học cho vệt chuyển động, cạnh phát sáng, mảnh vỡ và hiệu ứng kỹ năng. radiance.js phối hợp các lớp này với hệ hạt. runner.js điều khiển camera, vị trí khớp và bản xem trước. Chạy `node tests/nova-test.cjs` để kiểm tra từng chiêu và chuỗi chiêu chồng nhau ở cả hai chế độ chuyển động. Bài thử kiểm tra giá trị hữu hạn của dữ liệu hình học, giới hạn bộ đệm, cất cánh và hạ cánh. Hình minh họa của các bài thử được ghi vào thư mục chạy lệnh.
+Mô-đun motion.js điều chỉnh nhịp chạy, lấy đà, xoay thân, nghiêng và tiếp đất của từng tướng. Mô-đun nova.js tạo hình học cho vệt chuyển động, cạnh phát sáng, mảnh vỡ và hiệu ứng kỹ năng. radiance.js phối hợp các lớp này với hệ hạt. runner.js điều khiển camera, vị trí khớp và bản xem trước. Chạy `node tests/exploratory/nova-test.cjs` để kiểm tra từng chiêu và chuỗi chiêu chồng nhau ở cả hai chế độ chuyển động. Bài thử kiểm tra giá trị hữu hạn của dữ liệu hình học, giới hạn bộ đệm, cất cánh và hạ cánh. Hình minh họa của các bài thử được ghi vào thư mục chạy lệnh.
 
 ## Phòng trưng bày
 
@@ -295,7 +291,7 @@ Swipe, tap either side, or use A/D to change lanes. Tap the four skill icons or 
 - Iron Man dùng F rồi Q để xuyên hai hàng khi bay. Ultron giữ sẵn hai drone rồi dùng Q để đánh ba hàng. Giữ ba drone để dự phòng hồi sinh hoặc tiêu hao chúng với E và R.
 - Black Panther dùng E đỡ đòn để tích động năng. Sau đó F hồi ngay Q hoặc R quét ba hàng và làm chậm 1,15 giây. Wolverine dùng R rồi liên tục tung Q trong bốn giây cuồng nộ.
 - Chọn SN để thử Sentry. Dùng R để chuyển dạng rồi thử lại Q, E và F. Trong phòng trưng bày, thẻ kỹ năng đổi theo dạng hiện tại.
-- Chạy `node tests/tour-test.cjs --shots` để kiểm tra mười vòng và xuất ảnh chơi thử vào `dist`.
+- Chạy `node tests/exploratory/tour-test.cjs --shots` để kiểm tra mười vòng và xuất ảnh chơi thử vào `dist`.
 
 ## Chơi
 
@@ -341,28 +337,28 @@ Không cần tích Rune để dùng chiêu cuối. Mỗi tướng có cơ chế 
 
 Chạy các lệnh từ thư mục gốc. Mã game nằm trong `src/`, mô hình riêng trong `src/heroes/`, tài nguyên trong `assets/`, kiểm thử trong `tests/` và công cụ kết xuất trong `tools/`.
 
-Sau khi build, chạy `node tools/review-regent.cjs --oracle` để xuất 11 ảnh vào `dist/storm-oracle/review.html`. Bỏ `--oracle` để xem Solar Regent. Chạy `node tests/storm-oracle.cjs` để kiểm tra trục xoay và chuyển động của vòng phép.
+Sau khi build, chạy `node tools/review-regent.cjs --oracle` để xuất 11 ảnh vào `dist/storm-oracle/review.html`. Bỏ `--oracle` để xem Solar Regent. Chạy `node tests/exploratory/storm-oracle.cjs` để kiểm tra trục xoay và chuyển động của vòng phép.
 
 Chạy `node tools/roster.cjs` để dựng lại `dist/roster/index.html` từ cảnh 3D của game. Mỗi tướng có ảnh cận mặt, toàn thân và bốn thời điểm ra chiêu. The Void có hàng riêng. Nút dưới ảnh mở trực tiếp mô hình hoặc chiêu trong game. Ví dụ, `Crownfall-Nexus.html#hero-5-3` mở Winds of Watoomb của Doctor Strange. Kéo trên mô hình để xem mặt sau áo choàng.
 
-Chạy `node tests/cast-details.cjs` để kiểm tra tư thế, chuyển động vải và giới hạn bộ đệm khi chồng bốn chiêu ở hai mức chi tiết trong trận và phòng trưng bày.
+Chạy `node tests/unit/cast-details.cjs` để kiểm tra tư thế, chuyển động vải và giới hạn bộ đệm khi chồng bốn chiêu ở hai mức chi tiết trong trận và phòng trưng bày.
 
-Nút **Nghe âm** trong bảng tướng phát riêng âm thanh của chiêu ở nhịp trong trận. Có thể mở trang này ngoại tuyến. Chạy `node tests/voiceprints.cjs` để so sánh năng lượng ở sáu dải tần theo từng khoảng 50 ms cho 88 âm chiêu, bao gồm cả hai dạng của Sentry. Phép đo giúp phát hiện âm trùng và tín hiệu quá lớn. Độ tương đồng của phổ âm chưa thể thay thế việc nghe thử.
+Nút **Nghe âm** trong bảng tướng phát riêng âm thanh của chiêu ở nhịp trong trận. Có thể mở trang này ngoại tuyến. Chạy `node tests/audio/voiceprints.cjs` để so sánh năng lượng ở sáu dải tần theo từng khoảng 50 ms cho 88 âm chiêu, bao gồm cả hai dạng của Sentry. Phép đo giúp phát hiện âm trùng và tín hiệu quá lớn. Độ tương đồng của phổ âm chưa thể thay thế việc nghe thử.
 
-Chạy `node tests/combo-test.cjs` để kiểm tra 20 màn Combo, chuyển sang chiêu khác giữa chừng và bố cục ở bốn kích thước. Chạy `node tests/motor-test.cjs` để đo âm thanh lúc chạy, bay và tắt. Chạy `node tests/sounds-test.cjs` để kiểm tra 280 âm hiệu. Chạy `node tests/offline.cjs` để thử bản đóng gói ngoại tuyến và các nút cảm ứng. Các lệnh này dùng Chromium sau khi cài các gói bên dưới.
+Chạy `node tests/exploratory/combo-test.cjs` để kiểm tra 20 màn Combo, chuyển sang chiêu khác giữa chừng và bố cục ở bốn kích thước. Chạy `node tests/exploratory/motor-test.cjs` để đo âm thanh lúc chạy, bay và tắt. Chạy `node tests/audio/sounds-test.cjs` để kiểm tra 280 âm hiệu. Chạy `node tests/browser/offline.cjs` để thử bản đóng gói ngoại tuyến và các nút cảm ứng. Các lệnh này dùng Chromium sau khi cài các gói bên dưới.
 
 Dùng Node.js 22 trở lên, chạy `npm ci` rồi `node build.cjs`. Tệp index.html là khuôn đóng gói. Mở Crownfall-Nexus.html sau khi build. Chỉ cần chạy tools/sky.py khi muốn tạo lại bầu trời, với NumPy, SciPy và Pillow.
 
-- midnight.js chứa thông số và bản dịch của mười tướng. mutants.js và night-rig.js dựng hình, khớp và chuyển động. glyphs.js định nghĩa hình dạng cho các hiệu ứng hạt. Chạy `node tests/offline.cjs` để thử bản HTML khi tắt mạng. Chạy `node tests/sounds-test.cjs` để kiểm tra 280 sự kiện âm thanh của nhóm mới.
+- midnight.js chứa thông số và bản dịch của mười tướng. mutants.js và night-rig.js dựng hình, khớp và chuyển động. glyphs.js định nghĩa hình dạng cho các hiệu ứng hạt. Chạy `node tests/browser/offline.cjs` để thử bản HTML khi tắt mạng. Chạy `node tests/audio/sounds-test.cjs` để kiểm tra 280 sự kiện âm thanh của nhóm mới.
 - radiance.js tạo họa tiết, vệt sáng, tia sét, vụ nổ và pháp trận trong không gian 3D. locale.js chứa bản dịch. journal.js quản lý sổ chiến tích.
 - runner.js quản lý vòng lặp, giao diện, điểm, chiến đấu, khóa mục tiêu và bộ đếm thời gian.
 - arsenal.js chứa thông số kỹ năng, mô tả, hệ sát thương, nội tại, máu và màu môi trường.
 - cast.js quản lý khớp và tư thế. tailor.js tạo hình học và vật liệu. masks.js và portraits.js tạo khuôn mặt, mũ, biểu cảm và tóc. relics.js dựng tay, găng, búa, khiên và vòng phép.
 - actors.js và legends.js quản lý đối thủ, thứ tự boss và đòn tấn công. masonry.js tạo bề mặt đá, đồng và vết mòn.
-- Chạy `node tests/movement.cjs` để thử va chạm, phím nhảy và cảm ứng. Chạy `node tools/studio.cjs` để xuất từng ảnh tướng. Chạy `node tests/score.cjs` để kiểm tra 100 âm hiệu và lưu tệp skills.pcm, PCM 16-bit little-endian, 32 kHz, stereo.
+- Chạy `node tests/exploratory/movement.cjs` để thử va chạm, phím nhảy và cảm ứng. Chạy `node tools/studio.cjs` để xuất từng ảnh tướng. Chạy `node tests/audio/score.cjs` để kiểm tra 100 âm hiệu và lưu tệp skills.pcm, PCM 16-bit little-endian, 32 kHz, stereo.
 - realms.js dựng mười môi trường, vật phẩm, quái và hiệu ứng chiêu. sound.mjs tổng hợp âm thanh bằng Web Audio.
-- Chạy `node tests/joints.cjs` để kiểm tra tay và hướng lòng bàn tay. Chạy `node tests/smooth.cjs` để đo thay đổi góc cổ tay trong 220 chuỗi chuyển động.
-- Các bài thử trình duyệt dùng Chromium. Chạy `npx playwright install chromium` hoặc đặt biến môi trường CHROME thành đường dẫn đến Chrome hoặc Chromium. Chạy `node tests/gallery.cjs` để kiểm tra 21 màn ra mắt, 21 chân dung, 84 thẻ kỹ năng và thao tác xem lại. Chạy `node tools/showcase.cjs` để xuất video 27 giây nếu máy đã cài FFmpeg. Chạy `node tests/verify.cjs` để thử quy tắc, 441 cặp đấu, xác suất chọn mục tiêu, chạy vô hạn và chụp cảnh. `node tests/ui.cjs` thử thao tác trên bản HTML ở hai kích thước màn hình. `node tests/audio-check.cjs` kết xuất một đoạn kiểm tra âm thanh. Chạy node tests/features.cjs để kiểm tra 80 hiệu ứng, lịch sử, chức năng đổi ngôn ngữ và chụp hình. Chạy các bài thử lần lượt.
+- Chạy `node tests/exploratory/joints.cjs` để kiểm tra tay và hướng lòng bàn tay. Chạy `node tests/performance/smooth.cjs` để đo thay đổi góc cổ tay trong 220 chuỗi chuyển động.
+- Các bài thử trình duyệt dùng Chromium. Chạy `npx playwright install chromium` hoặc đặt biến môi trường CHROME thành đường dẫn đến Chrome hoặc Chromium. Chạy `node tests/exploratory/gallery.cjs` để kiểm tra 21 màn ra mắt, 21 chân dung, 84 thẻ kỹ năng và thao tác xem lại. Chạy `node tools/showcase.cjs` để xuất video 27 giây nếu máy đã cài FFmpeg. Chạy `node tests/browser/verify.cjs` để thử quy tắc, 441 cặp đấu, xác suất chọn mục tiêu, chạy vô hạn và chụp cảnh. `node tests/exploratory/ui.cjs` thử thao tác trên bản HTML ở hai kích thước màn hình. `node tests/audio/audio-check.cjs` kết xuất một đoạn kiểm tra âm thanh. Chạy node tests/exploratory/features.cjs để kiểm tra 80 hiệu ứng, lịch sử, chức năng đổi ngôn ngữ và chụp hình. Chạy các bài thử lần lượt.
 - Mô phỏng dùng đường đi an toàn và tung chiêu khi hồi xong. Kết quả không đại diện cho mọi cách chơi hoặc tốc độ khung hình trên từng điện thoại.
 
 Mô hình cách điệu dựa trên hình tham chiếu được cung cấp. Tên nhân vật và hình tham chiếu thuộc chủ sở hữu tương ứng. Giấy phép thư viện và phông chữ nằm cuối tệp HTML.

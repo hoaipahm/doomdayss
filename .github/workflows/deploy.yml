@@ -50,28 +50,18 @@ jobs:
           path: |
             dist/runner-03/slots.json
             dist/visual/
-            dist/settings-*.png
-            dist/station-*.png
-            dist/training-complete.png
-            dist/doom-*.png
+            dist/ui/settings-*.png
+            dist/ui/station-*.png
+            dist/ui/training-complete.png
+            dist/ui/doom-*.png
           if-no-files-found: ignore
           retention-days: 14
 
-      - name: Checkout preserved Version 1
-        uses: actions/checkout@v4
-        with:
-          ref: v1.0.0
-          path: .version-1
-
       - name: Prepare Pages artifact
         run: |
-          mkdir -p _site/v1 _site/v2
+          mkdir -p _site
           cp Crownfall-Nexus.html _site/index.html
           cp Crownfall-Nexus.html _site/Crownfall-Nexus.html
-          cp Crownfall-Nexus.html _site/v2/index.html
-          cp Crownfall-Nexus.html _site/v2/Crownfall-Nexus.html
-          cp .version-1/Crownfall-Nexus.html _site/v1/index.html
-          cp .version-1/Crownfall-Nexus.html _site/v1/Crownfall-Nexus.html
           touch _site/.nojekyll
 
       - name: Setup Pages
