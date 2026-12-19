@@ -15,7 +15,7 @@ Không tìm thấy `Crownfall-Runner-92-Icons.zip` trong tài liệu nhận đư
 |Hạng mục|Kết quả và giới hạn|
 |---|---|
 |Dựng và kiểm tra tĩnh|Dựng bản HTML bằng esbuild, kiểm tra cú pháp JS và khoảng trắng Git. Dự án không khai báo lệnh kiểm kiểu hoặc linter riêng.|
-|92 ô, 23 hồ sơ|1.012 lượt thử trong Brave qua Playwright. So ID biểu tượng, hồi chiêu, loại và sát thương gốc. Với từng ô, lấy mẫu hình học khi chạy và khi có nhiều hàng. Thử đồng thời tài nguyên thấp, cao, tái kích hoạt, hồi chiêu và thu hồi hàng đợi theo nhánh áp dụng. Chi tiết ở `slots.json` và [ma trận](../CROWNFALL_IMPLEMENTATION_STATUS.md).|
+|92 ô, 23 hồ sơ|1.012 lượt thử trong Brave qua Playwright. So ID biểu tượng, hồi chiêu, loại và sát thương gốc. Với từng ô, lấy mẫu hình học khi chạy và khi có nhiều hàng. Thử đồng thời tài nguyên thấp, cao, tái kích hoạt, hồi chiêu và thu hồi hàng đợi theo nhánh áp dụng. Chi tiết ở `slots.json` và [ma trận](CROWNFALL_IMPLEMENTATION_STATUS.md).|
 |Watoomb|Tại 30, 60 và 120 Hz mô phỏng, tổng 235 / 290 / 345 / 400. Kiểm tra sát thương ngay trước và tại 0,35 / 0,75 / 1,15 / 1,55 / 2,00 giây. Khi boss rời trục cuối, ba ấn còn 275. Có kiểm tra thân boss ở ranh giới, kéo quái nhẹ, giữ chỗ Rune, đạn thường, hố, sét và đòn quét.|
 |Darkhold|Kiểm tra nhấn thả, nhánh thiếu ấn, giữ R, vừa chạy vừa đổi làn, nhận đòn trong nghi thức, xung khe, nổ tự nhiên, bấm lại, hủy xung, giới hạn gia hạn, hết hạn và ép thoát theo HP. Nhánh giữ tự động dùng sự kiện phím thật và dịch mốc thời gian trong bài thử. Nhánh cảm ứng có thao tác giữ trên trình duyệt.|
 |Sentry và Void|Thử tăng điểm, đổi bộ chiêu, đổi ánh sáng, R chủ động còn hai điểm hồi 24, ép thoát không dùng Dawn và hồi chiêu 12 giây.|
@@ -29,7 +29,7 @@ Kết quả tổng hợp qua nhiều lượt phát triển. Xem [GitHub Actions]
 
 ## Đo hiệu năng trên máy này
 
-Số đo tham khảo từ bản phát triển trước khi hoàn tất hiệu ứng. Brave headless, ANGLE Direct3D 11, Intel UHD Graphics, 1280 × 720. Bài `tests/runner-performance.cjs` cho Strange đấu Captain America, chồng R, Q giữ và E, sau đó dùng F, đổi làn và nhảy. Mỗi mức có 36 khung làm nóng và 120 khung đo theo requestAnimationFrame. Bài đo tắt tiếng và sử dụng cùng vòng cập nhật, hiển thị và vẽ của game. P95 là thời gian mà 95% khung hình không vượt quá. Mốc 60 FPS cần khoảng 16,7 ms mỗi khung.
+Số đo tham khảo từ bản phát triển trước khi hoàn tất hiệu ứng. Brave headless, ANGLE Direct3D 11, Intel UHD Graphics, 1280 × 720. Bài `tests/performance/runner-performance.cjs` cho Strange đấu Captain America, chồng R, Q giữ và E, sau đó dùng F, đổi làn và nhảy. Mỗi mức có 36 khung làm nóng và 120 khung đo theo requestAnimationFrame. Bài đo tắt tiếng và sử dụng cùng vòng cập nhật, hiển thị và vẽ của game. P95 là thời gian mà 95% khung hình không vượt quá. Mốc 60 FPS cần khoảng 16,7 ms mỗi khung.
 
 |Chất lượng|FPS trung bình|Trung vị ms|P95 ms|Lượt vẽ trung vị|Tam giác trung vị|
 |---|---:|---:|---:|---:|---:|
@@ -62,15 +62,15 @@ Sau khi cài phụ thuộc bằng `npm ci`, đặt `CHROME` tới Brave hoặc m
 npm run build
 npm run check:syntax
 npm test
-node tests/voiceprints.cjs
-node tests/runner-performance.cjs
+node tests/audio/voiceprints.cjs
+node tests/performance/runner-performance.cjs
 $env:SHOTS='1'
 $env:NATIVE_GPU='1'
-node tests/runner-03.cjs
+node tests/browser/runner-03.cjs
 $env:PROOF='1'
-node tests/runner-03.cjs
+node tests/browser/runner-03.cjs
 Remove-Item Env:PROOF,Env:SHOTS
 $env:SEQUENCE='1'
-node tests/runner-03.cjs
+node tests/browser/runner-03.cjs
 Remove-Item Env:SEQUENCE,Env:NATIVE_GPU
 ```

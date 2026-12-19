@@ -23,9 +23,9 @@ The existing perfect guard window remains 0.38 seconds plus any relic bonus. A s
 
 ## Verification
 
-- `node tests/tempo.cjs`: acceleration, boss/scene recovery, reset, 30/60/144 FPS consistency, attack phrases, capability-aware hints and setting validation.
-- `node tests/tempo-ui.cjs`: real update-loop acceleration, boss entry/phase two, perfect versus late guard, setting persistence, hero-specific guidance, fixed practice speed, and layouts at desktop, 390px, 320px and short landscape.
-- `node tests/sanctum-clock.cjs`: a delayed animation callback after a settings refresh cannot produce negative gradient radii or negative burst ages. This guards the settings/resize flow when shader work delays a frame.
+- `node tests/unit/tempo.cjs`: acceleration, boss/scene recovery, reset, 30/60/144 FPS consistency, attack phrases, capability-aware hints and setting validation.
+- `node tests/browser/tempo-ui.cjs`: real update-loop acceleration, boss entry/phase two, perfect versus late guard, setting persistence, hero-specific guidance, fixed practice speed, and layouts at desktop, 390px, 320px and short landscape.
+- `node tests/browser/sanctum-clock.cjs`: a delayed animation callback after a settings refresh cannot produce negative gradient radii or negative burst ages. This guards the settings/resize flow when shader work delays a frame.
 - Review captures: `dist/tempo/desktop.png`, `390.png`, `320.png`, `740.png`.
 - `npm test` includes both new checks and the existing gameplay, offline, UI, audio and VFX regressions. `node build.cjs` updates the standalone HTML.
 

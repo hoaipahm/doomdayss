@@ -46,7 +46,7 @@ To intentionally replace references after reviewing the rendered change:
 
 ```powershell
 $env:UPDATE_VISUALS='1'
-node tests/visual-regression.cjs
+node tests/browser/visual-regression.cjs
 Remove-Item Env:UPDATE_VISUALS
 ```
 

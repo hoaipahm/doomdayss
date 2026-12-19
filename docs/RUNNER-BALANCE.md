@@ -22,7 +22,7 @@ Mỗi ô bắt đầu ở làn giữa, thiếu 50 HP, không có quái phụ hay
 
 ## Quyết định khi ghép hệ thống
 
-Giữ sát thương gốc, hệ và hồi cơ bản của 92 ô, đối chiếu tự động với bảng trích PDF. Giữ hệ kháng cũ cho boss và giảm 9% khi quái kháng cùng hệ. Không cân lại hàng loạt theo thời gian đấu tập. Các ngoại lệ như xuyên kháng, biến dạng và xóa mục tiêu dùng nhánh riêng. Kỹ năng giữ, nhịp phụ, phát lại và ngắt boss ghi trong [ma trận](../CROWNFALL_IMPLEMENTATION_STATUS.md).
+Giữ sát thương gốc, hệ và hồi cơ bản của 92 ô, đối chiếu tự động với bảng trích PDF. Giữ hệ kháng cũ cho boss và giảm 9% khi quái kháng cùng hệ. Không cân lại hàng loạt theo thời gian đấu tập. Các ngoại lệ như xuyên kháng, biến dạng và xóa mục tiêu dùng nhánh riêng. Kỹ năng giữ, nhịp phụ, phát lại và ngắt boss ghi trong [ma trận](CROWNFALL_IMPLEMENTATION_STATUS.md).
 
 Khoảng tầm chung là 59 đơn vị, so với đường hiển thị 60. Bề ngang va chạm boss dùng bán kính 1,36 đơn vị cho mỗi trục, mỗi đợt chỉ tính một lần. Độ sâu không ghi cụ thể dùng cấu hình sẵn có hoặc một hàng. Boss được xét riêng trong tầm. Ngắt boss loại các đòn còn chuẩn bị, giữ 29% quãng cuối của đòn đã phóng trừ trường hợp kỹ năng hủy trực tiếp. Hố dùng vùng đánh lõm sẵn có của Hulk và viên đá tương ứng của Thanos.
 

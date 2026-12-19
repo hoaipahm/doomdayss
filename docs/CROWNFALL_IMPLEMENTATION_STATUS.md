@@ -13,7 +13,7 @@ Bản cũ áp dụng sát thương lên mọi làn và dùng chung dấu mục t
 - HUD dùng thứ tự trang 78–79, với 01–92 là số icon, mỗi ô có đồng hồ và thời gian hồi. Nút giữ và nút tái kích hoạt chỉ hiện trạng thái đặc thù khi phù hợp. Cả hai cặp biến dạng đổi bộ hình và mô tả tại chỗ.
 - Đã lấy mẫu ba mốc cho mỗi ô trên bản phát triển. Bước tiếp theo là đối chiếu âm thanh và hình ảnh từ lúc phóng đến lúc bắt lại khiên ở ô 01 trên thiết bị thật.
 
-Xem [cách đo và cân bằng](docs/RUNNER-BALANCE.md), [báo cáo QA, hiệu năng và phần còn thiếu](docs/RUNNER-QA.md), [màu Doctor Doom](docs/DOOM-BASELINE.md).
+Xem [cách đo và cân bằng](RUNNER-BALANCE.md), [báo cáo QA, hiệu năng và phần còn thiếu](RUNNER-QA.md), [màu Doctor Doom](DOOM-BASELINE.md).
 
 ## 01. Captain America · trang 5–7
 

@@ -23,10 +23,10 @@ Effects share the existing world-space geometry buffer. Large generic spell over
 
 ## Verification and review artifacts
 
-- `node tests/cast-details.cjs`: 2,208 effect/rig samples and 368 hostile-attack samples; finite geometry, bounded buffers, clap spacing and fist contact.
-- `node tests/power-skills.cjs`: 24 desktop keyboard casts, 20 ultimate animation beats, 48 touch casts at 390/320px, and 48 gameplay casts across normal/reduced motion. It writes `dist/power-skills/contact-sheet.png` and `ultimate-beats.png` for visual review.
-- `node tests/power-audio.cjs`: renders all 24 mixes, checks signal levels and clipping, and writes `dist/power-skills/sound-preview.wav`. The file plays Iron Man, Hulk, Thor, Knull, Sentry and The Void in that order, Q/E/F/R every three seconds.
-- `node tests/voiceprints.cjs`: compares 4,186 pairs across the entire roster for distinct sound envelopes and spectra.
+- `node tests/unit/cast-details.cjs`: 2,208 effect/rig samples and 368 hostile-attack samples; finite geometry, bounded buffers, clap spacing and fist contact.
+- `node tests/browser/power-skills.cjs`: 24 desktop keyboard casts, 20 ultimate animation beats, 48 touch casts at 390/320px, and 48 gameplay casts across normal/reduced motion. It writes `dist/power-skills/contact-sheet.png` and `ultimate-beats.png` for visual review.
+- `node tests/browser/power-audio.cjs`: renders all 24 mixes, checks signal levels and clipping, and writes `dist/power-skills/sound-preview.wav`. The file plays Iron Man, Hulk, Thor, Knull, Sentry and The Void in that order, Q/E/F/R every three seconds.
+- `node tests/audio/voiceprints.cjs`: compares 4,186 pairs across the entire roster for distinct sound envelopes and spectra.
 - `npm test`: includes the two new browser checks alongside the existing release checks. On this workstation, set `CHROME` to the installed Brave executable before running browser tests.
 - `npm run build`: produces the standalone `Crownfall-Nexus.html`.
 

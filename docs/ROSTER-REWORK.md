@@ -1,4 +1,4 @@
-> Historical release notes. For Runner 03, see the [current roster matrix](../CROWNFALL_IMPLEMENTATION_STATUS.md). Strange now uses Winds of Watoomb. Dark Strange opens a rift.
+> Historical release notes. For Runner 03, see the [current roster matrix](CROWNFALL_IMPLEMENTATION_STATUS.md). Strange now uses Winds of Watoomb. Dark Strange opens a rift.
 
 # Roster identity rework
 
@@ -78,12 +78,12 @@ is an exact reproduction of a specific comic panel.
 ## Verification
 
 Run `npm run build`, `npm run check:syntax`, and `npm test`. Browser tests accept
-`CHROME` as the path to an installed Chromium browser. `tests/roster-rework.cjs`
+`CHROME` as the path to an installed Chromium browser. `tests/browser/roster-rework.cjs`
 checks all 84 base casts, resource-based defenses, Darkhold access, life drain,
 periodic damage, bleeding, control and run-reset cleanup, and writes rendered
 desktop/mobile evidence to `dist/roster-rework/`.
 
-`tests/cast-details.cjs` checks combined effect geometry for finite data and batch
-overflow. `tests/verify.cjs` retains the 441 matchup simulation and Doom checks.
+`tests/unit/cast-details.cjs` checks combined effect geometry for finite data and batch
+overflow. `tests/browser/verify.cjs` retains the 441 matchup simulation and Doom checks.
 These automated simulations are regression coverage, not human balance testing.
 Desktop browser emulation does not establish performance on physical phones.
