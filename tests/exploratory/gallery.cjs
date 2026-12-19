@@ -31,7 +31,7 @@ fs.writeFileSync(path,fs.readFileSync('Crownfall-Nexus.html','utf8').split('<scr
  const errors=[]
  p.on('pageerror',e=>errors.push(e.message));p.on('console',m=>{if(m.type()==='error')errors.push(m.text().slice(0,300))})
  await p.goto('file://'+path)
- const snap=n=>p.screenshot({path:n+'.jpg',quality:94})
+ const snap=n=>p.screenshot({path:'dist/captures/gallery/'+n+'.jpg',quality:94})
  await p.tap('#heroPick')
  for(const k of [10,4,2,6,8,3,5,7,9,1,0,11,12,13,14,15,16,17,18,19,20]){
  const stats=await p.evaluate(k=>{document.querySelector('[data-i="'+k+'"]').click();return checkStage(.03,.71)},k)

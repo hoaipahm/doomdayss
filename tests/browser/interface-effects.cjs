@@ -1,4 +1,4 @@
-const fs=require('node:fs'),assert=require('node:assert/strict'),{chromium}=require('playwright'),{prepare}=require('./harness.cjs')
+const fs=require('node:fs'),assert=require('node:assert/strict'),{chromium}=require('playwright'),{prepare}=require('../harness.cjs')
 const fixture=prepare('interface-effects-check',`
 window.interfaceQA={
  stats:()=>outsideEffects.stats(),
@@ -18,7 +18,7 @@ window.interfaceQA={
   await page.addInitScript(()=>{window.requestIdleCallback=()=>0})
   await page.goto(fixture.url);await page.evaluate(()=>document.fonts.ready)
   await page.addStyleTag({content:'#art .dial{animation-play-state:paused!important}'})
-  await page.screenshot({path:'dist/doom-home-desktop.png'})
+  await page.screenshot({path:'dist/ui/doom-home-desktop.png'})
   assert.equal(await page.locator('#doomAtmosphere').isVisible(),true)
   const before=await page.evaluate(()=>({at:performance.now(),...interfaceQA.stats()}))
   await page.waitForTimeout(1100)
@@ -33,7 +33,7 @@ window.interfaceQA={
   const hidden=await page.screenshot()
   await page.locator('#doomAtmosphere').evaluate(canvas=>canvas.style.visibility='visible')
   assert.notDeepEqual(visible,hidden,'Interface sigils must be visible in the composited page, not only in the canvas buffer')
-  await page.screenshot({path:'dist/doom-home-desktop.png'})
+  await page.screenshot({path:'dist/ui/doom-home-desktop.png'})
   await page.locator('#commandButton').click();await page.evaluate(()=>document.fonts.ready)
   const session=await page.context().newCDPSession(page);await session.send('DOM.enable');await session.send('CSS.enable')
   const root=await session.send('DOM.getDocument')
@@ -44,11 +44,11 @@ window.interfaceQA={
   }
   await page.locator('#hubTab-missions').hover()
   assert.ok((await page.evaluate(()=>interfaceQA.stats())).bursts>0,'Hover must emit an interface sigil')
-  await page.screenshot({path:'dist/doom-fonts-desktop.png'})
+  await page.screenshot({path:'dist/ui/doom-fonts-desktop.png'})
   await page.locator('#hubClose').click();await page.locator('#heroPick').click();await page.locator('[data-i="10"]').click()
   assert.ok((await page.evaluate(()=>interfaceQA.stats())).bursts>0,'Hero selection must emit an arcane transition')
   await page.evaluate(()=>interfaceQA.preview())
-  await page.screenshot({path:'dist/doom-selection-desktop.png'})
+  await page.screenshot({path:'dist/ui/doom-selection-desktop.png'})
   const playing=await page.evaluate(()=>interfaceQA.combat())
   assert.equal(playing.running,false);assert.equal(playing.canvasPixels,1)
   await page.waitForTimeout(400);assert.equal((await page.evaluate(()=>interfaceQA.stats())).draws,playing.draws,'Interface effects must stop rendering during combat')
@@ -58,8 +58,8 @@ window.interfaceQA={
   await page.evaluate(()=>{interfaceQA.reduced(false);interfaceQA.ambience(false)})
   assert.equal(await page.locator('#doomAtmosphere').isVisible(),false)
   await page.evaluate(()=>interfaceQA.ambience(true));await page.setViewportSize({width:390,height:844})
-  await page.screenshot({path:'dist/doom-home-mobile.png'})
-  await page.locator('#commandButton').click();await page.screenshot({path:'dist/doom-fonts-mobile.png'})
+  await page.screenshot({path:'dist/ui/doom-home-mobile.png'})
+  await page.locator('#commandButton').click();await page.screenshot({path:'dist/ui/doom-fonts-mobile.png'})
   assert.deepEqual(errors,[])
   console.log('PASS: Vietnamese uses actual Manrope glyphs, visible hover/selection sigils, capped outside FPS, zero combat frames, reduced motion and off switch',{outsideFPS:fps.toFixed(1),pixels:after.canvasPixels,averageDrawMs:after.averageRenderMs.toFixed(2)})
  }finally{await browser.close();fs.unlinkSync(fixture.file)}

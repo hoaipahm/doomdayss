@@ -1,4 +1,4 @@
-const fs=require('node:fs'),assert=require('node:assert/strict'),{chromium}=require('playwright'),{prepare}=require('./harness.cjs')
+const fs=require('node:fs'),assert=require('node:assert/strict'),{chromium}=require('playwright'),{prepare}=require('../harness.cjs')
 const fixture=prepare('roster-rework',`
 function verify(value,label){if(!value)throw Error(label+' / hero '+player)}
 function encounter(id){
@@ -18,7 +18,7 @@ window.reworkSuite=()=>{
   cast(slot)
   verify(uses[slot]===1,'cast registered '+slot)
   verify(cds[slot]>0,'cooldown starts '+slot)
-  if(slot===1&&![0,10].includes(id))verify(!barrier&&!armour,'no generic shield')
+  if(slot===1&&![0,10,16].includes(id))verify(!barrier&&!armour,'no generic shield')
   advance(.15);verify(Number.isFinite(health+bossLife+scroll),'finite combat')
   casts++
  }
@@ -36,18 +36,35 @@ window.reworkSuite=()=>{
  cast(2);cast(0);cast(1);const soulHP=health,life=bossLife;advance(.55)
  verify(health>soulHP&&bossLife<life,'dark soul drain heals while attacking')
  verify(!barrier&&mastery.echoPower>0,'rift empowers the note without a shield')
- cast(3);verify(!mastery.corrupt&&!mastery.pulses.length,'incursion clears corrupted jobs')
+ cast(3)
+ verify(!mastery.corrupt&&mastery.pulses.length===1&&mastery.pulses[0].fxKey==='overdrive'&&!mastery.pulses[0].dark,'incursion clears corruption and retains only the completed combo')
+ advance(.5);verify(!mastery.pulses.length,'combo resolves once after incursion')
  for(const [id,count] of [[4,10],[5,4],[19,10]]){
   encounter(id);cast(3);const life=bossLife
   advance(.51);verify(bossLife<life,'ultimate deals follow-up damage')
-  const pending=mastery.pulses[0];verify(pending.left===count-1,'first pulse timing')
+  const pending=mastery.pulses.find(job=>job.fxKey===({4:'bolt',5:'wind',19:'swarm'})[id]);verify(pending?.left===count-1,'first pulse timing')
   advance(4.6);verify(!mastery.pulses.length,'finite ultimate duration')
  }
  encounter(13);cast(0);const swordLife=bossLife;advance(.5);verify(bossLife<swordLife,'All-Black bleeds')
  encounter(13);cast(0)
  events[0]={...events[0],at:scroll+40,bad:[0],type:['brute'],lives:[1000]}
  advance(.5);verify(events[0].lives[0]===1000,'bleeding cannot transfer to a fresh target')
- encounter(16);cast(1);verify(energy===1&&mastery.stagger>elapsed&&!barrier,'polarity crowd control')
+ encounter(16);cast(1);verify(energy===0&&mastery.stagger>elapsed&&barrier===48,'dipole cage and barrier')
+ const guardedHP=health
+ damage('brute')
+ verify(health===guardedHP&&energy===1&&barrier<48,'blocked attack becomes one shard')
+ encounter(16);energy=2;cast(2);cast(0)
+ verify(flight===3.6&&mastery.attacks[0].opts.pierce&&mastery.attacks[0].depthRows===3,'airborne railgun')
+ advance(.31)
+ verify(energy===3&&100000-bossLife===Math.round(56*1.06),'railgun snapshots metal before gaining a shard')
+ encounter(16);energy=3;bosses[6].root.position.x=2
+ const hit=raw=>Math.round(dealt(raw,2,6)*1.06)
+ cast(3)
+ verify(!energy&&100000-bossLife===hit(174),'collapse hits an adjacent lane and consumes metal')
+ advance(.6)
+ verify(100000-bossLife===hit(174)+hit(52),'first compression uses stored metal')
+ advance(.6)
+ verify(100000-bossLife===hit(174)+2*hit(52)&&!mastery.pulses.length,'second compression closes the field')
  encounter(15);cast(3);verify(mastery.stagger>elapsed,'web cocoon interrupts')
  encounter(4);cast(3);verify(mastery.pulses.length>0,'storm scheduled');encounter(0);verify(!mastery.pulses.length,'new run cancels storm')
  return {casts,heroes:kits.length,defenses:'21 checked',persistentUltimates:3}

@@ -1,4 +1,4 @@
-const fs=require('node:fs'),assert=require('node:assert/strict'),{chromium}=require('playwright'),{prepare}=require('./harness.cjs')
+const fs=require('node:fs'),assert=require('node:assert/strict'),{chromium}=require('playwright'),{prepare}=require('../harness.cjs')
 const fixture=prepare('power-skills',`
 window.powerSelect=(id,dark=false)=>{
  quiet=true;settings.quality='high';settings.readable=true;applySettings()

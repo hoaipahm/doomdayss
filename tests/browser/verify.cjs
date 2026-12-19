@@ -1,6 +1,7 @@
 // Build an isolated deterministic test page. No debug hooks in the distributed game.
 const fs=require('fs'),{chromium}=require('playwright')
 let src=fs.readFileSync('src/runner.js','utf8').trim().replace(/requestAnimationFrame\(frame\)$/,'')+`
+const boosted=points=>Math.round(points*1.06)
 function check(v,m){if(!v)throw Error(m+' player '+player+' vs '+practice+' t '+elapsed)}
 function begin(p,b=-1){
  modeSet('menu');selectHero(p);practice=b;quiet=true;start()
@@ -59,11 +60,11 @@ window.sim={
  cast(3);check(cds.join()==='0,0,0,6'&&bots===10&&!charge,'reset')
  alignBoss();const before=bossLife
  cast(0);cast(1);cast(2);step(.36);animateActors(.016)
- check(bossLife===before-67&&barrier===40&&fly>.9,'copied powers')
+ check(bossLife===before-boosted(67)&&barrier===40&&fly>.9,'copied powers')
  check(cloneFields.every(c=>c.visible)&&clones.every(c=>c.root.visible&&c.root.position.y>2.7),'bots did not fly or shield')
  check(beams.filter(b=>b.source&&b.active&&beamStyle==='doom'&&Number.isFinite(b.target.lengthSq())).length===2,'clone rays')
- step(.5);cast(0);check(bossLife===before-67,'early recast')
- step(.14);cast(2);step(1/60);check(fly>.99,'jet extension');alignBoss();const reserve=mastery.storedHit;cast(0);check(bossLife===before-134-reserve,'1s timer')
+ step(.5);cast(0);check(bossLife===before-boosted(67)-boosted(36)&&mastery.boss.broken>elapsed,'overdrive lands before early recast')
+ step(.14);cast(2);step(1/60);check(fly>.99,'jet extension');alignBoss();const reserve=mastery.storedHit;cast(0);check(bossLife===before-boosted(67)-boosted(36)-boosted(67+reserve),'1s timer')
  step(5.5-1/60);check(charge>0&&charge<=5&&bots<3.51&&bots>3.49,'legion clock')
  step(2.5);cast(1);cast(2);check(cds[1]===1&&cds[2]===1,'last second')
  step(1);animateActors(.016);check(!bots&&clones.every(c=>!c.root.visible)&&charge<=5,'ten seconds')
@@ -161,8 +162,9 @@ window.sim={
  check(events.reduce((n,e)=>n+e.bad.length,0)===2,'snap halves non-boss targets')
  begin(10,6);charge=5;cast(3);cast(3);check(!bots&&uses[3]===2,'early detonation')
  begin(7);cast(1);check(barrier===0&&mastery.feathers===1,'solar feather without shield')
- cast(2);events[0].safe=-1;move(-1);step(.2);check(mastery.feathers===2,'unique feather lanes')
- events[0].safe=1;move(1);step(.4);check(mastery.feathers===3,'third feather');cast(3);check(!barrier&&!mastery.feathers,'corona discharge')
+ cast(2);check(mastery.feathers===2,'keep overheal feather on takeoff')
+ events[0].safe=-1;move(-1);step(.2);check(mastery.feathers===3,'unique feather lanes')
+ events[0].safe=1;move(1);step(.4);check(mastery.feathers===3&&mastery.route.length===3,'feather cap and third lane');cast(3);check(!barrier&&!mastery.feathers,'corona discharge')
  begin(8);lane=omenLane();x=lane*2;cast(0);check(energy===2,'omens');cast(3);check(!energy,'tempest')
  begin(9);cast(1);cast(2);check(!barrier,'iron drive')
  // Fresh encounters for early recasts, cooldown expiry, and guard/flight outcomes.
@@ -178,7 +180,7 @@ window.sim={
   check(enemy===bossLife,'no hit at release '+[h,i])
   step(flightDelay)
  }
- if(s.power)check(enemy-bossLife===dealt(s.power,s.type,13),'base damage '+[h,i,enemy-bossLife,s.power])
+ if(s.power)check(enemy-bossLife===boosted(dealt(s.power,s.type,13)),'base damage '+[h,i,enemy-bossLife,s.power])
  if(s.heal)check(health===hp+(h===14?12:s.heal),'recovery')
  if(s.guard)check(barrier===s.guard&&armour===s.time,'shield')
  if(s.dash||s.fly){damage('brute');check(hp===health,'evade')}
@@ -193,8 +195,8 @@ window.sim={
  begin(h,13);step(1.6);cast(1);step(5.05);check(!energy&&!imageTime,'expired doubles')
  const dest=landingLane(events,scroll,speed(),currentLane(),0).lane;cast(2);check(lane===dest&&x===dest*2&&energy===1,'blink')
  begin(h,13);step(1.6);cast(1)
- let before=bossLife;cast(0);step(.38);check(before-bossLife===dealt(50,1,13)&&energy===2,'double daggers')
- alignBoss();before=bossLife;cast(3);check(before-bossLife===dealt(125,3,13)&&energy===0,'stories consumes decoys')
+ let before=bossLife;cast(0);step(.38);check(before-bossLife===boosted(dealt(50,1,13))&&energy===2,'double daggers')
+ alignBoss();before=bossLife;cast(3);check(before-bossLife===boosted(125)&&mastery.boss.broken>elapsed&&energy===0,'stories consumes decoys')
  const at=scroll,clock=bossTimer;step(1.45)
  check(scroll===at&&bossTimer===clock&&cds[3]<11,'time stop')
  step(.11);check(scroll>at&&bossTimer<clock&&energy===1,'time resume with one decoy')
@@ -205,16 +207,16 @@ window.sim={
  health=maxHP-40;cast(1);check(health===maxHP-8&&energy===2&&barrier===0,'drone repair')
  begin(h,13);step(1.6);health=1;energy=3;damage('brute')
  check(health===32&&!energy&&grace===1,'backup')
- const before=bossLife;energy=3;cast(3,true);check(before-bossLife===dealt(170,2,13)&&!energy,'imperative')
+ const before=bossLife;energy=3;cast(3,true);check(before-bossLife===boosted(dealt(170,2,13))&&!energy,'imperative')
  continue
  }
  if(h===16){
  cast(0);cast(1);step(.38);const health0=health
  damage('wall')
- check(energy===2&&health<health0&&barrier===0,'polarity gathers metal without shield')
+ check(energy===2&&health===health0&&barrier<48,'shield collects metal on block')
  step(2.65);alignBoss();cast(0);step(.38);check(energy===3,'metal cap')
  alignBoss();const before=bossLife
- cast(3);check(!energy&&slow===2&&before-bossLife===dealt(134,2,13),'EMP burst')
+ cast(3);check(!energy&&slow===2&&before-bossLife===boosted(dealt(174,2,13)),'geomagnetic collapse')
  begin(16,13);step(1.61);cast(2)
  const oldScore=score
  for(let n=0;n<95;n++){lane=events[0].safe===1?-1:1;t+=1/60;update(1/60)}
@@ -246,7 +248,7 @@ window.sim={
  alignBoss();const before=bossLife
  cast(3)
  const ult=kit.skills[3]
- check(energy===0&&before-bossLife===dealt(ult.power+[48,42,63,45,48][h-11],ult.type,13),'passive impact '+h)
+ check(energy===0&&before-bossLife===boosted(dealt(ult.power+[48,42,63,45,48][h-11],ult.type,13)),'passive impact '+h)
  if(h===12||h===15)check(cds[0]===0,'Q refund')
  if(h===12||h===14)check(health===maxHP-(h===12?6:9),'passive healing')
  if(h===13)check(!mastery.mask&&mastery.stagger>elapsed,'dragons consume nests')
@@ -258,9 +260,9 @@ window.sim={
  check(hpBefore-health===Math.max(1,Math.round(dealt(enemyStats.wall[1],enemyStats.wall[2],20)*.65)),'sentry 35% DR')
  check(!voidForm&&!hero.getVoid(),'sentry initial normal form')
  const bBefore=bossLife
- cast(0);check(bBefore-bossLife===dealt(42,2,13),'sentry solar beam')
+ cast(0);check(bBefore-bossLife===boosted(dealt(42,2,13)),'sentry solar beam')
  const hpMid=health;cast(1);check(barrier===0&&health===Math.min(maxHP,hpMid+18)&&mastery.stability===1,'sentry rebuild')
- cast(2);check(flight===2.3&&bossLife===bBefore-dealt(42,2,13)-dealt(52,2,13),'sentry flight')
+ cast(2);check(flight===2.3&&bossLife===bBefore-boosted(dealt(42,2,13))-boosted(dealt(52,2,13)),'sentry flight')
  cast(3);check(voidForm&&hero.getVoid()&&cds[3]===1.5&&cds[0]===0&&cds[1]===0&&cds[2]===0,'void transform + 1.5s CD + reset')
  health=maxHP-20
  const vBoss0=bossLife,bounty0=bounty
@@ -270,7 +272,7 @@ window.sim={
  events[0]={id:99,at:scroll+8,safe:1,bad:[0,-1],type:['wall','brute'],lives:[enemyStats.wall[0],enemyStats.brute[0]],medkit:false}
  cast(0)
  check(events[0].bad.join()==='-1'&&bounty===bounty0+95&&health===maxHP-17,'void touch shadow erasure + sustain')
- check(vBoss0-bossLife===dealt(52,3,13),'void touch boss damage')
+ check(vBoss0-bossLife===boosted(dealt(52,3,13)),'void touch boss damage')
  step(12.05);cast(3)
  check(!voidForm&&!hero.getVoid()&&cds[3]===12&&cds[0]===0&&cds[1]===0&&cds[2]===0,'return to sentry form + 12s CD')
  let wins=0,fail=[],times=[]
@@ -283,6 +285,7 @@ window.sim={
  step(32,true);sum+=elapsed
  if(won&&mode==='over')wins++;else fail.push([p,b,bossLife])
  }
+ console.log('Matchups completed',21*(p+1))
  times.push([kits[p].name,(sum/21).toFixed(1)])
  }
  check(prev===localStorage.doomRecord,'practice score leaked')
@@ -308,21 +311,24 @@ window.sim={
 `
 const code=require('esbuild').buildSync({stdin:{contents:src,resolveDir:process.cwd()+'/src'},write:false,bundle:true,minify:true}).outputFiles[0].text
 const html=fs.readFileSync('Crownfall-Nexus.html','utf8')
-fs.writeFileSync('check.html',html.slice(0,html.indexOf('<script>'))+'<script>'+code.replace('SKYDATA',fs.readFileSync('assets/sky.jpg').toString('base64'))+'</script></body></html>')
+fs.mkdirSync('dist/fixtures',{recursive:true})
+const fixture='dist/fixtures/check-'+process.pid+'.html'
+fs.writeFileSync(fixture,html.slice(0,html.indexOf('<script>'))+'<script>'+code.replace('SKYDATA',fs.readFileSync('assets/sky.jpg').toString('base64'))+'</script></body></html>')
 ;(async()=>{
-const b=await chromium.launch({executablePath:process.env.CHROME||chromium.executablePath(),args:process.env.NATIVE_GPU==='1'?[]:['--no-sandbox','--enable-unsafe-swiftshader','--use-angle=swiftshader']})
+const b=await chromium.launch({executablePath:process.env.CHROME||chromium.executablePath(),args:process.env.NATIVE_GPU==='1'?['--disable-accelerated-2d-canvas']:['--no-sandbox','--enable-unsafe-swiftshader','--use-angle=swiftshader']})
 const p=await b.newPage({viewport:{width:1152,height:648}})
 let errors=[]
 p.on('pageerror',e=>{console.log(e.stack.slice(0,440));errors.push(e.message)})
 p.on('console',e=>{if(e.type()==='error')errors.push(e.text().slice(0,500))})
-await p.goto('file://'+process.cwd()+'/check.html')
+await p.goto(require('node:url').pathToFileURL(fixture).href)
+p.on('console',msg=>{if(msg.text().startsWith('Matchups completed'))console.log(msg.text())})
 const result=await p.evaluate(()=>sim.suite())
 console.log(result)
 if(result.fail.length)process.exitCode=1
 if(!process.env.SKIP_SHOTS)for(let [n,...a] of [["illusion",18,19,5.2,[1,0],0],["gravitic",19,18,5.1,[2],5],["magnet",16,17,5.2,[0,1,3],3],["logan",17,16,5.1,[3],1],["ride",11,12,5.2,[2],2],["moon",12,13,4.9,[3],1],["knull",13,14,5.3,[3],3],["venom",14,15,5.4,[3],4],["spidey",15,11,5.3,[2,3],5],['target',10,0,8.5,[3,4],0],['legion',10,6,8.4,[3,0],0],['skyfall',10,5,8.7,[3,2,1,0],0],['hammer',4,3,4.2,[0],1],['smash',3,0,5.2,[3],4],['stars',6,4,4.7,[3],3],['furnace',9,10,3.8,[],2],['arc',2,-1,7.3,[],5]]){
  console.log(n,await p.evaluate(args=>sim.shot(...args),a))
- await p.waitForTimeout(300);await p.screenshot({path:n+'.jpg',quality:95})
+ await p.waitForTimeout(300);await p.screenshot({path:'dist/captures/verify/'+n+'.jpg',quality:95})
 }
 if(errors.length)throw Error(errors.slice(0,3).join(' '))
-await b.close();fs.rmSync('check.html')
+await b.close();fs.rmSync(fixture)
 })().catch(e=>{console.log(e.message.slice(0,850));process.exit(1)})

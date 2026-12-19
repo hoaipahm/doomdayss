@@ -42,7 +42,7 @@ const fs=require('node:fs'),assert=require('node:assert/strict'),{chromium}=requ
   header.writeUInt32LE(16,16);header.writeUInt16LE(1,20);header.writeUInt16LE(2,22)
   header.writeUInt32LE(hz,24);header.writeUInt32LE(4*hz,28);header.writeUInt16LE(4,32)
   header.writeUInt16LE(16,34);header.write('data',36);header.writeUInt32LE(pcm.length,40)
-  fs.mkdirSync('dist',{recursive:true})
-  fs.writeFileSync('dist/Crownfall-soundscape.wav',Buffer.concat([header,pcm]))
+  fs.mkdirSync('dist/audio',{recursive:true})
+  fs.writeFileSync('dist/audio/Crownfall-soundscape.wav',Buffer.concat([header,pcm]))
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1})

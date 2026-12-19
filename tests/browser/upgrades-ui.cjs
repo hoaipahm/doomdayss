@@ -1,4 +1,4 @@
-const fs=require('node:fs'),assert=require('node:assert/strict'),{chromium}=require('playwright'),{prepare}=require('./harness.cjs')
+const fs=require('node:fs'),assert=require('node:assert/strict'),{chromium}=require('playwright'),{prepare}=require('../harness.cjs')
 const fixture=prepare('upgrades-check',`
 import {BLESSINGS} from './relics-draft.js'
 window.qa={
@@ -42,9 +42,9 @@ window.qa={
     await page.locator('#hubTab-'+tab).click()
     const rect=await page.locator('#commandHub').boundingBox();assert.ok(rect.x>=0&&rect.x+rect.width<=width+1)
     const overflow=await page.locator('.hubBody').evaluate(el=>el.scrollWidth>el.clientWidth+1);assert.equal(overflow,false,tab+' overflows at '+width)
-    if(width!==390)await page.screenshot({path:'dist/station-'+tab+'-'+width+'.png'})
+    if(width!==390)await page.screenshot({path:'dist/ui/station-'+tab+'-'+width+'.png'})
    }
-   await page.locator('#hubTab-settings').click();await page.screenshot({path:'dist/settings-'+width+'.png'})
+   await page.locator('#hubTab-settings').click();await page.screenshot({path:'dist/ui/settings-'+width+'.png'})
   }
   await page.keyboard.press('Escape');assert.equal(await page.locator('#commandHub').evaluate(el=>el.open),false)
   await page.locator('#help').click();await page.locator('#learnButton').click()
@@ -56,7 +56,7 @@ window.qa={
   for(const key of ['e','f','q'])await page.keyboard.press(key)
   await page.evaluate(()=>qa.step(1.1));assert.equal((await page.evaluate(()=>qa.state())).step,5)
   await page.keyboard.press('r');await page.evaluate(()=>qa.step(1.1));assert.equal((await page.evaluate(()=>qa.state())).step,6)
-  await page.screenshot({path:'dist/training-complete.png'})
+  await page.screenshot({path:'dist/ui/training-complete.png'})
   await page.locator('#trainingCoach button').click()
   assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('cf.profile.1')).tutorialDone),true)
   assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('cf.profile.1')).totals.starts||0),0,'Training must not inflate play statistics')

@@ -1,4 +1,4 @@
-const fs=require('node:fs'),assert=require('node:assert/strict'),{chromium}=require('playwright'),{prepare}=require('./harness.cjs')
+const fs=require('node:fs'),assert=require('node:assert/strict'),{chromium}=require('playwright'),{prepare}=require('../harness.cjs')
 const fixture=prepare('visual-check',`
 window.visualProbe=(hero,slot,dark)=>{
  quiet=true;settings.quality='high';settings.readable=true;settings.shake=.65;applySettings()

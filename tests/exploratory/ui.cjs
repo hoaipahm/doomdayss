@@ -5,7 +5,7 @@ const p=await b.newPage({viewport:{width:1170,height:700},hasTouch:true})
 p.on('pageerror',e=>console.log(e));p.on('console',m=>console.log(m.text().slice(0,800)))
 p.setDefaultTimeout(12000)
 await p.goto('file://'+process.cwd()+'/Crownfall-Nexus.html')
-async function shot(n){await p.waitForTimeout(420);await p.screenshot({path:n+'.jpg',quality:93})}
+async function shot(n){await p.waitForTimeout(420);await p.screenshot({path:'dist/captures/ui/'+n+'.jpg',quality:93})}
 await shot('home');await p.click('#heroPick');await shot('doom')
 await p.getByRole('button',{name:'Magneto',exact:true}).click();await shot('master')
 await p.click('#trial');await p.setViewportSize({width:390,height:844});await shot('mobile')

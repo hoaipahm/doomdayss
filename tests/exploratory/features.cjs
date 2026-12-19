@@ -98,7 +98,7 @@ fs.writeFileSync(path,game.slice(0,game.indexOf('<script>'))+'<script>'+code.rep
  let errors=[]
  p.on('pageerror',e=>{console.log(e.stack.slice(0,340));errors.push(e.message)})
  p.on('console',e=>{if(e.type()==='error')errors.push(e.text().slice(0,500))})
- async function snap(name){await p.waitForTimeout(265);await p.screenshot({path:name+'.jpg',quality:94})}
+ async function snap(name){await p.waitForTimeout(265);await p.screenshot({path:'dist/captures/features/'+name+'.jpg',quality:94})}
  await p.goto('file://'+path)
  await p.evaluate(()=>test.contacts())
  let counts=await p.evaluate(()=>test.effects());assert.equal(counts.length,84)

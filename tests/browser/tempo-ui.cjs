@@ -1,4 +1,4 @@
-const assert=require('node:assert/strict'),fs=require('node:fs'),{chromium}=require('playwright'),{prepare}=require('./harness.cjs')
+const assert=require('node:assert/strict'),fs=require('node:fs'),{chromium}=require('playwright'),{prepare}=require('../harness.cjs')
 const fixture=prepare('tempo-ui',`
 window.tempoQA={
  begin(hero=10,duel=false){modeSet('menu');quiet=true;selectHero(hero);practice=duel?4:-1;start();nextBoss=Infinity;events=[];nextRow=Infinity},

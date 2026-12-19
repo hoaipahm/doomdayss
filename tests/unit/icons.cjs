@@ -1,5 +1,5 @@
 const assert=require('node:assert/strict')
-const {kits,icon,profileIndex}=require('../src/arsenal.js')
+const {kits,icon,profileIndex}=require('../../src/arsenal.js')
 
 const indexes=new Set()
 let count=0

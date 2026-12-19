@@ -15,7 +15,7 @@ const {chromium}=require('playwright')
     Math.random=()=>((seed=seed*16807%2147483647)/2147483647)
     const ctx=new OfflineAudioContext(1,12*hz,hz),sound=createSound(ctx)
     for(let i=0;i<4;i++){
-     const [life,hit]=castBeat(id===22?5:Math.min(id,20),i,id===21)
+     const [life,hit]=castBeat(id===22?5:Math.min(id,20),i,id>=21)
      sound.play('skill'+i,0,id,i*3,life*hit)
     }
     const data=(await ctx.startRendering()).getChannelData(0)

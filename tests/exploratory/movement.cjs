@@ -88,8 +88,8 @@ fs.writeFileSync(path,fs.readFileSync('Crownfall-Nexus.html','utf8').split('<scr
  await p.evaluate(()=>lab.gallery())
  await p.click('#inspect')
  await p.evaluate(()=>lab.zoom())
- await p.screenshot({path:'zoom.jpg',quality:94})
- for(let i=0;i<4;i++){await p.evaluate(j=>lab.pose(j),i);await p.screenshot({path:'gamma'+i+'.jpg',quality:94})}
+ await p.screenshot({path:'dist/captures/movement/zoom.jpg',quality:94})
+ for(let i=0;i<4;i++){await p.evaluate(j=>lab.pose(j),i);await p.screenshot({path:'dist/captures/movement/gamma'+i+'.jpg',quality:94})}
  assert.deepEqual(err,[]);console.log('21 jump poses, collision, F, space, tap, swipe, zoom, Hulk passed')
  await b.close();fs.rmSync(path)
 })().catch(e=>{console.error(e.message.slice(0,550));process.exit(1)})

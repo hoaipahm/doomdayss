@@ -1,6 +1,6 @@
 // A separate benchmark so CI does not need to expose a physical GPU.
 const fs=require('node:fs'),assert=require('node:assert/strict')
-const {chromium}=require('playwright'),{prepare}=require('./harness.cjs')
+const {chromium}=require('playwright'),{prepare}=require('../harness.cjs')
 const fixture=prepare('runner-performance',`
 window.runProfile=async(quality,n)=>{
  const gl=R.getContext(),debug=gl.getExtension('WEBGL_debug_renderer_info')
